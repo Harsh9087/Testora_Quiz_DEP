@@ -220,6 +220,12 @@ class MockTestDetail(MockTestSummary):
     questions: List[MockQuestion] = []
 
 
+class MockTestAdminDetail(MockTestSummary):
+    """Admin-only test detail payload preserving answer keys, explanations, and provenance."""
+    instructions: Optional[str] = None
+    questions: List[MockQuestionWithAnswer] = []
+
+
 class MockTestCreate(BaseModel):
     title: str
     description: Optional[str] = None

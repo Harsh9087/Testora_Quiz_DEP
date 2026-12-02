@@ -19,6 +19,7 @@ from app.models.user import User
 from app.schemas.mock_test import (
     MockTestSummary,
     MockTestDetail,
+    MockTestAdminDetail,
     MockTestCreate,
     MockTestUpdate,
     MockTestOrderResponse,
@@ -27,6 +28,7 @@ from app.schemas.mock_test import (
     MockTestSubmitResult,
     QuestionReview,
     MockQuestion,
+    MockQuestionWithAnswer,
     CompanyFilterItem,
     MockTestCategoryCreate,
     MockTestCategoryUpdate,
@@ -2048,6 +2050,35 @@ def list_mock_test_companies(db: Session = Depends(get_db)):
     return result
 
 
+def _base_question_kwargs(q: Dict[str, Any], idx: int, test: MockTest) -> Dict[str, Any]:
+    """Extract shared student-safe MockQuestion fields from a stored JSON question dict."""
+    q_id = str(q.get("id") or f"q_{idx+1}")
+    q_marks = float(q.get("marks", test.marks_per_question or 1.0))
+    q_neg = float(q.get("negative_marks", test.negative_marking or 0.0))
+    return {
+        "id": q_id,
+        "question": q.get("question", ""),
+        "options": q.get("options", []),
+        "question_type": q.get("question_type") or "single_choice",
+        "domain": q.get("domain") or q.get("category"),
+        "subject": q.get("subject"),
+        "chapter": q.get("chapter"),
+        "topic": q.get("topic"),
+        "difficulty": q.get("difficulty") or "Medium",
+        "marks": q_marks,
+        "negative_marks": q_neg,
+        "image_url": q.get("image_url"),
+        "image_caption": q.get("image_caption"),
+        "image_alt": q.get("image_alt"),
+        "diagram_type": q.get("diagram_type"),
+        "diagram_position": q.get("diagram_position") or "below_question",
+        "media_attachments": q.get("media_attachments"),
+        "source_details": q.get("source_details"),
+        "passage": q.get("passage"),
+        "numerical_tolerance": q.get("numerical_tolerance"),
+    }
+
+
 @router.get("/{test_id}", response_model=MockTestDetail)
 def get_mock_test_detail(
     test_id: str,
@@ -2094,31 +2125,7 @@ def get_mock_test_detail(
             raw_qs = json.loads(test.questions_json)
             if isinstance(raw_qs, list):
                 for idx, q in enumerate(raw_qs):
-                    q_id = str(q.get("id") or f"q_{idx+1}")
-                    q_marks = float(q.get("marks", test.marks_per_question or 1.0))
-                    q_neg = float(q.get("negative_marks", test.negative_marking or 0.0))
-                    questions_list.append(MockQuestion(
-                        id=q_id,
-                        question=q.get("question", ""),
-                        options=q.get("options", []),
-                        question_type=q.get("question_type") or "single_choice",
-                        domain=q.get("domain") or q.get("category"),
-                        subject=q.get("subject"),
-                        chapter=q.get("chapter"),
-                        topic=q.get("topic"),
-                        difficulty=q.get("difficulty") or "Medium",
-                        marks=q_marks,
-                        negative_marks=q_neg,
-                        image_url=q.get("image_url"),
-                        image_caption=q.get("image_caption"),
-                        image_alt=q.get("image_alt"),
-                        diagram_type=q.get("diagram_type"),
-                        diagram_position=q.get("diagram_position") or "below_question",
-                        media_attachments=q.get("media_attachments"),
-                        source_details=q.get("source_details"),
-                        passage=q.get("passage"),
-                        numerical_tolerance=q.get("numerical_tolerance")
-                    ))
+                    questions_list.append(MockQuestion(**_base_question_kwargs(q, idx, test)))
         except Exception as e:
             logger.error(f"Error parsing questions for test {test_id}: {e}")
 
@@ -2997,6 +3004,47 @@ def admin_list_all_tests(
     return [serialize_summary(t) for t in tests]
 
 
+@router.get("/admin/{test_id}", response_model=MockTestAdminDetail)
+def admin_get_mock_test_detail(
+    test_id: str,
+    current_user: User = Depends(super_admin_only),
+    db: Session = Depends(get_db)
+):
+    """
+    Super Admin / Inst Admin: retrieves full mock test details including
+    correct answers, explanations, and source provenance for safe editing.
+    """
+    test = db.query(MockTest).filter(
+        MockTest.id == test_id,
+        MockTest.is_deleted == False
+    ).first()
+    if not test:
+        raise HTTPException(status_code=404, detail="Mock test not found.")
+
+    summary = serialize_summary(test)
+    questions_list: List[MockQuestionWithAnswer] = []
+    if test.questions_json:
+        try:
+            raw_qs = json.loads(test.questions_json)
+            if isinstance(raw_qs, list):
+                for idx, q in enumerate(raw_qs):
+                    questions_list.append(MockQuestionWithAnswer(
+                        **_base_question_kwargs(q, idx, test),
+                        correct_answer=str(q.get("correct_answer") or ""),
+                        correct_answers=q.get("correct_answers"),
+                        explanation=q.get("explanation"),
+                        explanation_image_url=q.get("explanation_image_url"),
+                    ))
+        except Exception as e:
+            logger.error(f"Error parsing admin questions for test {test_id}: {e}")
+
+    return MockTestAdminDetail(
+        **summary.model_dump(),
+        instructions=test.instructions,
+        questions=questions_list
+    )
+
+
 @router.post("/admin", response_model=MockTestSummary, status_code=status.HTTP_201_CREATED)
 def admin_create_mock_test(
     payload: MockTestCreate,
@@ -3194,15 +3242,42 @@ def admin_update_mock_test(
         test.instructions = payload.instructions
 
     if payload.questions is not None:
-        test.questions_json = json.dumps(payload.questions)
-        test.total_questions = len(payload.questions)
+        existing_by_id: Dict[str, Dict[str, Any]] = {}
+        if test.questions_json:
+            try:
+                existing_qs = json.loads(test.questions_json)
+                if isinstance(existing_qs, list):
+                    for eq in existing_qs:
+                        if isinstance(eq, dict) and eq.get("id"):
+                            existing_by_id[str(eq["id"])] = eq
+            except Exception:
+                pass
+
+        sanitized_questions: List[Dict[str, Any]] = []
         counts = {"Easy": 0, "Medium": 0, "Hard": 0}
-        total_q = len(payload.questions)
-        for q in payload.questions:
-            d = q.get("difficulty", "Medium").capitalize()
+        for idx, q in enumerate(payload.questions):
+            nq = dict(q)
+            raw_ans = nq.get("correct_answer")
+            if raw_ans is None or str(raw_ans).strip() == "":
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"Question #{idx + 1} is missing a non-empty 'correct_answer'."
+                )
+            prev_q = existing_by_id.get(str(nq.get("id"))) if nq.get("id") else None
+            if prev_q:
+                for preserve_key in ("explanation", "explanation_image_url", "correct_answers", "source_details"):
+                    if preserve_key not in nq and preserve_key in prev_q:
+                        nq[preserve_key] = prev_q[preserve_key]
+            sanitized_questions.append(nq)
+
+            d = str(nq.get("difficulty") or "Medium").capitalize()
             if d not in counts:
                 d = "Medium"
             counts[d] += 1
+
+        test.questions_json = json.dumps(sanitized_questions)
+        test.total_questions = len(sanitized_questions)
+        total_q = len(sanitized_questions)
         if total_q > 0:
             test.difficulty_distribution_json = json.dumps({k: round((v / total_q) * 100.0, 1) for k, v in counts.items()})
 

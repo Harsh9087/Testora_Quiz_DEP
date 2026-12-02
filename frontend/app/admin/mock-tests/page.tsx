@@ -149,6 +149,7 @@ interface QuestionItem {
   question: string;
   options: string[];
   correct_answer: string;
+  correct_answers?: string[];
   question_type?: string;
   difficulty?: string;
   domain?: string;
@@ -158,6 +159,7 @@ interface QuestionItem {
   marks?: number;
   negative_marks?: number;
   explanation?: string;
+  explanation_image_url?: string;
   image_url?: string;
   image_caption?: string;
   image_alt?: string;
@@ -656,17 +658,23 @@ export default function AdminMockTestsPage() {
     setActiveQuestionTest(test);
     setQuestionModalTab("list");
     setJsonError(null);
+    setTestQuestions([]);
+    setJsonBulkInput("[]");
     setNewQMarks(test.marks_per_question || 2);
     setNewQNeg(test.negative_marking || 0);
 
     try {
-      const res = await apiFetch(`/mock-tests/${test.id}`, { token });
+      const res = await apiFetch(`/mock-tests/admin/${test.id}`, { token });
       if (res.ok) {
         const data = await res.json();
         setTestQuestions(data.questions || []);
         setJsonBulkInput(JSON.stringify(data.questions || [], null, 2));
+      } else {
+        setJsonError("Failed to load test questions with answer keys.");
       }
-    } catch {}
+    } catch {
+      setJsonError("Network error while loading test questions.");
+    }
     setIsQuestionModalOpen(true);
   };
 
@@ -716,7 +724,8 @@ export default function AdminMockTestsPage() {
     };
 
     const updated = [...testQuestions, newQ];
-    await saveQuestionsToServer(updated);
+    const saved = await saveQuestionsToServer(updated);
+    if (!saved) return;
 
     // Reset single question form
     setNewQText("");
@@ -753,17 +762,23 @@ export default function AdminMockTestsPage() {
           setJsonError(`Question #${i + 1} is missing required 'question' string or 'options' array.`);
           return;
         }
+        if (item.correct_answer === undefined || item.correct_answer === null || String(item.correct_answer).trim() === "") {
+          setJsonError(`Question #${i + 1} is missing a non-empty 'correct_answer'.`);
+          return;
+        }
       }
 
-      await saveQuestionsToServer(parsed);
-      setQuestionModalTab("list");
+      const saved = await saveQuestionsToServer(parsed);
+      if (saved) {
+        setQuestionModalTab("list");
+      }
     } catch (err: any) {
       setJsonError(`JSON Syntax Error: ${err.message}`);
     }
   };
 
-  const saveQuestionsToServer = async (qs: QuestionItem[]) => {
-    if (!activeQuestionTest) return;
+  const saveQuestionsToServer = async (qs: QuestionItem[]): Promise<boolean> => {
+    if (!activeQuestionTest) return false;
     try {
       setSavingQuestions(true);
       const sumMarks = qs.reduce((acc, q) => acc + (q.marks || activeQuestionTest.marks_per_question || 1), 0);
@@ -781,9 +796,17 @@ export default function AdminMockTestsPage() {
         setJsonBulkInput(JSON.stringify(qs, null, 2));
         fetchTests();
         fetchStats();
+        return true;
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        const detail = errData?.detail || `Save failed (HTTP ${res.status})`;
+        setJsonError(detail);
+        alert(detail);
+        return false;
       }
     } catch (e: any) {
       alert(`Save failed: ${e.message}`);
+      return false;
     } finally {
       setSavingQuestions(false);
     }
@@ -792,8 +815,9 @@ export default function AdminMockTestsPage() {
   // Preview Modal
   const handleOpenPreview = async (test: AdminMockTest) => {
     setPreviewTest(test);
+    setPreviewQuestions([]);
     try {
-      const res = await apiFetch(`/mock-tests/${test.id}`, { token });
+      const res = await apiFetch(`/mock-tests/admin/${test.id}`, { token });
       if (res.ok) {
         const data = await res.json();
         setPreviewQuestions(data.questions || []);
