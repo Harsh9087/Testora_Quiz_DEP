@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 
 import { useAuthStore } from "../../store/authStore";
+import { markJustRegistered } from "../../store/onboardingStore";
 import { apiFetch } from "../../lib/api";
 import ThemeToggle from "../../components/ThemeToggle";
 import AppLogo from "../../components/AppLogo";
@@ -198,6 +199,9 @@ function LoginContent() {
       }
 
       setAuth(data.access_token, assignedRole, data.full_name, undefined, data.avatar_url);
+      if (data.is_new_user) {
+        markJustRegistered(assignedRole);
+      }
       if (typeof window !== "undefined") {
         localStorage.setItem("role", assignedRole);
         localStorage.setItem("token", data.access_token);
@@ -324,6 +328,9 @@ function LoginContent() {
       }
 
       setAuth(data.access_token, assignedRole, data.full_name, undefined, data.avatar_url);
+      if (data.is_new_user) {
+        markJustRegistered(assignedRole);
+      }
       if (typeof window !== "undefined") {
         localStorage.setItem("role", assignedRole);
         localStorage.setItem("token", data.access_token);
@@ -386,6 +393,7 @@ function LoginContent() {
         : (regRole || data.role || "teacher");
 
       setAuth(data.access_token, assignedRole, data.full_name, undefined, data.avatar_url);
+      markJustRegistered(assignedRole);
       if (typeof window !== "undefined") {
         localStorage.setItem("role", assignedRole);
         localStorage.setItem("token", data.access_token);

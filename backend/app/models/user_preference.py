@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, ForeignKey, Integer, Boolean
+from sqlalchemy import Column, String, ForeignKey, Integer, Boolean, Text
 from sqlalchemy.orm import relationship
 from app.models.base import TimeStampedModel
 
@@ -48,6 +48,9 @@ class UserPreference(TimeStampedModel):
     # Privacy & Security
     two_factor_enabled = Column(Boolean, default=False, nullable=False)
     profile_visibility = Column(String(50), default="institution", nullable=False) # public, institution, private
+
+    # Guided Onboarding State (JSON string scoped per user role & tour ID)
+    onboarding_state = Column(Text, nullable=True)
     
     # Relationship
     user = relationship("User", backref="preferences", uselist=False)

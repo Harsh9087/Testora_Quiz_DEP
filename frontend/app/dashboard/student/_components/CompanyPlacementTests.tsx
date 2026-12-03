@@ -114,6 +114,22 @@ const COMPANY_THEMES: Record<string, CompanyTheme> = {
     accentColor: "#7C3AED",
     tagline: "Critical Reasoning & Technical MCQ",
     patternType: "Accenture Digital Qualifier"
+  },
+  cognizant: {
+    bgGradient: "from-[#081C3A] via-[#0B2B5B] to-[#0033A0]",
+    badgeBg: "bg-blue-500/20 border-blue-400/40",
+    badgeText: "text-sky-200",
+    accentColor: "#1D4ED8",
+    tagline: "GenC Aptitude, Automata & Technical",
+    patternType: "Cognizant GenC Screening"
+  },
+  capgemini: {
+    bgGradient: "from-[#072A40] via-[#0B4F6C] to-[#0070AD]",
+    badgeBg: "bg-cyan-500/20 border-cyan-400/40",
+    badgeText: "text-cyan-200",
+    accentColor: "#0284C7",
+    tagline: "Exceller Pseudo-Code & Analytical",
+    patternType: "Capgemini Exceller Drive"
   }
 };
 

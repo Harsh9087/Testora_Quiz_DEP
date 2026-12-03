@@ -5,7 +5,8 @@ import os
 from sqlalchemy.orm import Session
 from app.config import settings
 from app.database import engine, Base, get_db
-from app.api import auth, students, kb, exams, attempts, reports, notifications, institutions, academic, assessment_groups, workspaces, student_directories, payments, registration_forms, custom_forms, admin, preferences, support, institutional_requests, pricing_plans, feedback, mock_tests, certificates, study_materials
+from app.api import auth, students, kb, exams, attempts, reports, notifications, institutions, academic, assessment_groups, workspaces, student_directories, payments, registration_forms, custom_forms, admin, preferences, support, institutional_requests, pricing_plans, feedback, mock_tests, certificates, study_materials, showcase
+from app.services.stats_service import compute_live_platform_stats
 
 import app.models
 
@@ -252,6 +253,7 @@ async def lifespan(app: FastAPI):
             try:
                 if engine.dialect.name == "postgresql":
                     conn.execute(text("ALTER TABLE mock_tests ADD COLUMN IF NOT EXISTS target_section VARCHAR(50) DEFAULT 'mock_test_library'"))
+                    conn.execute(text("ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS onboarding_state TEXT"))
                     conn.commit()
             except Exception:
                 pass
@@ -402,6 +404,7 @@ app.include_router(certificates.router, prefix=settings.API_V1_STR)
 app.include_router(certificates.router, prefix="/api")
 app.include_router(study_materials.router, prefix=settings.API_V1_STR)
 app.include_router(study_materials.router, prefix="/api")
+app.include_router(showcase.router, prefix=settings.API_V1_STR)
 
 # Static files for avatars and uploads
 from fastapi.staticfiles import StaticFiles
@@ -409,6 +412,7 @@ static_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 os.makedirs(os.path.join(static_dir, "avatars"), exist_ok=True)
 os.makedirs(os.path.join(static_dir, "feedback_screenshots"), exist_ok=True)
 os.makedirs(os.path.join(static_dir, "study_materials"), exist_ok=True)
+os.makedirs(os.path.join(static_dir, "showcase_logos"), exist_ok=True)
 app.mount("/static", StaticFiles(directory=static_dir), name="static")
 
 @app.get("/")
@@ -461,17 +465,5 @@ def health_check():
 @app.get(f"{settings.API_V1_STR}/public/platform-stats")
 def get_public_platform_stats(db: Session = Depends(get_db)):
     """Genuine platform statistics retrieved directly from active database records."""
-    total_users = db.query(User).filter(User.is_deleted == False).count()
-    total_exams = db.query(Exam).filter(Exam.is_deleted == False).count()
-    total_submissions = db.query(ExamSubmission).filter(ExamSubmission.status == "submitted").count()
-    total_institutions = db.query(Institution).filter(Institution.is_deleted == False).count()
-
-    return {
-        "active_users": total_users,
-        "assessments_created": total_exams,
-        "submissions_evaluated": total_submissions,
-        "institutions_active": total_institutions,
-        "ai_synthesis_speed": "< 3 sec",
-        "evaluation_accuracy": "99.2%"
-    }
+    return compute_live_platform_stats(db)
 

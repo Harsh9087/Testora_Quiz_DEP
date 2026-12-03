@@ -682,3 +682,35 @@ html, body {
     overscroll-behavior-y: contain;
   }
 }
+
+/* ══════════════════════════════════════════════════════════════════
+   INSTITUTION SHOWCASE HORIZONTAL MARQUEE
+   ══════════════════════════════════════════════════════════════════ */
+@keyframes testora-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.testora-marquee-track {
+  width: max-content;
+  animation: testora-marquee 42s linear infinite;
+  will-change: transform;
+}
+
+.testora-marquee-track:hover,
+.testora-marquee-paused {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .testora-marquee-track {
+    animation: none !important;
+    flex-wrap: wrap;
+    width: 100%;
+    justify-content: center;
+  }
+}

@@ -38,6 +38,8 @@ import {
 import { useAuthStore } from "@/store/authStore";
 import { apiFetch } from "@/lib/api";
 import ThemeToggle from "@/components/ThemeToggle";
+import OnboardingHost from "@/components/onboarding/OnboardingHost";
+import TourLauncherButton from "@/components/onboarding/TourLauncherButton";
 
 interface NavItem {
   name: string;
@@ -55,6 +57,7 @@ const navItems: NavItem[] = [
   { name: "Feedback & Ratings", href: "/admin/feedback", icon: MessageSquare },
   { name: "User Directory", href: "/admin/users", icon: Users },
   { name: "Institutions", href: "/admin/institutions", icon: Building2 },
+  { name: "Social Proof & Showcase", href: "/admin/showcase", icon: Sparkles },
   { name: "Assessments", href: "/admin/exams", icon: FileSpreadsheet },
   { name: "Mock Tests Library", href: "/admin/mock-tests", icon: Award },
   { name: "Study Materials", href: "/admin/study-materials", icon: BookOpen },
@@ -267,10 +270,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href;
+            const slug = item.href.replace("/admin/", "").replace("/admin", "overview");
             return (
               <Link
                 key={item.href}
                 href={item.href}
+                data-tour={`admin-nav-${slug}`}
                 className={`flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold transition-all ${
                   isActive
                     ? "bg-blue-600 text-white shadow-sm shadow-blue-600/30 font-bold"
@@ -346,6 +351,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <Sparkles className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
               <span>Full Platform Authority</span>
             </div>
+            <TourLauncherButton variant="header" />
             <ThemeToggle />
           </div>
         </header>
@@ -389,6 +395,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <div className="max-w-7xl mx-auto">{children}</div>
         </main>
       </div>
+      <OnboardingHost />
     </div>
   );
 }

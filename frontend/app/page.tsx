@@ -62,7 +62,8 @@ import ThemeToggle, { applyThemePreference } from "../components/ThemeToggle";
 import AppLogo from "../components/AppLogo";
 import AIAgentGuideWidget from "../components/AIAgentGuideWidget";
 import PromoDashboardPlayer from "../components/PromoDashboardPlayer";
-import PlatformActivitySection from "../components/PlatformActivitySection";
+import { PlatformStats } from "../components/PlatformActivitySection";
+import SocialProofShowcase, { SocialProofPayload } from "../components/SocialProofShowcase";
 import PricingSection from "../components/PricingSection";
 import FdpSolutionsSection from "../components/FdpSolutionsSection";
 import WorkflowStepsSection from "../components/WorkflowStepsSection";
@@ -173,19 +174,24 @@ export default function UnifiedHomePage() {
   // FAQ accordion open index
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
-  // Genuine Database Platform Statistics
-  const [dbStats, setDbStats] = useState<{
-    active_users: number;
-    assessments_created: number;
-    submissions_evaluated: number;
-    institutions_active: number;
-  } | null>(null);
+  // Genuine Database Platform Statistics & Curated Social Proof Showcase
+  const [dbStats, setDbStats] = useState<PlatformStats | null>(null);
+  const [socialProof, setSocialProof] = useState<SocialProofPayload | null>(null);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
       useAuthStore.getState().syncFromStorage();
     }
     setMounted(true);
+    apiFetch("/public/social-proof")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) {
+          setSocialProof(data);
+          if (data.stats) setDbStats(data.stats);
+        }
+      })
+      .catch(() => { });
     apiFetch("/public/platform-stats")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
@@ -1809,9 +1815,9 @@ export default function UnifiedHomePage() {
       </section>
 
       {/* ══════════════════════════════════════════════════════════════════════
-          5. VERIFIED PLATFORM ACTIVITY & REAL TELEMETRY (Reference UI)
+          5. INSTITUTION SHOWCASE, LIVE TELEMETRY, TESTIMONIALS & MAHARASHTRA OUTREACH
       ══════════════════════════════════════════════════════════════════════ */}
-      <PlatformActivitySection stats={dbStats} />
+      <SocialProofShowcase data={socialProof} stats={dbStats} />
 
       {/* ══════════════════════════════════════════════════════════════════════
           6. SECTION 3: PLATFORM CAPABILITIES & SYSTEM ARCHITECTURE

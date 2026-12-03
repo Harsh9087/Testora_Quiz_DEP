@@ -30,6 +30,7 @@ class Token(BaseModel):
     workspace_id: Optional[str] = None
     workspace_name: Optional[str] = None
     avatar_url: Optional[str] = None
+    is_new_user: Optional[bool] = None
 
 class PasswordChange(BaseModel):
     old_password: str

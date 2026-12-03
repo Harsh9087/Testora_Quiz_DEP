@@ -1250,7 +1250,7 @@ export default function TeacherDashboard() {
             )}
 
             {/* Dashboard Heading Area */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b border-slate-200/80 dark:border-[#263449] pb-2 sm:pb-2.5">
+            <div data-tour="teacher-overview-header" className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b border-slate-200/80 dark:border-[#263449] pb-2 sm:pb-2.5">
               <div>
                 <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
                   ACADEMIC INSTRUCTOR WORKSPACE
@@ -1286,6 +1286,7 @@ export default function TeacherDashboard() {
               {/* 1. Create Assessment */}
               <button
                 type="button"
+                data-tour="teacher-quick-create"
                 onClick={() => switchSectionTab("create")}
                 className="flex flex-col items-center gap-1 sm:gap-1.5 shrink-0 group cursor-pointer focus:outline-none min-w-[50px] xs:min-w-[58px] sm:min-w-[68px] text-center"
               >
@@ -1509,6 +1510,7 @@ export default function TeacherDashboard() {
             <div
               role="button"
               tabIndex={0}
+              data-tour="teacher-kpi-assessments"
               onClick={() => switchSectionTab("exams")}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
@@ -2029,7 +2031,7 @@ export default function TeacherDashboard() {
 
       {/* ═══════ SECTION 1: ASSESSMENTS TABLE (Standalone Mode) ═══════ */}
       {activeSectionTab === "exams" && (
-      <section id="exams" className="scroll-mt-16 space-y-4">
+      <section id="exams" data-tour="teacher-exams-panel" className="scroll-mt-16 space-y-4">
         <LiveAssessmentsTable
           activeDraft={activeDraftInfo}
           onResumeDraft={() => switchSectionTab("create")}
@@ -2059,7 +2061,7 @@ export default function TeacherDashboard() {
 
       {/* ═══════ SECTION 2: CREATE ASSESSMENT WORKFLOW WIZARD ═══════ */}
       {activeSectionTab === "create" && (
-      <section id="create" className="scroll-mt-16 space-y-4">
+      <section id="create" data-tour="teacher-create-panel" className="scroll-mt-16 space-y-4">
         <div className="bg-[#FFFFFF] dark:bg-[#171615] border border-[#E5E0D8] dark:border-[#292524] rounded-2xl p-4 sm:p-6 shadow-xs space-y-5 sm:space-y-6">
           {/* ═══════ HEADER & PROGRESS SUMMARY ═══════ */}
           <div className="space-y-4 pb-4 border-b border-[#E5E0D8] dark:border-[#292524]">
@@ -3878,14 +3880,14 @@ export default function TeacherDashboard() {
 
       {/* ═══════ SECTION 3: QUESTION BANK STUDIO ═══════ */}
       {activeSectionTab === "bank" && (
-      <section id="bank" className="scroll-mt-16 space-y-4">
+      <section id="bank" data-tour="teacher-bank-panel" className="scroll-mt-16 space-y-4">
         <QuestionBankManager />
       </section>
       )}
 
       {/* ═══════ SECTION 4: KNOWLEDGE SOURCES (SMART KNOWLEDGE BASE) ═══════ */}
       {activeSectionTab === "kb" && (
-      <section id="kb" className="scroll-mt-16 space-y-4">
+      <section id="kb" data-tour="teacher-kb-panel" className="scroll-mt-16 space-y-4">
         <KnowledgeBaseManager
           documents={documents}
           token={token}
@@ -3896,21 +3898,21 @@ export default function TeacherDashboard() {
 
       {/* ═══════ SECTION 5: STUDENT DIRECTORY MANAGER ═══════ */}
       {activeSectionTab === "students" && (
-      <section id="students" className="scroll-mt-16 space-y-4">
+      <section id="students" data-tour="teacher-students-panel" className="scroll-mt-16 space-y-4">
         <StudentDirectoryManager token={token} />
       </section>
       )}
 
       {/* ═══════ SECTION 5B: STUDENT DATA COLLECTION FORMS ═══════ */}
       {activeSectionTab === "forms" && (
-      <section id="forms" className="scroll-mt-16 space-y-4">
+      <section id="forms" data-tour="teacher-forms-panel" className="scroll-mt-16 space-y-4">
         <FormsRegistrationManager token={token} />
       </section>
       )}
 
       {/* ═══════ SECTION 5C: AI CUSTOM FORM BUILDER ═══════ */}
       {activeSectionTab === "custom-forms" && (
-      <section id="custom-forms" className="scroll-mt-16 space-y-4">
+      <section id="custom-forms" data-tour="teacher-custom-forms-panel" className="scroll-mt-16 space-y-4">
         <CustomFormsManager token={token} />
       </section>
       )}
@@ -3952,14 +3954,14 @@ export default function TeacherDashboard() {
 
       {/* ═══════ SECTION 6: GENERALIZED CLASSROOM QUIZ ANALYTICS ═══════ */}
       {activeSectionTab === "reports" && (
-      <section id="reports" className="scroll-mt-16 space-y-4">
+      <section id="reports" data-tour="teacher-reports-panel" className="scroll-mt-16 space-y-4">
         <GradebookAnalytics exams={exams} initialExamId={selectedGradebookExamId} />
       </section>
       )}
 
       {/* ═══════ SECTION: CENTRAL MOCK TEST LIBRARY ═══════ */}
       {activeSectionTab === "mock-tests" && (
-      <section id="mock-tests" className="scroll-mt-16 space-y-4">
+      <section id="mock-tests" data-tour="teacher-mock-tests-panel" className="scroll-mt-16 space-y-4">
         <TeacherMockTestLibrary />
       </section>
       )}
@@ -3973,7 +3975,7 @@ export default function TeacherDashboard() {
 
       {/* ═══════ SECTION: CERTIFICATE MANAGEMENT & STUDIO ═══════ */}
       {activeSectionTab === "certificates" && (
-      <section id="certificates" className="scroll-mt-16 space-y-6 animate-fadeIn">
+      <section id="certificates" data-tour="teacher-certificates-panel" className="scroll-mt-16 space-y-6 animate-fadeIn">
         {/* ══════════════════════════════════════════════════════════════════════
             HERO BANNER: PREMIUM WHITE-THEME 300-320PX 16:5 BANNER
            ══════════════════════════════════════════════════════════════════════ */}

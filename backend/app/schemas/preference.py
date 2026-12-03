@@ -34,8 +34,10 @@ class PreferenceBase(BaseModel):
     search_default_sort: Optional[str] = "newest"
     search_default_filter: Optional[str] = "all"
     
+    # Privacy & Security
     two_factor_enabled: Optional[bool] = False
     profile_visibility: Optional[Literal["public", "institution", "private"]] = "institution"
+    onboarding_state: Optional[str] = None
 
 class PreferenceUpdate(PreferenceBase):
     pass

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { useOnboardingStore } from './onboardingStore';
 
 function setPersistentCookie(name: string, value: string, days = 3650) {
   if (typeof document === 'undefined') return;
@@ -103,6 +104,9 @@ export const useAuthStore = create<AuthState>()(
           removeCookie('role');
           removeCookie('selected_login_role');
           removeCookie('fullName');
+          try {
+            sessionStorage.removeItem('testora_just_registered');
+          } catch {}
 
           // Revoke backend session & clear httpOnly refresh token cookie asynchronously
           try {
@@ -112,6 +116,7 @@ export const useAuthStore = create<AuthState>()(
             fetch(`${apiBase}/api/v1/auth/logout`, { method: 'POST', credentials: 'include' }).catch(() => {});
           } catch {}
         }
+        useOnboardingStore.getState().resetOnLogout();
         set({ token: null, role: null, fullName: null, institutionId: null, avatarUrl: null });
       },
 

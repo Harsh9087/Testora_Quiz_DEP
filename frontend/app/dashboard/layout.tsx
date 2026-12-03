@@ -58,6 +58,8 @@ import NotificationHistoryModal from "./_components/NotificationHistoryModal";
 import ThemeToggle from "../../components/ThemeToggle";
 import AppLogo from "../../components/AppLogo";
 import AIAgentGuideWidget from "../../components/AIAgentGuideWidget";
+import OnboardingHost from "../../components/onboarding/OnboardingHost";
+import TourLauncherButton from "../../components/onboarding/TourLauncherButton";
 import { fetchStudentDirectories } from "../../lib/api/studentDirectories";
 import { parseUtcDate } from "../../lib/dateUtils";
 
@@ -1488,6 +1490,7 @@ export default function DashboardLayout({
               <div className="space-y-1">
                 {/* Live Proctoring */}
                 <button 
+                  data-tour="teacher-nav-proctoring"
                   onClick={() => { navToTab("exams"); window.dispatchEvent(new CustomEvent("open-live-monitor")); }}
                   className={`group relative w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                     sidebarCollapsed ? "md:justify-center md:px-0" : ""
@@ -2036,6 +2039,9 @@ export default function DashboardLayout({
               </button>
             )}
 
+            {/* Guided Onboarding Tour Launcher */}
+            <TourLauncherButton variant="header" />
+
             {/* Help & Support (Desktop & Tablet only; mobile has it in drawer) */}
             <Link 
               href="/dashboard/support"
@@ -2223,6 +2229,9 @@ export default function DashboardLayout({
 
       {/* Floating Testora AI Assistant / Chatbot for Instant Guidance & Testing */}
       <AIAgentGuideWidget />
+
+      {/* Smart Interactive Role-Based Onboarding & Guided Tour System */}
+      <OnboardingHost />
     </div>
   );
 }

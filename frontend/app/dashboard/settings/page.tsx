@@ -48,6 +48,7 @@ import { useAuthStore } from "@/store/authStore";
 import { useToast } from "@/components/Toast";
 import { apiFetch } from "@/lib/api";
 import { TRANSLATIONS, LanguageCode } from "@/lib/i18n";
+import TourLauncherButton from "@/components/onboarding/TourLauncherButton";
 
 type SettingsSectionId =
   | "profile"
@@ -1647,16 +1648,19 @@ export default function SettingsPage() {
               SECTION 11: HELP & SUPPORT
              ══════════════════════════════════════════════════ */}
           {activeSection === "help" && (
-            <div className="p-5 sm:p-7 rounded-2xl bg-white dark:bg-[#111C31] border border-[#E2E8F0] dark:border-[#263449] shadow-xs space-y-6">
+            <div data-tour="settings-help-section" className="p-5 sm:p-7 rounded-2xl bg-white dark:bg-[#111C31] border border-[#E2E8F0] dark:border-[#263449] shadow-xs space-y-6">
               <div className="border-b border-[#E2E8F0] dark:border-[#263449] pb-4">
                 <h2 className="text-base font-bold text-[#111827] dark:text-[#F1F5F9] flex items-center gap-2">
                   <HelpCircle className="h-5 w-5 text-[#2563EB]" />
                   <span>{t.navHelp}</span>
                 </h2>
                 <p className="text-xs text-[#64748B] dark:text-[#A3B1C6] mt-1">
-                  Frequently asked questions, official documentation guide, and contact channels
+                  Frequently asked questions, interactive guided tour, and contact channels
                 </p>
               </div>
+
+              {/* Interactive Guided Tour Restart / Launch Card */}
+              <TourLauncherButton variant="card" />
 
               {/* Quick Links */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

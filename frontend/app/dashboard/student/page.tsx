@@ -316,6 +316,7 @@ export default function StudentDashboard() {
             </button>
 
             <button
+              data-tour="student-tab-mock-tests"
               onClick={() => setActivePortalTab("mock-tests")}
               className={`px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
                 (activePortalTab as string) === "mock-tests"
@@ -332,6 +333,7 @@ export default function StudentDashboard() {
             </button>
 
             <button
+              data-tour="student-tab-company-tests"
               onClick={() => setActivePortalTab("company-tests")}
               className={`px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
                 (activePortalTab as string) === "company-tests"
@@ -348,6 +350,7 @@ export default function StudentDashboard() {
             </button>
 
             <button
+              data-tour="student-tab-submissions"
               onClick={() => setActivePortalTab("submissions")}
               className={`px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
                 activePortalTab === "submissions"
@@ -361,6 +364,7 @@ export default function StudentDashboard() {
             </button>
 
             <button
+              data-tour="student-tab-progress"
               onClick={() => setActivePortalTab("progress")}
               className={`px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
                 activePortalTab === "progress"
@@ -373,6 +377,7 @@ export default function StudentDashboard() {
             </button>
 
             <button
+              data-tour="student-tab-certificates"
               onClick={() => {
                 setActivePortalTab("certificates");
                 fetchCertificates();
@@ -393,6 +398,7 @@ export default function StudentDashboard() {
             </button>
 
             <button
+              data-tour="student-tab-study-materials"
               onClick={() => {
                 setActivePortalTab("study-materials");
                 window.history.pushState(null, "", "/dashboard/student?tab=study-materials");
@@ -530,7 +536,7 @@ export default function StudentDashboard() {
         <div className="space-y-4">
           
           {/* ═══════ INDIGO HERO BANNER WITH 4 CLICKABLE METRIC CARDS ═══════ */}
-          <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-r from-[#172554] via-[#1E3A8A] to-[#1E1B4B] p-4 sm:p-6 text-white shadow-xl border border-indigo-700/40">
+          <div data-tour="student-hero-banner" className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-r from-[#172554] via-[#1E3A8A] to-[#1E1B4B] p-4 sm:p-6 text-white shadow-xl border border-indigo-700/40">
             {/* Background glowing ambient light */}
             <div className="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-blue-500/20 blur-3xl pointer-events-none" />
             <div className="absolute -bottom-12 -left-12 w-48 h-48 rounded-full bg-indigo-500/20 blur-3xl pointer-events-none" />
@@ -655,7 +661,7 @@ export default function StudentDashboard() {
           </div>
 
           {/* ═══════ SEARCH & FILTER BAR ═══════ */}
-          <div className="flex items-center gap-2">
+          <div data-tour="student-exam-filters" className="flex items-center gap-2">
             <div className="relative flex-1">
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
@@ -753,6 +759,7 @@ export default function StudentDashboard() {
           )}
 
           {/* ═══════ ASSESSMENT CARDS (MATCHES USER SCREENSHOT) ═══════ */}
+          <div data-tour="student-exams-grid">
           {filteredExams.length === 0 ? (
             <div className="bg-white dark:bg-[#111C31] border border-slate-200 dark:border-slate-800 rounded-2xl p-12 text-center space-y-3 shadow-xs">
               <BookOpen className="h-10 w-10 text-slate-400 mx-auto opacity-50" />
@@ -992,9 +999,10 @@ export default function StudentDashboard() {
               })}
             </div>
           )}
+          </div>
 
           {/* Fast Direct Exam Jump Box */}
-          <div className="p-3 sm:p-3.5 bg-white dark:bg-[#111C31] rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-2xs mt-4">
+          <div data-tour="student-direct-code-box" className="p-3 sm:p-3.5 bg-white dark:bg-[#111C31] rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-2xs mt-4">
             <div className="flex items-center gap-2.5">
               <div className="p-2 rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-400">
                 <FileCode2 className="h-4 w-4" />
@@ -1069,24 +1077,31 @@ export default function StudentDashboard() {
 
       {/* ═══════ SECTION: MOCK TEST LIBRARY & PRACTICE ═══════ */}
       {activePortalTab === "mock-tests" && (
-        <MockTestLibrary />
+        <div data-tour="student-mock-tests-panel">
+          <MockTestLibrary />
+        </div>
       )}
 
       {/* ═══════ SECTION: CAMPUS PLACEMENT TESTS ═══════ */}
       {activePortalTab === "company-tests" && (
-        <CompanyPlacementTests />
+        <div data-tour="student-company-tests-panel">
+          <CompanyPlacementTests />
+        </div>
       )}
 
       {/* ═══════ SECTION: STUDY MATERIALS & PLACEMENT NOTES ═══════ */}
       {activePortalTab === "study-materials" && (
-        <Suspense fallback={<div className="p-12 text-center text-xs text-slate-400">Loading study materials...</div>}>
-          <StudyMaterialContent />
-        </Suspense>
+        <div data-tour="student-study-materials-panel">
+          <Suspense fallback={<div className="p-12 text-center text-xs text-slate-400">Loading study materials...</div>}>
+            <StudyMaterialContent />
+          </Suspense>
+        </div>
       )}
 
       {/* ═══════ SECTION 2: SUBMISSIONS & PERFORMANCE BREAKDOWN ═══════ */}
       {activePortalTab === "submissions" && (
-        submissions.length === 0 ? (
+        <div data-tour="student-submissions-panel">
+        {submissions.length === 0 ? (
           <div className="bg-white dark:bg-[#111C31] border border-[#E2E8F0] dark:border-[#263449] rounded-xl p-12 text-center space-y-3">
             <BookOpen className="h-10 w-10 text-[#64748B] mx-auto opacity-50" />
             <h3 className="font-bold text-base text-[#111827] dark:text-[#F1F5F9]">No Quiz Attempts Recorded Yet</h3>
@@ -1515,12 +1530,13 @@ export default function StudentDashboard() {
             </div>
 
           </div>
-        )
+        )}
+        </div>
       )}
 
       {/* ═══════ PORTAL TAB 3: LEARNING TRENDS & MASTERY ═══════ */}
       {activePortalTab === "progress" && (
-        <div className="space-y-6 animate-fadeIn">
+        <div data-tour="student-progress-panel" className="space-y-6 animate-fadeIn">
           {/* Summary Banner */}
           <div className="bg-[#FFFFFF] dark:bg-[#111C31] border border-[#E2E8F0] dark:border-[#263449] rounded-xl p-5 space-y-4 shadow-sm">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -1637,7 +1653,7 @@ export default function StudentDashboard() {
 
       {/* ═══════ PORTAL TAB 4: MY CERTIFICATES ═══════ */}
       {activePortalTab === "certificates" && (
-        <div className="space-y-6 animate-fadeIn">
+        <div data-tour="student-certificates-panel" className="space-y-6 animate-fadeIn">
           {/* Header Banner */}
           <div className="bg-[#FFFFFF] dark:bg-[#111C31] border border-[#E2E8F0] dark:border-[#263449] rounded-2xl p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">

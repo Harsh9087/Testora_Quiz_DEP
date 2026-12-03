@@ -130,7 +130,8 @@ def register(user_in: UserCreate, response: Response, db: Session = Depends(get_
         "full_name": user.full_name,
         "workspace_id": ws_id,
         "workspace_name": ws_name,
-        "avatar_url": user.avatar_url
+        "avatar_url": user.avatar_url,
+        "is_new_user": True
     }
 
 @router.post("/login", response_model=Token, dependencies=[Depends(rate_limit_dependency(max_requests=15, window_seconds=60))])
@@ -139,6 +140,7 @@ def login(login_in: UserLogin, response: Response, db: Session = Depends(get_db)
     clean_email = clean_identifier.lower()
 
     user = None
+    created_new_role_account = False
     if login_in.role:
         # Explicit role selection: disambiguate separate Teacher and Student accounts with matching emails
         target_roles = [login_in.role]
@@ -182,6 +184,7 @@ def login(login_in: UserLogin, response: Response, db: Session = Depends(get_db)
                     db.add(user)
                     db.commit()
                     db.refresh(user)
+                    created_new_role_account = True
                 elif login_in.role == "student" and fallback_user.role in ["teacher", "inst_admin", "super_admin"]:
                     user = User(
                         email=fallback_user.email,
@@ -197,6 +200,7 @@ def login(login_in: UserLogin, response: Response, db: Session = Depends(get_db)
                     db.add(user)
                     db.commit()
                     db.refresh(user)
+                    created_new_role_account = True
     else:
         # No explicit role provided: find matching candidates and pick the one matching the password
         candidates = db.query(User).filter(
@@ -243,7 +247,8 @@ def login(login_in: UserLogin, response: Response, db: Session = Depends(get_db)
         "full_name": user.full_name,
         "workspace_id": ws_id,
         "workspace_name": ws_name,
-        "avatar_url": user.avatar_url
+        "avatar_url": user.avatar_url,
+        "is_new_user": created_new_role_account
     }
 
 @router.get("/verify-student")
@@ -368,7 +373,9 @@ def google_auth(
             User.is_deleted == False
         ).first()
     
+    created_new_google_user = False
     if not user:
+        created_new_google_user = True
         # New Google user: provision separate account for assigned_role
         generated_pwd = f"GoogleAuth{secrets.token_hex(4)}!"
         from app.services.coupon_service import CouponService
@@ -428,7 +435,8 @@ def google_auth(
         "full_name": user.full_name,
         "workspace_id": ws_id,
         "workspace_name": ws_name,
-        "avatar_url": user.avatar_url
+        "avatar_url": user.avatar_url,
+        "is_new_user": created_new_google_user
     }
 
 class RefreshTokenRequest(BaseModel):
