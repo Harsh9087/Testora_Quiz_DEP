@@ -85,6 +85,7 @@ export default function DashboardLayout({
   const [themeMode, setThemeMode] = useState<"light" | "dark">("light");
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [creditRechargeModalOpen, setCreditRechargeModalOpen] = useState(false);
+  const [rechargePackageId, setRechargePackageId] = useState<string | null>(null);
   const [userCredits, setUserCredits] = useState<number | null>(null);
   const [currentTab, setCurrentTab] = useState<string>("overview");
   
@@ -366,7 +367,9 @@ export default function DashboardLayout({
     };
     window.addEventListener("avatar-updated", handleAvatarUpdated);
 
-    const handleOpenRecharge = () => {
+    const handleOpenRecharge = (e: Event) => {
+      const custom = e as CustomEvent<{ packageId?: string }>;
+      setRechargePackageId(custom.detail?.packageId ?? null);
       setCreditRechargeModalOpen(true);
     };
     window.addEventListener("open-credit-recharge", handleOpenRecharge);
@@ -1675,8 +1678,8 @@ export default function DashboardLayout({
             )}
 
             <div className="space-y-1">
-              {/* Recharge Credits */}
-              {isTeacher && (
+              {/* Recharge Credits (Available for Teachers & Students) */}
+              {(isTeacher || role === "student") && (
                 <button 
                   onClick={() => { closeSidebarMobile(); setCreditRechargeModalOpen(true); }}
                   className={`group relative w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-all cursor-pointer ${
@@ -2014,24 +2017,20 @@ export default function DashboardLayout({
 
           {/* Right Action Menu: Credit Wallet, Help, Notifications, Theme Toggle */}
           <div className="flex items-center gap-1 xs:gap-1.5 sm:gap-2.5 shrink-0">
-            {/* Credit Wallet Pill (Teacher/Admin or Student with Credits) */}
-            {(isTeacher || (mounted && userCredits !== null && userCredits > 0)) && (
+            {/* Credit Wallet Pill (Teachers, Admins, and Students) */}
+            {(isTeacher || role === "student" || (mounted && userCredits !== null && userCredits > 0)) && (
               <button
                 type="button"
                 onClick={() => {
-                  if (isTeacher) {
-                    setCreditRechargeModalOpen(true);
-                  } else {
-                    router.push("/dashboard/student/profile");
-                  }
+                  setCreditRechargeModalOpen(true);
                 }}
                 className="flex items-center gap-1 xs:gap-1.5 px-2 xs:px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-amber-500/10 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300 border border-amber-300/60 dark:border-amber-800/60 text-xs font-bold hover:bg-amber-500/20 transition-all cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
-                title={isTeacher ? "Prepaid Credit Balance — Click to Recharge" : "Available Student Credits"}
+                title="Prepaid Credit Balance — Click to Recharge"
               >
                 <Coins className="h-3.5 w-3.5 text-amber-500 shrink-0" />
                 <span className="font-extrabold text-xs">{mounted && userCredits !== null ? userCredits.toLocaleString() : "0"}</span>
                 <span className="hidden sm:inline font-medium">Credits</span>
-                {isTeacher && (
+                {(isTeacher || role === "student") && (
                   <span className="text-[10px] font-extrabold px-1 rounded bg-amber-500/20 text-amber-800 dark:text-amber-200 shrink-0 leading-tight">+</span>
                 )}
               </button>
@@ -2204,7 +2203,11 @@ export default function DashboardLayout({
       {/* Credit Recharge Modal */}
       <CreditRechargeModal
         isOpen={creditRechargeModalOpen}
-        onClose={() => setCreditRechargeModalOpen(false)}
+        initialPackageId={rechargePackageId}
+        onClose={() => {
+          setCreditRechargeModalOpen(false);
+          setRechargePackageId(null);
+        }}
         onRechargeSuccess={(newBal) => {
           setUserCredits(newBal);
         }}

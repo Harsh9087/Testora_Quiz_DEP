@@ -357,6 +357,9 @@ export default function PricingSection() {
           });
           if (verifyRes.ok) {
             setRechargeSuccess(`Successfully recharged ${plan.total_credits.toLocaleString()} credits to your wallet!`);
+            if (typeof window !== "undefined") {
+              window.dispatchEvent(new Event("credits-updated"));
+            }
           }
         }
         setProcessingPlanCode(null);
@@ -372,7 +375,7 @@ export default function PricingSection() {
         description: `Wallet Recharge: ${orderData.package_name} (+${orderData.credits_added} credits)`,
         order_id: orderData.order_id,
         prefill: {
-          name: orderData.user_name || fullName || "Educator",
+          name: orderData.user_name || fullName || "Testora Member",
           email: orderData.user_email || ""
         },
         theme: {
@@ -391,6 +394,9 @@ export default function PricingSection() {
             });
             if (verifyRes.ok) {
               setRechargeSuccess(`Payment verified! ${orderData.credits_added.toLocaleString()} credits added to your wallet.`);
+              if (typeof window !== "undefined") {
+                window.dispatchEvent(new Event("credits-updated"));
+              }
             }
           } catch (err: any) {
             alert("Payment signature verification failed. Please contact support.");

@@ -191,22 +191,25 @@ def get_credit_wallet_balance(
 
 @router.get("/credits/packages", response_model=List[CreditRechargePackage])
 def get_credit_recharge_packages(
-    current_user: User = Depends(teacher_required)
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
 ):
     """
     Returns the list of configurable prepaid credit recharge packages.
+    Accessible to all authenticated users (teachers, students, and admins).
     """
-    return payment_service.get_recharge_packages()
+    return payment_service.get_recharge_packages(db=db)
 
 
 @router.post("/credits/recharge-order", response_model=CreateRechargeOrderResponse)
 def create_credit_recharge_order(
     req: CreateRechargeOrderRequest,
-    current_user: User = Depends(teacher_required),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     """
     Creates a server-side Razorpay order to recharge prepaid credits.
+    Accessible to all authenticated users (teachers, students, and admins).
     """
     return payment_service.create_recharge_order(
         user=current_user,
@@ -218,12 +221,12 @@ def create_credit_recharge_order(
 @router.post("/credits/verify-recharge", response_model=VerifyRechargePaymentResponse)
 def verify_credit_recharge_payment(
     req: VerifyRechargePaymentRequest,
-    current_user: User = Depends(teacher_required),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     """
     Verifies payment signature for a credit recharge order and credits user's wallet.
-    Idempotent and atomic.
+    Idempotent and atomic. Accessible to all authenticated users.
     """
     return payment_service.verify_recharge_payment(
         user=current_user,

@@ -230,7 +230,11 @@ export default function CompanyPlacementTests() {
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        alert(err.detail || "Failed to unlock test with credits. Please check your credit balance.");
+        const msg = err.detail || "Failed to unlock test with credits. Please check your credit balance.";
+        alert(msg);
+        if (res.status === 400 && msg.toLowerCase().includes("insufficient credits") && typeof window !== "undefined") {
+          window.dispatchEvent(new CustomEvent("open-credit-recharge"));
+        }
         setProcessingId(null);
         return;
       }
@@ -387,12 +391,23 @@ export default function CompanyPlacementTests() {
               <span className={`px-1.5 py-0.2 rounded-md text-[10px] ${
                 selectedCompany === "all" ? "bg-white/20 text-white" : "bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300"
               }`}>
-                {tests.length}
+                {placementTests.length}
               </span>
             </button>
 
-            {companies
-              .filter((c) => c.slug !== "all")
+            {Array.from(
+              placementTests.reduce((acc, t) => {
+                const slug = (t.company_slug || "other").toLowerCase();
+                const prev = acc.get(slug);
+                if (prev) {
+                  prev.count += 1;
+                } else {
+                  acc.set(slug, { name: t.company_name || slug, slug, count: 1 });
+                }
+                return acc;
+              }, new Map<string, CompanyFilter>()).values()
+            )
+              .sort((a, b) => b.count - a.count)
               .map((comp) => {
                 const isSelected = selectedCompany === comp.slug;
                 return (
@@ -505,7 +520,7 @@ export default function CompanyPlacementTests() {
         {/* Search Results Summary */}
         <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 pt-1">
           <div>
-            Showing <strong className="text-slate-800 dark:text-slate-200">{filteredTests.length}</strong> of {tests.length} mock tests
+            Showing <strong className="text-slate-800 dark:text-slate-200">{filteredTests.length}</strong> of {placementTests.length} mock tests
           </div>
           {(selectedCompany !== "all" || priceFilter !== "all" || difficultyFilter !== "all" || searchQuery) && (
             <button

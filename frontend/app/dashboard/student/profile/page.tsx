@@ -18,7 +18,10 @@ import {
   ChevronDown,
   ChevronUp,
   GraduationCap,
-  ArrowLeft
+  ArrowLeft,
+  Zap,
+  Receipt,
+  Download
 } from "lucide-react";
 import { apiFetch, getApiBase, getApiV1 } from "@/lib/api";
 import { useAuthStore } from "@/store/authStore";
@@ -31,11 +34,35 @@ interface StudentProfileData {
   role: string;
   avatar_url?: string | null;
   credits_balance?: number;
+  bonus_credits?: number;
+  bonus_days_remaining?: number;
   institution_name?: string | null;
   department_name?: string | null;
   roll_number?: string | null;
   division?: string | null;
   batch?: string | null;
+}
+
+interface RechargePackagePreview {
+  id: string;
+  name: string;
+  credits: number;
+  amount_paise: number;
+  formatted_amount: string;
+  popular?: boolean;
+  badge?: string | null;
+  description: string;
+}
+
+interface PaymentHistoryRecord {
+  id: string;
+  order_type: string;
+  exam_id?: string;
+  exam_name?: string;
+  amount: number;
+  currency: string;
+  status: string;
+  created_at: string;
 }
 
 interface CreditLedgerRecord {
@@ -55,6 +82,11 @@ export default function StudentProfilePage() {
   const [loading, setLoading] = useState<boolean>(true);
   const [profile, setProfile] = useState<StudentProfileData | null>(null);
   const [creditTx, setCreditTx] = useState<CreditLedgerRecord[]>([]);
+  const [payments, setPayments] = useState<PaymentHistoryRecord[]>([]);
+  const [walletBalance, setWalletBalance] = useState<number>(0);
+  const [bonusCredits, setBonusCredits] = useState<number>(0);
+  const [bonusDaysRemaining, setBonusDaysRemaining] = useState<number>(0);
+  const [packages, setPackages] = useState<RechargePackagePreview[]>([]);
   const [submissionsCount, setSubmissionsCount] = useState<number>(0);
   const [avgScore, setAvgScore] = useState<number>(0);
 
@@ -68,6 +100,7 @@ export default function StudentProfilePage() {
 
   // Section Expand/Hide State (Block Format)
   const [expandWallet, setExpandWallet] = useState<boolean>(true);
+  const [expandInvoices, setExpandInvoices] = useState<boolean>(false);
   const [expandActivity, setExpandActivity] = useState<boolean>(true);
   const [expandLedger, setExpandLedger] = useState<boolean>(false);
 
@@ -166,7 +199,28 @@ export default function StudentProfilePage() {
         setImgError(false);
       }
 
-      // 2. Fetch Credit Ledger (Safe fetch)
+      // 2. Fetch Credit Wallet Balance, Packages & Ledger (Safe fetch)
+      try {
+        const balRes = await apiFetch("/payments/credits/balance", { token: activeToken });
+        if (balRes.ok) {
+          const bData = await balRes.json();
+          setWalletBalance(bData.credits_balance ?? 0);
+          setBonusCredits(bData.bonus_credits ?? 0);
+          setBonusDaysRemaining(bData.bonus_days_remaining ?? 0);
+          if (Array.isArray(bData.packages)) {
+            setPackages(bData.packages);
+          }
+        }
+      } catch {}
+
+      try {
+        const payRes = await apiFetch("/payments/history", { token: activeToken });
+        if (payRes.ok) {
+          const pData = await payRes.json();
+          setPayments(Array.isArray(pData) ? pData : []);
+        }
+      } catch {}
+
       try {
         const credRes = await apiFetch("/payments/credits/transactions", { token: activeToken });
         if (credRes.ok) {
@@ -199,6 +253,60 @@ export default function StudentProfilePage() {
 
   useEffect(() => {
     loadData();
+    const handleCreditsUpdated = () => loadData();
+    if (typeof window !== "undefined") {
+      window.addEventListener("credits-updated", handleCreditsUpdated);
+    }
+    const handleDownloadReceipt = (orderId: string) => {
+    const activeToken = token || (typeof window !== "undefined" ? localStorage.getItem("token") : null);
+    const url = `${getApiV1()}/payments/receipt/${orderId}/html${activeToken ? `?token=${encodeURIComponent(activeToken)}` : ""}`;
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
+
+  const openRechargeModal = (packageId?: string) => {
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("open-credit-recharge", { detail: { packageId } }));
+    }
+  };
+
+  const displayBalance = walletBalance || profile?.credits_balance || 0;
+  const quickPackages: RechargePackagePreview[] =
+    packages.length > 0
+      ? packages.slice(0, 3)
+      : [
+          {
+            id: "pkg_1000",
+            name: "Starter",
+            credits: 1000,
+            amount_paise: 10000,
+            formatted_amount: "₹100",
+            description: "1,000 Credits",
+          },
+          {
+            id: "pkg_2200",
+            name: "Growth",
+            credits: 2200,
+            amount_paise: 20000,
+            formatted_amount: "₹200",
+            popular: true,
+            badge: "Popular",
+            description: "2,200 (+10%)",
+          },
+          {
+            id: "pkg_6000",
+            name: "Pro",
+            credits: 6000,
+            amount_paise: 50000,
+            formatted_amount: "₹500",
+            description: "6,000 (+20%)",
+          },
+        ];
+
+  return () => {
+      if (typeof window !== "undefined") {
+        window.removeEventListener("credits-updated", handleCreditsUpdated);
+      }
+    };
   }, [token]);
 
   const handleSaveProfile = async (e?: React.FormEvent) => {
@@ -235,6 +343,51 @@ export default function StudentProfilePage() {
       setSaving(false);
     }
   };
+
+  const handleDownloadReceipt = (orderId: string) => {
+    const activeToken = token || (typeof window !== "undefined" ? localStorage.getItem("token") : null);
+    const url = `${getApiV1()}/payments/receipt/${orderId}/html${activeToken ? `?token=${encodeURIComponent(activeToken)}` : ""}`;
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
+
+  const openRechargeModal = (packageId?: string) => {
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("open-credit-recharge", { detail: { packageId } }));
+    }
+  };
+
+  const displayBalance = walletBalance || profile?.credits_balance || 0;
+  const quickPackages: RechargePackagePreview[] =
+    packages.length > 0
+      ? packages.slice(0, 3)
+      : [
+          {
+            id: "pkg_1000",
+            name: "Starter",
+            credits: 1000,
+            amount_paise: 10000,
+            formatted_amount: "₹100",
+            description: "1,000 Credits",
+          },
+          {
+            id: "pkg_2200",
+            name: "Growth",
+            credits: 2200,
+            amount_paise: 20000,
+            formatted_amount: "₹200",
+            popular: true,
+            badge: "Popular",
+            description: "2,200 (+10%)",
+          },
+          {
+            id: "pkg_6000",
+            name: "Pro",
+            credits: 6000,
+            amount_paise: 50000,
+            formatted_amount: "₹500",
+            description: "6,000 (+20%)",
+          },
+        ];
 
   return (
     <div className="max-w-4xl mx-auto space-y-4 sm:space-y-5 pb-16 px-2.5 sm:px-4">
@@ -470,7 +623,7 @@ export default function StudentProfilePage() {
 
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 self-center">
             <span className="inline-flex items-center gap-1 text-xs font-black text-amber-600 dark:text-amber-400 px-2.5 py-1 rounded-xl bg-amber-500/10 border border-amber-500/20 whitespace-nowrap shrink-0 shadow-xs">
-              <span>{(profile?.credits_balance || 0).toLocaleString()}</span>
+              <span>{displayBalance.toLocaleString()}</span>
               <span>Credits</span>
             </span>
             <div className="p-1 rounded-lg text-[#64748B] dark:text-[#A3B1C6] shrink-0">
@@ -485,21 +638,36 @@ export default function StudentProfilePage() {
 
         {expandWallet && (
           <div className="p-3.5 sm:p-5 pt-0 border-t border-[#E2E8F0]/60 dark:border-[#263449] space-y-4">
-            <div className="p-3.5 sm:p-4 rounded-xl bg-[#F8FAFC] dark:bg-[#17243A] border border-[#E2E8F0] dark:border-[#263449] flex flex-col sm:flex-row sm:items-center justify-between gap-3 mt-3.5 sm:mt-4">
-              <div>
-                <div className="text-[11px] font-bold text-[#64748B] dark:text-[#A3B1C6] uppercase tracking-wider">
-                  Current Wallet Balance
+            <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-br from-amber-500/10 via-amber-500/5 to-transparent border border-amber-200/80 dark:border-amber-800/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 mt-3.5 sm:mt-4">
+              <div className="space-y-1">
+                <div className="text-xs font-bold text-[#64748B] dark:text-[#A3B1C6]">
+                  Current Available Balance
                 </div>
-                <div className="text-2xl font-black text-[#111827] dark:text-[#F1F5F9] mt-0.5 flex items-center gap-2">
-                  <span>{(profile?.credits_balance || 0).toLocaleString()}</span>
-                  <span className="text-xs font-bold text-[#64748B]">credits</span>
+                <div className="text-2xl sm:text-3xl font-black text-amber-600 dark:text-amber-400">
+                  {displayBalance.toLocaleString()} Credits
                 </div>
-                <p className="text-xs text-[#64748B] mt-1">
-                  1 credit = 1 candidate attempt unlocked
+                {bonusCredits > 0 && (
+                  <div className="pt-0.5 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 flex-wrap">
+                    <span className="px-1.5 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/70 border border-emerald-300 dark:border-emerald-700/60 text-[10px] font-bold">
+                      {bonusCredits.toLocaleString()} Welcome Bonus
+                    </span>
+                    <span>• {bonusDaysRemaining} {bonusDaysRemaining === 1 ? "day" : "days"} validity remaining</span>
+                  </div>
+                )}
+                <p className="text-[11px] text-[#64748B] dark:text-[#A3B1C6]">
+                  Prepaid credits unlock paid mock tests &amp; study materials instantly without re-entering card details.
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => openRechargeModal()}
+                  className="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer active:scale-95"
+                >
+                  <Zap className="h-3.5 w-3.5 fill-current" />
+                  <span>Recharge Credits</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => setExpandLedger(!expandLedger)}
@@ -508,6 +676,49 @@ export default function StudentProfilePage() {
                   <History className="h-3.5 w-3.5 text-amber-500" />
                   <span>{expandLedger ? "Hide Ledger" : "View Credit Activity"}</span>
                 </button>
+              </div>
+            </div>
+
+            {/* Quick Top-Up Packages (Matches Teacher Wallet UI) */}
+            <div>
+              <div className="text-[11px] font-bold text-[#64748B] dark:text-[#A3B1C6] uppercase tracking-wider mb-2">
+                Quick Top-Up Packages
+              </div>
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                {quickPackages.map((pkg) => {
+                  const isPop = Boolean(pkg.popular);
+                  return (
+                    <button
+                      key={pkg.id}
+                      type="button"
+                      onClick={() => openRechargeModal(pkg.id)}
+                      className={
+                        isPop
+                          ? "p-2.5 sm:p-3 rounded-xl border-2 border-amber-500 bg-amber-50/40 dark:bg-amber-950/20 hover:border-amber-600 cursor-pointer transition-all shadow-xs relative text-center"
+                          : "p-2.5 sm:p-3 rounded-xl border border-[#E2E8F0] dark:border-[#263449] bg-white dark:bg-[#111C31] hover:border-amber-400 dark:hover:border-amber-500 cursor-pointer transition-all shadow-2xs text-center"
+                      }
+                    >
+                      {isPop && (
+                        <span className="absolute -top-2 left-1/2 -translate-x-1/2 px-1.5 py-0.2 rounded text-[8px] sm:text-[9px] font-black uppercase bg-amber-500 text-white shadow-2xs">
+                          {pkg.badge || "Popular"}
+                        </span>
+                      )}
+                      <div
+                        className={`text-[11px] sm:text-xs font-bold truncate ${
+                          isPop ? "text-amber-900 dark:text-amber-200" : "text-slate-700 dark:text-slate-300"
+                        }`}
+                      >
+                        {pkg.name}
+                      </div>
+                      <div className="text-sm sm:text-lg font-black text-slate-900 dark:text-white mt-0.5">
+                        {pkg.formatted_amount}
+                      </div>
+                      <div className="text-[10px] sm:text-[11px] text-amber-600 dark:text-amber-400 font-bold mt-0.5 truncate">
+                        {pkg.description || `${pkg.credits.toLocaleString()} Credits`}
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -545,7 +756,7 @@ export default function StudentProfilePage() {
                               {tx.description}
                             </td>
                             <td className="py-2 px-3 font-bold text-[#111827] dark:text-[#F1F5F9]">
-                              +{tx.amount_credits.toLocaleString()}
+                              {tx.amount_credits >= 0 ? `+${tx.amount_credits.toLocaleString()}` : tx.amount_credits.toLocaleString()}
                             </td>
                             <td className="py-2 px-3 text-[#64748B]">
                               {tx.balance_after.toLocaleString()}
@@ -560,6 +771,157 @@ export default function StudentProfilePage() {
                   </div>
                 )}
               </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* ══════════════════════════════════════════════════════
+          BLOCK 2B: PAYMENT INVOICES & RECEIPTS (Collapsible)
+         ══════════════════════════════════════════════════════ */}
+      <div className="bg-white dark:bg-[#111C31] border border-[#E2E8F0] dark:border-[#263449] rounded-2xl shadow-xs overflow-hidden">
+        <div
+          onClick={() => setExpandInvoices(!expandInvoices)}
+          className="flex items-center justify-between p-3.5 sm:p-4 cursor-pointer hover:bg-[#F8FAFC]/60 dark:hover:bg-[#17243A]/60 transition-colors select-none"
+        >
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+            <div className="p-2 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 shrink-0">
+              <Receipt className="h-4.5 w-4.5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-xs sm:text-sm font-bold text-[#111827] dark:text-[#F1F5F9] truncate">
+                Payment Invoices &amp; Receipts
+              </h2>
+              <p className="text-[10px] sm:text-[11px] text-[#64748B] dark:text-[#A3B1C6] truncate">
+                Official tax receipts with GST and Razorpay references
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+            <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+              {payments.length} {payments.length === 1 ? "invoice" : "invoices"}
+            </span>
+            {expandInvoices ? (
+              <ChevronUp className="h-4 w-4 text-[#64748B]" />
+            ) : (
+              <ChevronDown className="h-4 w-4 text-[#64748B]" />
+            )}
+          </div>
+        </div>
+
+        {expandInvoices && (
+          <div className="p-3.5 sm:p-5 pt-0 border-t border-[#E2E8F0]/60 dark:border-[#263449]">
+            {payments.length === 0 ? (
+              <div className="py-6 text-center text-xs text-[#64748B] dark:text-[#A3B1C6]">
+                No payment invoices found yet.
+              </div>
+            ) : (
+              <>
+                <div className="sm:hidden space-y-2.5 pt-3">
+                  {payments.map((p) => {
+                    const isPaid = p.status === "paid";
+                    return (
+                      <div
+                        key={p.id}
+                        className="p-3 rounded-xl border border-[#E2E8F0] dark:border-[#263449] bg-[#F8FAFC] dark:bg-[#17243A] space-y-2"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] text-[#64748B]">
+                            {new Date(p.created_at).toLocaleDateString("en-IN", {
+                              day: "2-digit",
+                              month: "short",
+                              year: "numeric",
+                            })}
+                          </span>
+                          <span
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                              isPaid ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "bg-red-500/10 text-red-600"
+                            }`}
+                          >
+                            {p.status}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-[#111827] dark:text-[#F1F5F9] truncate">
+                            {p.exam_name || (p.order_type === "CREDIT_RECHARGE" ? "Credit Recharge" : "Wallet Purchase")}
+                          </span>
+                          <span className="text-xs font-black text-[#111827] dark:text-white shrink-0">
+                            ₹{(p.amount / 100).toFixed(2)}
+                          </span>
+                        </div>
+                        {isPaid && (
+                          <button
+                            type="button"
+                            onClick={() => handleDownloadReceipt(p.id)}
+                            className="w-full mt-1 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#263449] bg-white dark:bg-[#111C31] text-[11px] font-bold text-blue-600 dark:text-blue-400 flex items-center justify-center gap-1.5 cursor-pointer"
+                          >
+                            <Download className="h-3 w-3" />
+                            <span>Download Tax Receipt PDF</span>
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="hidden sm:block overflow-x-auto pt-3">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr className="border-b border-[#E2E8F0] dark:border-[#263449] text-[10px] font-bold text-[#64748B] uppercase">
+                        <th className="py-2.5 px-3">Date</th>
+                        <th className="py-2.5 px-3">Description</th>
+                        <th className="py-2.5 px-3">Amount</th>
+                        <th className="py-2.5 px-3">Status</th>
+                        <th className="py-2.5 px-3 text-right">Receipt</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E2E8F0]/60 dark:divide-[#263449]">
+                      {payments.map((p) => {
+                        const isPaid = p.status === "paid";
+                        return (
+                          <tr key={p.id} className="hover:bg-[#F8FAFC]/50 dark:hover:bg-[#17243A]/50">
+                            <td className="py-2.5 px-3 text-[#64748B] whitespace-nowrap">
+                              {new Date(p.created_at).toLocaleDateString("en-IN", {
+                                day: "2-digit",
+                                month: "short",
+                                year: "numeric",
+                              })}
+                            </td>
+                            <td className="py-2.5 px-3 font-semibold text-[#111827] dark:text-[#F1F5F9]">
+                              {p.exam_name || (p.order_type === "CREDIT_RECHARGE" ? "Credit Recharge" : "Wallet Purchase")}
+                            </td>
+                            <td className="py-2.5 px-3 font-bold text-[#111827] dark:text-white whitespace-nowrap">
+                              ₹{(p.amount / 100).toFixed(2)}
+                            </td>
+                            <td className="py-2.5 px-3 whitespace-nowrap">
+                              <span
+                                className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                                  isPaid ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "bg-red-500/10 text-red-600"
+                                }`}
+                              >
+                                {p.status}
+                              </span>
+                            </td>
+                            <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                              {isPaid && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDownloadReceipt(p.id)}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-blue-200 dark:border-blue-900/60 bg-blue-50 dark:bg-blue-950/40 text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:bg-blue-600 hover:text-white transition-all cursor-pointer"
+                                >
+                                  <Download className="h-3 w-3" />
+                                  <span>PDF</span>
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </div>
         )}

@@ -34,14 +34,16 @@ interface CreditRechargeModalProps {
   isOpen: boolean;
   onClose: () => void;
   onRechargeSuccess?: (newBalance: number) => void;
+  initialPackageId?: string | null;
 }
 
 export default function CreditRechargeModal({
   isOpen,
   onClose,
   onRechargeSuccess,
+  initialPackageId,
 }: CreditRechargeModalProps) {
-  const { token, fullName } = useAuthStore();
+  const { token, fullName, role } = useAuthStore();
   const { showToast } = useToast();
 
   const [loading, setLoading] = useState<boolean>(true);
@@ -88,8 +90,17 @@ export default function CreditRechargeModal({
         setBonusDaysRemaining(data.bonus_days_remaining || 0);
         if (data.packages && data.packages.length > 0) {
           setPackages(data.packages);
+          const matchedInitial = initialPackageId
+            ? data.packages.find((p: RechargePackage) => p.id === initialPackageId)
+            : null;
           const popularPkg = data.packages.find((p: RechargePackage) => p.popular);
-          if (popularPkg) setSelectedPackageId(popularPkg.id);
+          if (matchedInitial) {
+            setSelectedPackageId(matchedInitial.id);
+          } else if (popularPkg) {
+            setSelectedPackageId(popularPkg.id);
+          } else {
+            setSelectedPackageId(data.packages[0].id);
+          }
         }
       } else {
         const err = await res.json().catch(() => ({}));
@@ -196,7 +207,7 @@ export default function CreditRechargeModal({
         description: `Prepaid Credit Recharge (${orderData.credits_added} Credits)`,
         order_id: orderData.order_id,
         prefill: {
-          name: fullName || orderData.user_name || "Educator",
+          name: fullName || orderData.user_name || (role === "student" ? "Student" : "Educator"),
           email: orderData.user_email || "",
         },
         theme: {
@@ -257,6 +268,9 @@ export default function CreditRechargeModal({
       });
 
       showToast(`+${verifyData.credits_added.toLocaleString()} credits added to your wallet!`, "success");
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("credits-updated", { detail: verifyData.new_balance }));
+      }
       if (onRechargeSuccess) {
         onRechargeSuccess(verifyData.new_balance);
       }
@@ -301,7 +315,9 @@ export default function CreditRechargeModal({
                 Prepaid Credit Wallet
               </h2>
               <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                1 credit = 1 candidate attempt • Instant access
+                {role === "student"
+                  ? "1 credit unlocks tests & study materials • Instant access"
+                  : "1 credit = 1 candidate attempt • Instant access"}
               </p>
             </div>
           </div>

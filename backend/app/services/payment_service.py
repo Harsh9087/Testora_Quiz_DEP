@@ -752,9 +752,9 @@ class PaymentService:
             plan_id=order.plan_id,
             plan_name=resolved_plan_name,
             credits_added=order.credits_added or 0,
-            user_name=order.user.full_name if order.user else (user.full_name if user else "Valued Educator"),
+            user_name=order.user.full_name if order.user else (user.full_name if user else "Valued Member"),
             user_email=order.user.email if order.user else (user.email if user else "billing@testoraquiz.com"),
-            institution_name=inst.name if inst else "Independent Academic Instructor",
+            institution_name=inst.name if inst else ("Individual Learner Account" if (order.user and order.user.role == "student") or (user and user.role == "student") else "Independent Academic Instructor"),
             created_at=order.created_at
         )
 
@@ -1135,7 +1135,7 @@ class PaymentService:
                 title="Wallet Recharged: +Credits Unlocked",
                 message=f"{user_label} added +{order.credits_added:,} credits to their Testora wallet!",
                 notification_type="payment",
-                link="/dashboard",
+                link="/dashboard/student/profile" if fresh_user.role == "student" else "/dashboard",
                 author_user_id=fresh_user.id
             )
         except Exception as e:
