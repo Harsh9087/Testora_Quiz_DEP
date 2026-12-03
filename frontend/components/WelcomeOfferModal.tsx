@@ -80,7 +80,7 @@ export default function WelcomeOfferModal({ onScrollToPricing }: WelcomeOfferMod
         {/* Modal Body */}
         <div className="p-4 sm:p-6 space-y-4">
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            Create AI-powered assessments, auto-generate question papers from PDFs, and issue tamper-proof verifiable certificates in minutes.
+            Create AI-powered assessments, auto-generate question papers from PDFs, and issue QR-verifiable certificates in minutes.
           </p>
 
           {/* Key Benefit Cards */}

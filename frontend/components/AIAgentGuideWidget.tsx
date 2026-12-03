@@ -58,7 +58,7 @@ export const GUIDE_TOPICS: GuideTopic[] = [
       "📚 Study Material & Notes: Access curated company-specific placement guides (TCS, Wipro), DSA sheets, and CS core subjects.",
       "🤖 AI Form Builder: Type any form requirement in plain English and watch Testora AI construct custom fields, validations, and shareable links.",
       "🔑 Candidate Exam HUD: Test how students take scheduled assessments using a 6-digit access code (Try demo code: DEMO-2026).",
-      "🎓 Tamper-Proof Certificates: Inspect official academic credentials with cryptographic verification and 300-DPI vector PDF downloads.",
+      "🎓 Verifiable Certificates: Inspect official academic credentials with unique ID verification and 300-DPI vector PDF downloads.",
       "🛡️ Anti-Cheat Proctoring: Server-side focus monitoring, tab-switch telemetry, and fullscreen lock enforce exam integrity."
     ],
     actionText: "Start With Free Mock Tests →",
@@ -170,7 +170,7 @@ export const GUIDE_TOPICS: GuideTopic[] = [
     id: "certificates",
     title: "Automated Verifiable Certificates",
     shortTitle: "Certificates",
-    badge: "Tamper-Proof QR",
+    badge: "QR Verification",
     icon: Award,
     color: "text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50 border-amber-200/80 dark:border-amber-800/40",
     summary: "Design professional certificates, automatically issue credentials to eligible students, and verify achievements via public QR codes.",

@@ -14,24 +14,30 @@ import {
   Palette
 } from "lucide-react";
 import AppLogo from "./AppLogo";
+import FeatureInfoModal from "./FeatureInfoModal";
 
 interface CertificateManagementHighlightProps {
   isLoggedIn?: boolean;
   userRole?: string | null;
   onLearnMore?: () => void;
+  onExplore?: () => void;
 }
 
 export default function CertificateManagementHighlight({
   isLoggedIn = false,
   userRole = null,
   onLearnMore,
+  onExplore,
 }: CertificateManagementHighlightProps) {
-  // Target destination based on auth state
-  const exploreHref = isLoggedIn
-    ? userRole === "teacher"
-      ? "/dashboard/teacher"
-      : "/dashboard/student"
-    : "/login?role=teacher";
+  const [showDetailModal, setShowDetailModal] = useState(false);
+
+  const handleExplore = () => {
+    if (onExplore) {
+      onExplore();
+    } else {
+      setShowDetailModal(true);
+    }
+  };
 
   // Template Theme Preview Switcher
   const [activeTemplate, setActiveTemplate] = useState<"modern_navy" | "classic_gold" | "minimal_azure">("modern_navy");
@@ -286,7 +292,7 @@ export default function CertificateManagementHighlight({
 
               </div>
 
-              {/* Bottom Footer: Signatures, Seal & Cryptographic QR */}
+              {/* Bottom Footer: Signatures, Seal & QR Verification */}
               <div className="relative z-10 pt-1 sm:pt-2 border-t border-amber-500/25 flex items-end justify-between gap-1 sm:gap-2 shrink-0 text-left">
                 
                 {/* Signatory 1 */}
@@ -368,10 +374,10 @@ export default function CertificateManagementHighlight({
 
             </div>
 
-            {/* Cryptographic Assurance Pill */}
+            {/* Record Verification Pill */}
             <div className="mt-3 sm:mt-3.5 flex items-center gap-2 px-3 sm:px-3.5 py-1.5 rounded-full bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/80 text-[10px] xs:text-[10.5px] sm:text-[11px] text-slate-600 dark:text-slate-300 shadow-2xs">
               <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span>Cryptographic anti-tamper verification embedded on every certificate</span>
+              <span>Unique Certificate ID &amp; QR lookup verified against issued records</span>
             </div>
 
           </div>
@@ -425,7 +431,7 @@ export default function CertificateManagementHighlight({
                 </div>
                 <div className="min-w-0 flex-1">
                   <h4 className="text-xs font-bold text-slate-900 dark:text-white truncate">Public QR Verification</h4>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">Instant tamper-proof check via unique URL &amp; ID</p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">Instant public record check via unique URL &amp; ID</p>
                 </div>
               </div>
 
@@ -455,13 +461,14 @@ export default function CertificateManagementHighlight({
 
             {/* CTA Action Buttons */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 pt-1">
-              <Link
-                href={exploreHref}
+              <button
+                type="button"
+                onClick={handleExplore}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-blue-600/25 active:scale-[0.99] transition-all cursor-pointer text-center"
               >
                 <span>Explore Certificate Features</span>
                 <ArrowRight className="w-4 h-4" />
-              </Link>
+              </button>
 
               <Link
                 href="/verify-certificate/demo"
@@ -475,7 +482,7 @@ export default function CertificateManagementHighlight({
             {/* Security Assurance Notice */}
             <div className="flex items-center gap-2 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 pt-0.5">
               <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0" />
-              <span>Full control for teachers &amp; institutes • Tamper-proof public validation for employers</span>
+              <span>Full control for teachers &amp; institutes • Public ID validation for employers</span>
             </div>
 
           </div>
@@ -483,6 +490,13 @@ export default function CertificateManagementHighlight({
         </div>
 
       </div>
+
+      <FeatureInfoModal
+        featureKey={showDetailModal ? "certificates" : null}
+        onClose={() => setShowDetailModal(false)}
+        isLoggedIn={isLoggedIn}
+        userRole={userRole}
+      />
     </section>
   );
 }

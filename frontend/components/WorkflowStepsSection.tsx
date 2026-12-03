@@ -1,7 +1,7 @@
 'use client';
 
-import React from 'react';
-import { useRouter } from 'next/navigation';
+import React, { useState } from 'react';
+import { FeatureInfoKey } from './FeatureInfoModal';
 import {
   BookOpen,
   GraduationCap,
@@ -97,23 +97,25 @@ const stepsData: WorkflowStep[] = [
 interface WorkflowStepsSectionProps {
   onSelectCapabilityTab?: (tab: 'studio' | 'student' | 'proctor' | 'gradebook') => void;
   onOpenExamCodeModal?: () => void;
+  onSelectFeature?: (featureKey: FeatureInfoKey) => void;
 }
 
 export default function WorkflowStepsSection({
   onSelectCapabilityTab,
   onOpenExamCodeModal,
+  onSelectFeature,
 }: WorkflowStepsSectionProps) {
-  const router = useRouter();
-  const { token, role } = useAuthStore();
-
-  // Direct Page Navigation / Section Scroll on Click (No Popup Modal)
+  // Direct In-Page Info / Section Scroll on Click (Never forces repeated /login redirects)
   const handleStepClick = (step: WorkflowStep) => {
     if (step.step === '01') {
-      // Step 01: Teacher Studio -> Directly opens Teacher Dashboard or Teacher Login
-      if (token && role === 'teacher') {
-        router.push('/dashboard/teacher');
+      if (onSelectFeature) {
+        onSelectFeature('teacher-studio');
       } else {
-        router.push('/login?role=teacher');
+        if (onSelectCapabilityTab) {
+          onSelectCapabilityTab('studio');
+        }
+        const el = document.getElementById('capabilities');
+        if (el) el.scrollIntoView({ behavior: 'smooth' });
       }
       return;
     }

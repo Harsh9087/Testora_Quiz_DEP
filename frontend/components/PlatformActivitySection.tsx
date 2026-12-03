@@ -14,21 +14,18 @@ interface PlatformActivitySectionProps {
   stats?: PlatformStats | null;
 }
 
-// Format stats in thousands (e.g. 9K+, 4K+, 2K+, 2K+) with prominent large typography
-function formatStatInThousands(val: number): string {
-  if (val >= 1000) {
-    const inK = val / 1000;
-    return `${inK % 1 === 0 ? inK : inK.toFixed(1)}K+`;
-  }
-  return `${val}K+`;
+// Format exact verified database numbers cleanly (zero fabricated K+ inflation)
+function formatExactCount(val?: number | null): string {
+  if (val === null || val === undefined || Number.isNaN(val)) return "—";
+  return new Intl.NumberFormat("en-IN").format(Math.max(0, Math.floor(val)));
 }
 
 export default function PlatformActivitySection({ stats }: PlatformActivitySectionProps) {
-  // Real values from database, with fallback defaults matching reference if pending
-  const totalUsers = stats?.active_users ?? 9;
-  const testsCreated = stats?.assessments_created ?? 4;
-  const submissionsChecked = stats?.submissions_evaluated ?? 2;
-  const activeInstitutions = stats?.institutions_active ?? 2;
+  // Real values retrieved directly from live database API (null while loading)
+  const totalUsers = stats?.active_users ?? null;
+  const testsCreated = stats?.assessments_created ?? null;
+  const submissionsChecked = stats?.submissions_evaluated ?? null;
+  const activeInstitutions = stats?.institutions_active ?? null;
 
   return (
     <section id="activity" className="relative overflow-hidden py-9 md:py-12 lg:py-16 bg-white dark:bg-[#080E1E] border-b border-slate-100 dark:border-slate-800/80 transition-colors">
@@ -137,7 +134,7 @@ export default function PlatformActivitySection({ stats }: PlatformActivitySecti
             </div>
             <div className="space-y-1 min-w-0">
               <div className="text-4xl lg:text-[44px] font-black text-[#0066FF] dark:text-[#38BDF8] tracking-tight leading-none">
-                {formatStatInThousands(totalUsers)}
+                {formatExactCount(totalUsers)}
               </div>
               <div className="text-base font-bold text-[#0B1B3D] dark:text-white pt-0.5">
                 Total Users
@@ -157,7 +154,7 @@ export default function PlatformActivitySection({ stats }: PlatformActivitySecti
             </div>
             <div className="space-y-1 min-w-0">
               <div className="text-4xl lg:text-[44px] font-black text-[#10B981] dark:text-[#34D399] tracking-tight leading-none">
-                {formatStatInThousands(submissionsChecked)}
+                {formatExactCount(submissionsChecked)}
               </div>
               <div className="text-base font-bold text-[#0B1B3D] dark:text-white pt-0.5">
                 Submissions Checked
@@ -186,7 +183,7 @@ export default function PlatformActivitySection({ stats }: PlatformActivitySecti
             </div>
             <div className="space-y-1 min-w-0">
               <div className="text-4xl lg:text-[44px] font-black text-[#8B5CF6] dark:text-[#A78BFA] tracking-tight leading-none">
-                {formatStatInThousands(testsCreated)}
+                {formatExactCount(testsCreated)}
               </div>
               <div className="text-base font-bold text-[#0B1B3D] dark:text-white pt-0.5">
                 Tests Created
@@ -204,7 +201,7 @@ export default function PlatformActivitySection({ stats }: PlatformActivitySecti
             </div>
             <div className="space-y-1 min-w-0">
               <div className="text-4xl lg:text-[44px] font-black text-[#D946EF] dark:text-[#F472B6] tracking-tight leading-none">
-                {formatStatInThousands(activeInstitutions)}
+                {formatExactCount(activeInstitutions)}
               </div>
               <div className="text-base font-bold text-[#0B1B3D] dark:text-white pt-0.5">
                 Active Institutions
@@ -240,7 +237,7 @@ export default function PlatformActivitySection({ stats }: PlatformActivitySecti
               {/* Number, Title, Description */}
               <div className="mt-3 sm:mt-4 space-y-0.5">
                 <div className="text-3xl sm:text-4xl font-black text-[#0066FF] dark:text-[#38BDF8] tracking-tight leading-none">
-                  {formatStatInThousands(totalUsers)}
+                  {formatExactCount(totalUsers)}
                 </div>
                 <div className="text-xs sm:text-sm font-bold text-[#0B1B3D] dark:text-white pt-1">
                   Total Users
@@ -266,7 +263,7 @@ export default function PlatformActivitySection({ stats }: PlatformActivitySecti
               {/* Number, Title, Description */}
               <div className="mt-3 sm:mt-4 space-y-0.5">
                 <div className="text-3xl sm:text-4xl font-black text-[#8B5CF6] dark:text-[#A78BFA] tracking-tight leading-none">
-                  {formatStatInThousands(testsCreated)}
+                  {formatExactCount(testsCreated)}
                 </div>
                 <div className="text-xs sm:text-sm font-bold text-[#0B1B3D] dark:text-white pt-1">
                   Tests Created
@@ -366,7 +363,7 @@ export default function PlatformActivitySection({ stats }: PlatformActivitySecti
               {/* Number, Title, Description */}
               <div className="mt-3 sm:mt-4 space-y-0.5">
                 <div className="text-3xl sm:text-4xl font-black text-[#10B981] dark:text-[#34D399] tracking-tight leading-none">
-                  {formatStatInThousands(submissionsChecked)}
+                  {formatExactCount(submissionsChecked)}
                 </div>
                 <div className="text-xs sm:text-sm font-bold text-[#0B1B3D] dark:text-white pt-1">
                   Submissions Checked
@@ -392,7 +389,7 @@ export default function PlatformActivitySection({ stats }: PlatformActivitySecti
               {/* Number, Title, Description */}
               <div className="mt-3 sm:mt-4 space-y-0.5">
                 <div className="text-3xl sm:text-4xl font-black text-[#D946EF] dark:text-[#F472B6] tracking-tight leading-none">
-                  {formatStatInThousands(activeInstitutions)}
+                  {formatExactCount(activeInstitutions)}
                 </div>
                 <div className="text-xs sm:text-sm font-bold text-[#0B1B3D] dark:text-white pt-1">
                   Active Institutions

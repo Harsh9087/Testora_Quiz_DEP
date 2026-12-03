@@ -73,6 +73,7 @@ import CertificateManagementHighlight from "../components/CertificateManagementH
 import AIFormBuilderHighlight from "../components/AIFormBuilderHighlight";
 import WelcomeOfferModal from "../components/WelcomeOfferModal";
 import FloatingPromoBanner from "../components/FloatingPromoBanner";
+import FeatureInfoModal, { FeatureInfoKey } from "../components/FeatureInfoModal";
 
 export default function UnifiedHomePage() {
   const router = useRouter();
@@ -130,6 +131,7 @@ export default function UnifiedHomePage() {
   const [directExamCode, setDirectExamCode] = useState("");
   const [showCodeModal, setShowCodeModal] = useState(false);
   const [showGuideWidget, setShowGuideWidget] = useState(false);
+  const [activeFeatureModal, setActiveFeatureModal] = useState<FeatureInfoKey | null>(null);
 
   // Mobile navbar open state
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -1362,10 +1364,10 @@ export default function UnifiedHomePage() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 md:gap-4 lg:gap-4.5 xl:gap-5 items-stretch w-full mx-auto">
 
             {/* 1. Teacher / Instructor Studio */}
-            <Link 
-              href={mounted && token && role === "teacher" ? "/dashboard/teacher" : "/login?role=teacher"}
-              data-fast-nav="true"
-              className="relative rounded-2xl sm:rounded-[28px] lg:rounded-[32px] bg-white dark:bg-[#0D1830] border-2 border-blue-500/80 dark:border-[#2563EB]/70 shadow-xl shadow-blue-500/5 dark:shadow-[0_0_35px_rgba(37,99,235,0.22)] hover:shadow-2xl hover:border-blue-500 hover:-translate-y-1.5 active:scale-[0.99] transition-all duration-300 overflow-hidden flex flex-col justify-between group cursor-pointer block"
+            <button
+              type="button"
+              onClick={() => setActiveFeatureModal("teacher-studio")}
+              className="relative text-left w-full rounded-2xl sm:rounded-[28px] lg:rounded-[32px] bg-white dark:bg-[#0D1830] border-2 border-blue-500/80 dark:border-[#2563EB]/70 shadow-xl shadow-blue-500/5 dark:shadow-[0_0_35px_rgba(37,99,235,0.22)] hover:shadow-2xl hover:border-blue-500 hover:-translate-y-1.5 active:scale-[0.99] transition-all duration-300 overflow-hidden flex flex-col justify-between group cursor-pointer"
             >
               <div className="p-2.5 sm:p-4 lg:p-4.5 xl:p-5 flex flex-col flex-1 justify-between space-y-2 sm:space-y-3.5">
                 {/* Header: Role Pill & Access Level */}
@@ -1452,12 +1454,12 @@ export default function UnifiedHomePage() {
 
                   {/* Primary Action Button */}
                   <div className="w-full py-2 xs:py-2.5 sm:py-3 px-2 sm:px-4 rounded-xl sm:rounded-2xl bg-blue-600 group-hover:bg-blue-700 text-white font-extrabold text-[11px] xs:text-xs sm:text-sm flex items-center justify-center gap-1 sm:gap-1.5 shadow-md shadow-blue-600/30 group-hover:shadow-blue-600/50 transition-all">
-                    <span>Open Studio</span>
+                    <span>Explore Studio</span>
                     <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
                   </div>
                 </div>
               </div>
-            </Link>
+            </button>
 
             {/* 2. Candidate Portal */}
             <button
@@ -1559,10 +1561,10 @@ export default function UnifiedHomePage() {
             </button>
 
             {/* 3. Mock Test Library */}
-            <Link
-              href={mounted && token ? (role === "teacher" ? "/dashboard/teacher#mock-tests" : "/dashboard/student?tab=mock-tests") : "/dashboard/student?tab=mock-tests"}
-              data-fast-nav="true"
-              className="relative rounded-2xl sm:rounded-[28px] lg:rounded-[32px] bg-white dark:bg-[#0D1830] border-2 border-blue-300/80 dark:border-blue-500/60 shadow-xl shadow-blue-500/5 dark:shadow-[0_0_35px_rgba(59,130,246,0.18)] hover:shadow-2xl hover:border-blue-500 hover:-translate-y-1.5 active:scale-[0.99] transition-all duration-300 overflow-hidden flex flex-col justify-between group cursor-pointer block"
+            <button
+              type="button"
+              onClick={() => setActiveFeatureModal("mock-tests")}
+              className="relative text-left w-full rounded-2xl sm:rounded-[28px] lg:rounded-[32px] bg-white dark:bg-[#0D1830] border-2 border-blue-300/80 dark:border-blue-500/60 shadow-xl shadow-blue-500/5 dark:shadow-[0_0_35px_rgba(59,130,246,0.18)] hover:shadow-2xl hover:border-blue-500 hover:-translate-y-1.5 active:scale-[0.99] transition-all duration-300 overflow-hidden flex flex-col justify-between group cursor-pointer"
             >
               {/* Bottom-Right Curved Decorative Blue Wave */}
               <div className="absolute -bottom-10 -right-10 w-44 h-44 rounded-full bg-blue-100/60 dark:bg-blue-900/30 blur-2xl pointer-events-none" />
@@ -1678,13 +1680,13 @@ export default function UnifiedHomePage() {
                   </div>
                 </div>
               </div>
-            </Link>
+            </button>
 
             {/* 4. AI Form Builder */}
-            <Link
-              href={mounted && token && role === "teacher" ? "/dashboard/teacher#custom-forms" : "/login?role=teacher&redirect=/dashboard/teacher#custom-forms"}
-              data-fast-nav="true"
-              className="relative rounded-2xl sm:rounded-[28px] lg:rounded-[32px] bg-white dark:bg-[#0D1830] border-2 border-purple-300/80 dark:border-purple-500/60 shadow-xl shadow-purple-500/5 dark:shadow-[0_0_35px_rgba(147,51,234,0.18)] hover:shadow-2xl hover:border-purple-500 hover:-translate-y-1.5 active:scale-[0.99] transition-all duration-300 overflow-hidden flex flex-col justify-between group cursor-pointer block"
+            <button
+              type="button"
+              onClick={() => setActiveFeatureModal("ai-form-builder")}
+              className="relative text-left w-full rounded-2xl sm:rounded-[28px] lg:rounded-[32px] bg-white dark:bg-[#0D1830] border-2 border-purple-300/80 dark:border-purple-500/60 shadow-xl shadow-purple-500/5 dark:shadow-[0_0_35px_rgba(147,51,234,0.18)] hover:shadow-2xl hover:border-purple-500 hover:-translate-y-1.5 active:scale-[0.99] transition-all duration-300 overflow-hidden flex flex-col justify-between group cursor-pointer"
             >
               {/* Bottom-Right Curved Decorative Purple Wave */}
               <div className="absolute -bottom-10 -right-10 w-44 h-44 rounded-full bg-purple-100/60 dark:bg-purple-900/30 blur-2xl pointer-events-none" />
@@ -1795,12 +1797,12 @@ export default function UnifiedHomePage() {
 
                   {/* Primary Action Button */}
                   <div className="w-full py-2 xs:py-2.5 sm:py-3 px-2 sm:px-4 rounded-xl sm:rounded-2xl bg-[#5B21B6] group-hover:bg-[#4C1D95] text-white font-extrabold text-[11px] xs:text-xs sm:text-sm flex items-center justify-center gap-1 sm:gap-1.5 shadow-md shadow-purple-600/30 group-hover:shadow-purple-600/50 transition-all">
-                    <span>Open Form Builder</span>
+                    <span>Explore Form Builder</span>
                     <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
                   </div>
                 </div>
               </div>
-            </Link>
+            </button>
 
           </div>
         </div>
@@ -2048,13 +2050,14 @@ export default function UnifiedHomePage() {
 
                   {/* Primary CTA Button (Full width on mobile, auto on desktop) */}
                   <div className="pt-2 sm:pt-4">
-                    <Link
-                      href={mounted && token && role === "teacher" ? "/dashboard/teacher" : "/login?role=teacher"}
+                    <button
+                      type="button"
+                      onClick={() => setActiveFeatureModal("teacher-studio")}
                       className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-2xl bg-[#0066FF] hover:bg-blue-700 text-white text-sm font-extrabold shadow-lg shadow-blue-600/30 hover:shadow-xl hover:-translate-y-0.5 transition-all cursor-pointer"
                     >
-                      <span>Try Assessment Studio</span>
+                      <span>Explore Assessment Studio</span>
                       <ArrowRight className="w-4 h-4" />
-                    </Link>
+                    </button>
                   </div>
                 </div>
 
@@ -2363,13 +2366,14 @@ export default function UnifiedHomePage() {
 
                                     {/* Primary CTA Button */}
                   <div className="pt-2 sm:pt-4">
-                    <Link
-                      href={mounted && token && role === "teacher" ? "/dashboard/teacher" : "/login?role=teacher"}
+                    <button
+                      type="button"
+                      onClick={() => setActiveFeatureModal("proctor")}
                       className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-extrabold shadow-lg shadow-rose-600/30 hover:shadow-xl hover:-translate-y-0.5 transition-all cursor-pointer"
                     >
-                      <span>View Faculty Monitoring Tools</span>
+                      <span>Explore Faculty Monitoring</span>
                       <ArrowRight className="w-4 h-4" />
-                    </Link>
+                    </button>
                   </div>
                 </div>
 
@@ -2520,13 +2524,14 @@ export default function UnifiedHomePage() {
 
                                     {/* Primary CTA Button */}
                   <div className="pt-2 sm:pt-4">
-                    <Link
-                      href={mounted && token && role === "teacher" ? "/dashboard/teacher" : "/login?role=teacher"}
+                    <button
+                      type="button"
+                      onClick={() => setActiveFeatureModal("gradebook")}
                       className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white text-sm font-extrabold shadow-lg shadow-purple-600/30 hover:shadow-xl hover:-translate-y-0.5 transition-all cursor-pointer"
                     >
-                      <span>Try Evaluation Tools</span>
+                      <span>Explore Evaluation Tools</span>
                       <ArrowRight className="w-4 h-4" />
-                    </Link>
+                    </button>
                   </div>
                 </div>
 
@@ -2617,6 +2622,7 @@ export default function UnifiedHomePage() {
       <MockTestLibraryHighlight
         isLoggedIn={!!(mounted && token)}
         userRole={role}
+        onExplore={() => setActiveFeatureModal("mock-tests")}
         onLearnMore={() => {
           setCapabilitiesTab("student");
           const el = document.getElementById("capabilities");
@@ -2630,6 +2636,7 @@ export default function UnifiedHomePage() {
       <CertificateManagementHighlight
         isLoggedIn={!!(mounted && token)}
         userRole={role}
+        onExplore={() => setActiveFeatureModal("certificates")}
         onLearnMore={() => {
           setCapabilitiesTab("studio");
           const el = document.getElementById("capabilities");
@@ -2643,6 +2650,7 @@ export default function UnifiedHomePage() {
       <AIFormBuilderHighlight
         isLoggedIn={!!(mounted && token)}
         userRole={role}
+        onExplore={() => setActiveFeatureModal("ai-form-builder")}
         onLearnMore={() => {
           setCapabilitiesTab("studio");
           const el = document.getElementById("capabilities");
@@ -2660,6 +2668,7 @@ export default function UnifiedHomePage() {
           if (el) el.scrollIntoView({ behavior: "smooth" });
         }}
         onOpenExamCodeModal={() => setShowCodeModal(true)}
+        onSelectFeature={(key) => setActiveFeatureModal(key)}
       />
 
       {/* ══════════════════════════════════════════════════════════════════════
@@ -2951,6 +2960,15 @@ export default function UnifiedHomePage() {
 
       {/* Floating Promotional Bar (₹999 Master Recharge Highlight) */}
       <FloatingPromoBanner onScrollToPricing={() => scrollTo("pricing")} />
+
+      {/* In-Page Feature Detail Modal */}
+      <FeatureInfoModal
+        featureKey={activeFeatureModal}
+        onClose={() => setActiveFeatureModal(null)}
+        isLoggedIn={!!(mounted && token)}
+        userRole={role}
+        onOpenExamCodeModal={() => setShowCodeModal(true)}
+      />
     </div>
   );
 }

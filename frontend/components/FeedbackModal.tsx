@@ -98,12 +98,12 @@ const USER_ROLES = [
   { id: "Other", label: "Other Professional", icon: Layers }
 ];
 
-const RATING_LABELS: Record<number, string> = {
-  1: "1 - Needs significant improvement",
-  2: "2 - Below expectations",
-  3: "3 - Good — Meets expectations",
-  4: "4 - Very Good — Highly capable and smooth",
-  5: "5 - Excellent — Outstanding assessment platform!"
+const RATING_LABELS: Record<number, { short: string; full: string }> = {
+  1: { short: "1/5 · Poor", full: "Needs significant improvement" },
+  2: { short: "2/5 · Fair", full: "Below expectations" },
+  3: { short: "3/5 · Good", full: "Meets expectations" },
+  4: { short: "4/5 · Great", full: "Very capable and smooth" },
+  5: { short: "5/5 · Excellent", full: "Outstanding assessment platform!" }
 };
 
 export default function FeedbackModal({
@@ -343,25 +343,26 @@ export default function FeedbackModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 overflow-y-auto p-0 sm:p-5 bg-slate-950/80"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-5 bg-slate-950/75 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="feedback-modal-title"
       onClick={handleAttemptClose}
     >
-      <div className="min-h-full flex items-end sm:items-center justify-center">
-        <div
-          className="relative w-full max-w-xl rounded-t-[28px] sm:rounded-3xl bg-white dark:bg-[#0B132B] border-t sm:border border-slate-200/90 dark:border-slate-800 shadow-2xl my-0 sm:my-8"
-          style={{ transform: "none", WebkitTransform: "none" }}
-          onClick={(e) => e.stopPropagation()}
-        >
+      <div
+        className="relative w-full max-w-2xl max-h-[92dvh] flex flex-col rounded-t-[28px] sm:rounded-3xl bg-white dark:bg-[#0B132B] border-t sm:border border-slate-200/90 dark:border-slate-800 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Mobile Drag Indicator */}
-        <div className="sm:hidden pt-2.5 pb-1 flex justify-center shrink-0">
+        <div className="sm:hidden pt-2.5 pb-1 flex justify-center shrink-0 bg-slate-50/80 dark:bg-slate-900/60">
           <div className="w-10 h-1 bg-slate-300 dark:bg-slate-700 rounded-full" />
         </div>
 
         {/* Modal Header */}
-        <div className="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/60 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
+        <div className="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/60 flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
             <div
-              className={`w-10 h-10 rounded-2xl flex items-center justify-center text-white shadow-md ${
+              className={`w-10 h-10 rounded-2xl flex items-center justify-center text-white shadow-md shrink-0 ${
                 activeType === "general"
                   ? "bg-blue-600 shadow-blue-500/20"
                   : activeType === "feature"
@@ -373,19 +374,24 @@ export default function FeedbackModal({
             >
               <ActiveIcon className="w-5 h-5" />
             </div>
-            <div>
-              <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight">
+            <div className="min-w-0">
+              <h3
+                id="feedback-modal-title"
+                className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight truncate"
+              >
                 {activeConfig.label}
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                 Help us make Testora Quiz smarter, safer, and easier to use.
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={handleAttemptClose}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer"
             title="Close popup (Esc)"
+            aria-label="Close modal"
           >
             <X className="w-5 h-5" />
           </button>
@@ -393,40 +399,42 @@ export default function FeedbackModal({
 
         {/* Modal Segmented Tabs */}
         {!successCode && (
-          <div className="flex items-center gap-1 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-[#0B132B] px-3 sm:px-6 pt-2 overflow-x-auto no-scrollbar shrink-0">
-            {FEEDBACK_TYPES.map((t) => {
-              const Icon = t.icon;
-              const isSelected = activeType === t.id;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => {
-                    setActiveType(t.id);
-                    setErrorMsg(null);
-                  }}
-                  className={`flex items-center gap-1.5 px-3 py-2 text-xs font-bold border-b-2 transition-all whitespace-nowrap cursor-pointer ${
-                    isSelected
-                      ? t.id === "general"
-                        ? "border-blue-600 text-blue-600 dark:text-blue-400"
-                        : t.id === "feature"
-                        ? "border-amber-500 text-amber-600 dark:text-amber-400"
-                        : t.id === "bug"
-                        ? "border-rose-600 text-rose-600 dark:text-rose-400"
-                        : "border-emerald-600 text-emerald-600 dark:text-emerald-400"
-                      : "border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-white"
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                  <span>{t.label}</span>
-                </button>
-              );
-            })}
+          <div className="px-5 sm:px-6 pt-2.5 pb-0 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-[#0B132B] shrink-0">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 sm:gap-2">
+              {FEEDBACK_TYPES.map((t) => {
+                const Icon = t.icon;
+                const isSelected = activeType === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveType(t.id);
+                      setErrorMsg(null);
+                    }}
+                    className={`flex items-center justify-center gap-1.5 px-2.5 py-2.5 text-[11px] sm:text-xs font-bold border-b-2 transition-all whitespace-nowrap cursor-pointer rounded-t-lg ${
+                      isSelected
+                        ? t.id === "general"
+                          ? "border-blue-600 text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-950/20"
+                          : t.id === "feature"
+                          ? "border-amber-500 text-amber-600 dark:text-amber-400 bg-amber-50/50 dark:bg-amber-950/20"
+                          : t.id === "bug"
+                          ? "border-rose-600 text-rose-600 dark:text-rose-400 bg-rose-50/50 dark:bg-rose-950/20"
+                          : "border-emerald-600 text-emerald-600 dark:text-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/20"
+                        : "border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">{t.label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
 
         {/* Modal Body */}
-        <div className="px-5 sm:px-6 py-5 space-y-4">
+        <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-5 space-y-4">
           {successCode ? (
             /* Success Confirmation Screen */
             <div className="py-6 sm:py-8 text-center space-y-5 animate-in zoom-in-95 duration-200">
@@ -486,105 +494,112 @@ export default function FeedbackModal({
               )}
 
               {/* Name & Email Row */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                     Your Name <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
-                    <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="text"
                       required
                       placeholder="e.g. Dr. Jane Sharma"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      style={{ fontSize: "16px" }}
-                      className="w-full h-11 pl-9 pr-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 leading-normal"
+                      className="w-full h-11 pl-10 pr-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-base sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 leading-normal"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                     Email Address <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
-                    <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="email"
                       required
                       placeholder="e.g. jane@institution.edu"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      style={{ fontSize: "16px" }}
-                      className="w-full h-11 pl-9 pr-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 leading-normal"
+                      className="w-full h-11 pl-10 pr-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-base sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 leading-normal"
                     />
                   </div>
                 </div>
               </div>
 
               {/* User Type & Rating / Severity Row */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-start">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                     User Role
                   </label>
-                  <select
-                    value={userType}
-                    onChange={(e) => setUserType(e.target.value)}
-                    className="w-full h-11 px-3 text-[16px] sm:text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    {USER_ROLES.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.label}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="relative">
+                    <select
+                      value={userType}
+                      onChange={(e) => setUserType(e.target.value)}
+                      className="w-full h-11 pl-3.5 pr-9 appearance-none text-base sm:text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                    >
+                      {USER_ROLES.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.label}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  </div>
                 </div>
 
                 {activeType === "bug" ? (
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                       Issue Severity
                     </label>
-                    <select
-                      value={severity}
-                      onChange={(e) => setSeverity(e.target.value)}
-                      className="w-full h-11 px-3 text-[16px] sm:text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500"
-                    >
-                      <option value="Low">Low — Minor cosmetic issue</option>
-                      <option value="Normal">Normal — Standard functional problem</option>
-                      <option value="High">High — Key feature not working</option>
-                      <option value="Critical">Critical — Assessment blocker</option>
-                    </select>
+                    <div className="relative">
+                      <select
+                        value={severity}
+                        onChange={(e) => setSeverity(e.target.value)}
+                        className="w-full h-11 pl-3.5 pr-9 appearance-none text-base sm:text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500 cursor-pointer"
+                      >
+                        <option value="Low">Low — Minor cosmetic issue</option>
+                        <option value="Normal">Normal — Standard functional problem</option>
+                        <option value="High">High — Key feature not working</option>
+                        <option value="Critical">Critical — Assessment blocker</option>
+                      </select>
+                      <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    </div>
                   </div>
                 ) : (
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                       Your Rating
                     </label>
-                    <div className="flex items-center gap-1 py-1">
-                      {[1, 2, 3, 4, 5].map((star) => (
-                        <button
-                          key={star}
-                          type="button"
-                          onClick={() => setRating(star)}
-                          onMouseEnter={() => setHoverRating(star)}
-                          onMouseLeave={() => setHoverRating(null)}
-                          className="p-1 focus:outline-none hover:scale-110 transition-transform cursor-pointer"
-                        >
-                          <Star
-                            className={`w-5 h-5 ${
-                              star <= (hoverRating ?? rating)
-                                ? "text-amber-400 fill-amber-400"
-                                : "text-slate-200 dark:text-slate-700"
-                            }`}
-                          />
-                        </button>
-                      ))}
-                      <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 ml-1.5 truncate">
-                        {RATING_LABELS[hoverRating ?? rating]?.split("—")[1] || "Selected"}
+                    <div className="h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/80 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-0.5 shrink-0">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <button
+                            key={star}
+                            type="button"
+                            onClick={() => setRating(star)}
+                            onMouseEnter={() => setHoverRating(star)}
+                            onMouseLeave={() => setHoverRating(null)}
+                            aria-label={`Rate ${star} star${star > 1 ? "s" : ""}`}
+                            className="p-1 focus:outline-none hover:scale-110 transition-transform cursor-pointer"
+                          >
+                            <Star
+                              className={`w-4 h-4 sm:w-5 sm:h-5 ${
+                                star <= (hoverRating ?? rating)
+                                  ? "text-amber-400 fill-amber-400"
+                                  : "text-slate-200 dark:text-slate-700"
+                              }`}
+                            />
+                          </button>
+                        ))}
+                      </div>
+                      <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/60 px-2 py-0.5 rounded-md whitespace-nowrap">
+                        {RATING_LABELS[hoverRating ?? rating]?.short || "Selected"}
                       </span>
                     </div>
                   </div>
@@ -593,7 +608,7 @@ export default function FeedbackModal({
 
               {/* Subject / Title */}
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                   Subject / Summary <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -602,14 +617,13 @@ export default function FeedbackModal({
                   placeholder={activeConfig.titlePlaceholder}
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
-                  style={{ fontSize: "16px" }}
-                  className="w-full h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 leading-normal"
+                  className="w-full h-11 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-base sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 leading-normal"
                 />
               </div>
 
               {/* Detailed Message Textarea */}
               <div>
-                <div className="flex items-center justify-between mb-1">
+                <div className="flex items-center justify-between mb-1.5">
                   <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300">
                     Feedback Details <span className="text-red-500">*</span>
                   </label>
@@ -623,18 +637,17 @@ export default function FeedbackModal({
                   placeholder={activeConfig.messagePlaceholder}
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
-                  style={{ fontSize: "16px" }}
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none leading-relaxed"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-base sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none leading-relaxed"
                 />
               </div>
 
               {/* Screenshot Attachment (Optional) */}
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                   Optional Screenshot or Screen Capture
                 </label>
                 {screenshotPreview ? (
-                  <div className="relative inline-block border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden p-1 bg-slate-50 dark:bg-slate-800">
+                  <div className="relative inline-block border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden p-1.5 bg-slate-50 dark:bg-slate-800">
                     <img
                       src={screenshotPreview}
                       alt="Screenshot preview"
@@ -643,7 +656,7 @@ export default function FeedbackModal({
                     <button
                       type="button"
                       onClick={handleRemoveScreenshot}
-                      className="absolute top-2 right-2 w-5 h-5 rounded-full bg-red-600 text-white flex items-center justify-center hover:bg-red-700 shadow-md transition-colors"
+                      className="absolute top-2 right-2 w-5 h-5 rounded-full bg-red-600 text-white flex items-center justify-center hover:bg-red-700 shadow-md transition-colors cursor-pointer"
                       title="Remove image"
                     >
                       <X className="w-3 h-3" />
@@ -667,9 +680,9 @@ export default function FeedbackModal({
                     />
                     <label
                       htmlFor="feedback-screenshot-input"
-                      className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:border-blue-400 hover:bg-blue-50/50 dark:hover:bg-blue-950/20 transition-all cursor-pointer"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/40 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:border-blue-400 hover:bg-blue-50/50 dark:hover:bg-blue-950/20 transition-all cursor-pointer"
                     >
-                      <Upload className="w-3.5 h-3.5 text-blue-500" />
+                      <Upload className="w-4 h-4 text-blue-500 shrink-0" />
                       <span>Attach image (PNG, JPG, WEBP &lt;= 5MB)</span>
                     </label>
                   </div>
@@ -677,12 +690,12 @@ export default function FeedbackModal({
               </div>
 
               {/* Action Buttons */}
-              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2.5">
+              <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-3">
                 <button
                   type="button"
                   onClick={handleAttemptClose}
                   disabled={submitting}
-                  className="px-4 py-2 text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-xl transition-colors cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -709,7 +722,6 @@ export default function FeedbackModal({
               </div>
             </form>
           )}
-        </div>
         </div>
       </div>
     </div>

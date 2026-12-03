@@ -118,19 +118,17 @@ export default function PromoDashboardPlayer() {
         <div className="absolute -top-2.5 -right-2.5 w-7 h-7 sm:w-9 sm:h-9 border-t-2 border-r-2 border-cyan-400/70 rounded-tr-xl pointer-events-none z-20 transition-transform duration-300 group-hover:scale-105" />
         <div className="absolute -bottom-2.5 -left-2.5 w-7 h-7 sm:w-9 sm:h-9 border-b-2 border-l-2 border-cyan-400/70 rounded-bl-xl pointer-events-none z-20 transition-transform duration-300 group-hover:scale-105" />
 
-        {/* Top-Left Floating Pill Badge: 4.8★ Top Rated */}
+        {/* Top-Left Floating Pill Badge: AI-Powered Studio */}
         <div className="absolute -top-3.5 left-4 sm:left-6 z-30 inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1 sm:py-1.5 rounded-full bg-[#081226]/95 dark:bg-[#070D1B]/95 backdrop-blur-md border border-slate-700/70 text-white shadow-xl shadow-black/40 text-xs sm:text-[13px] font-semibold tracking-wide">
-          <span className="w-4 h-4 sm:w-4.5 sm:h-4.5 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center text-[10px] sm:text-xs font-black shadow-xs shrink-0">
-            ★
-          </span>
-          <span className="text-white font-bold">4.8★</span>
-          <span className="text-slate-300 font-medium">Top Rated</span>
+          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+          <span className="text-white font-bold">AI-Powered</span>
+          <span className="text-slate-300 font-medium">Assessment Studio</span>
         </div>
 
-        {/* Bottom-Right Floating Pill Badge: 100K+ Tests Taken */}
+        {/* Bottom-Right Floating Pill Badge: Live Exam Architecture */}
         <div className="absolute -bottom-3.5 right-4 sm:right-6 z-30 inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1 sm:py-1.5 rounded-full bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 text-white font-bold text-xs sm:text-[13px] shadow-lg shadow-blue-500/35 border border-white/25 backdrop-blur-sm tracking-wide">
           <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-cyan-200 fill-cyan-200 shrink-0" />
-          <span>100K+ Tests Taken</span>
+          <span>Watch Platform Preview</span>
         </div>
 
         {/* Inner Video Container */}
@@ -166,19 +164,17 @@ export default function PromoDashboardPlayer() {
       <div className="absolute -top-2.5 -right-2.5 w-7 h-7 sm:w-9 sm:h-9 border-t-2 border-r-2 border-cyan-400/70 rounded-tr-xl pointer-events-none z-20 transition-transform duration-300 group-hover:scale-105" />
       <div className="absolute -bottom-2.5 -left-2.5 w-7 h-7 sm:w-9 sm:h-9 border-b-2 border-l-2 border-cyan-400/70 rounded-bl-xl pointer-events-none z-20 transition-transform duration-300 group-hover:scale-105" />
 
-      {/* Top-Left Floating Pill Badge: 4.8★ Top Rated */}
+      {/* Top-Left Floating Pill Badge: AI-Powered Studio */}
       <div className="absolute -top-3.5 left-4 sm:left-6 z-30 inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1 sm:py-1.5 rounded-full bg-[#081226]/95 dark:bg-[#070D1B]/95 backdrop-blur-md border border-slate-700/70 text-white shadow-xl shadow-black/40 text-xs sm:text-[13px] font-semibold tracking-wide">
-        <span className="w-4 h-4 sm:w-4.5 sm:h-4.5 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center text-[10px] sm:text-xs font-black shadow-xs shrink-0">
-          ★
-        </span>
-        <span className="text-white font-bold">4.8★</span>
-        <span className="text-slate-300 font-medium">Top Rated</span>
+        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+        <span className="text-white font-bold">AI-Powered</span>
+        <span className="text-slate-300 font-medium">Assessment Studio</span>
       </div>
 
-      {/* Bottom-Right Floating Pill Badge: 100K+ Tests Taken */}
+      {/* Bottom-Right Floating Pill Badge: Live Exam Architecture */}
       <div className="absolute -bottom-3.5 right-4 sm:right-6 z-30 inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1 sm:py-1.5 rounded-full bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 text-white font-bold text-xs sm:text-[13px] shadow-lg shadow-blue-500/35 border border-white/25 backdrop-blur-sm tracking-wide">
         <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-cyan-200 fill-cyan-200 shrink-0" />
-        <span>100K+ Tests Taken</span>
+        <span>Live Exam Architecture</span>
       </div>
 
       <div className="relative w-full aspect-video rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl border border-slate-200/90 dark:border-slate-800/90 bg-gradient-to-br from-white via-slate-50 to-blue-50/40 dark:from-[#070D1B] dark:via-[#0B152B] dark:to-[#050914] text-slate-900 dark:text-white flex flex-col justify-between p-4 sm:p-6 select-none group ring-1 ring-slate-900/5 dark:ring-white/10 transition-colors duration-300">

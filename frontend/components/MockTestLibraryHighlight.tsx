@@ -1,8 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import FeatureInfoModal from "./FeatureInfoModal";
 import {
   GraduationCap,
   BookOpen,
@@ -19,19 +20,24 @@ interface MockTestLibraryHighlightProps {
   isLoggedIn?: boolean;
   userRole?: string | null;
   onLearnMore?: () => void;
+  onExplore?: () => void;
 }
 
 export default function MockTestLibraryHighlight({
   isLoggedIn = false,
   userRole = null,
   onLearnMore,
+  onExplore,
 }: MockTestLibraryHighlightProps) {
-  // Target destination based on auth state
-  const exploreHref = isLoggedIn
-    ? userRole === "teacher"
-      ? "/dashboard/teacher"
-      : "/dashboard/student"
-    : "/login?redirect=/dashboard/student";
+  const [showDetailModal, setShowDetailModal] = useState(false);
+
+  const handleExplore = () => {
+    if (onExplore) {
+      onExplore();
+    } else {
+      setShowDetailModal(true);
+    }
+  };
 
   return (
     <section
@@ -253,13 +259,14 @@ export default function MockTestLibraryHighlight({
                 ACTION CTA BUTTONS
                ══════════════════════════════════════════════════════════ */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-3">
-              <Link
-                href={exploreHref}
+              <button
+                type="button"
+                onClick={handleExplore}
                 className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#0066FF] hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-blue-600/25 active:scale-[0.99] transition-all cursor-pointer text-center"
               >
                 <span>Explore Mock Tests</span>
                 <ArrowRight className="w-4 h-4" />
-              </Link>
+              </button>
 
               {onLearnMore ? (
                 <button
@@ -288,6 +295,13 @@ export default function MockTestLibraryHighlight({
             </div>
 
           </div>
+
+      <FeatureInfoModal
+        featureKey={showDetailModal ? "mock-tests" : null}
+        onClose={() => setShowDetailModal(false)}
+        isLoggedIn={isLoggedIn}
+        userRole={userRole}
+      />
 
           {/* ══════════════════════════════════════════════════════════
               RIGHT COLUMN: DESKTOP WORKSPACE VISUALIZATION

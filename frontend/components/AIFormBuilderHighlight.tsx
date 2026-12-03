@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import FeatureInfoModal from "./FeatureInfoModal";
 import {
   Wand2,
   Sparkles,
@@ -27,6 +28,7 @@ interface AIFormBuilderHighlightProps {
   isLoggedIn?: boolean;
   userRole?: string | null;
   onLearnMore?: () => void;
+  onExplore?: () => void;
 }
 
 const SAMPLE_PROMPTS = [
@@ -74,12 +76,17 @@ export default function AIFormBuilderHighlight({
   isLoggedIn = false,
   userRole = null,
   onLearnMore,
+  onExplore,
 }: AIFormBuilderHighlightProps) {
-  const exploreHref = isLoggedIn
-    ? userRole === "teacher"
-      ? "/dashboard/teacher#custom-forms"
-      : "/dashboard/student"
-    : "/login?role=teacher";
+  const [showDetailModal, setShowDetailModal] = useState(false);
+
+  const handleExplore = () => {
+    if (onExplore) {
+      onExplore();
+    } else {
+      setShowDetailModal(true);
+    }
+  };
 
   // Active Sample Form Simulation
   const [activePresetIndex, setActivePresetIndex] = useState(0);
@@ -192,13 +199,14 @@ export default function AIFormBuilderHighlight({
 
             {/* Action Buttons */}
             <div className="flex items-center gap-3 pt-2">
-              <Link
-                href={exploreHref}
+              <button
+                type="button"
+                onClick={handleExplore}
                 className="px-6 py-3.5 rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white font-bold text-sm shadow-md shadow-orange-600/25 transition-all flex items-center gap-2 cursor-pointer group"
               >
-                <span>Launch AI Form Studio</span>
+                <span>Explore AI Form Studio</span>
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </Link>
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -212,6 +220,13 @@ export default function AIFormBuilderHighlight({
               </button>
             </div>
 
+            <FeatureInfoModal
+              featureKey={showDetailModal ? "ai-form-builder" : null}
+              onClose={() => setShowDetailModal(false)}
+              isLoggedIn={isLoggedIn}
+              userRole={userRole}
+            />
+
             {/* Trust Footer Bar */}
             <div className="flex items-center gap-6 pt-3 text-xs text-slate-500 dark:text-slate-400 border-t border-slate-200 dark:border-slate-800">
               <div className="flex items-center gap-1.5 font-medium">
@@ -224,7 +239,7 @@ export default function AIFormBuilderHighlight({
               </div>
               <div className="flex items-center gap-1.5 font-medium">
                 <ShieldCheck className="w-3.5 h-3.5 text-blue-600" />
-                <span>FERPA &amp; GDPR Compliant</span>
+                <span>Instant CSV &amp; Excel Export</span>
               </div>
             </div>
 

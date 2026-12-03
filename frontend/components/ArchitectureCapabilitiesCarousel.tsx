@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   BookOpen,
   GraduationCap,
@@ -27,10 +26,11 @@ import {
 import MovableBadge from "./MovableBadge";
 import { useAuthStore } from "../store/authStore";
 import InfographicFeatureSection from "./InfographicFeatureSection";
+import FeatureInfoModal, { FeatureInfoKey } from "./FeatureInfoModal";
 
 export default function ArchitectureCapabilitiesCarousel() {
-  const router = useRouter();
-  const { token } = useAuthStore();
+  const { token, role } = useAuthStore();
+  const [activeFeatureModal, setActiveFeatureModal] = useState<FeatureInfoKey | null>(null);
   const [activeGuideTab, setActiveGuideTab] = useState<
     "creator" | "student" | "proctor" | "analytics"
   >("creator");
@@ -275,7 +275,7 @@ export default function ArchitectureCapabilitiesCarousel() {
                     
                     {/* Row 1: Knowledge Base */}
                     <div 
-                      onClick={() => router.push(token ? "/dashboard/teacher" : "/login")}
+                      onClick={() => setActiveFeatureModal("knowledge-base")}
                       className="relative z-10 w-[84vw] max-w-[340px] sm:max-w-[380px] lg:w-auto shrink-0 snap-center lg:flex-1 flex items-center gap-3 sm:gap-4 group cursor-pointer animate-step-float-1 transition-all duration-300 hover:-translate-y-1"
                     >
                       <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#2563EB] dark:bg-[#3B82F6] text-white font-black text-xs sm:text-sm flex items-center justify-center shrink-0 shadow-xs ring-4 ring-white dark:ring-[#111C31]">
@@ -303,7 +303,7 @@ export default function ArchitectureCapabilitiesCarousel() {
 
                     {/* Row 2: AI Blueprint */}
                     <div 
-                      onClick={() => router.push(token ? "/dashboard/teacher" : "/login")}
+                      onClick={() => setActiveFeatureModal("ai-blueprint")}
                       className="relative z-10 w-[84vw] max-w-[340px] sm:max-w-[380px] lg:w-auto shrink-0 snap-center lg:flex-1 flex items-center gap-3 sm:gap-4 group cursor-pointer animate-step-float-2 transition-all duration-300 hover:-translate-y-1"
                     >
                       <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#2563EB] dark:bg-[#3B82F6] text-white font-black text-xs sm:text-sm flex items-center justify-center shrink-0 shadow-xs ring-4 ring-white dark:ring-[#111C31]">
@@ -331,7 +331,7 @@ export default function ArchitectureCapabilitiesCarousel() {
 
                     {/* Row 3: Question Editor */}
                     <div 
-                      onClick={() => router.push(token ? "/dashboard/teacher" : "/login")}
+                      onClick={() => setActiveFeatureModal("question-editor")}
                       className="relative z-10 w-[84vw] max-w-[340px] sm:max-w-[380px] lg:w-auto shrink-0 snap-center lg:flex-1 flex items-center gap-3 sm:gap-4 group cursor-pointer animate-step-float-3 transition-all duration-300 hover:-translate-y-1"
                     >
                       <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#2563EB] dark:bg-[#3B82F6] text-white font-black text-xs sm:text-sm flex items-center justify-center shrink-0 shadow-xs ring-4 ring-white dark:ring-[#111C31]">
@@ -359,7 +359,7 @@ export default function ArchitectureCapabilitiesCarousel() {
 
                     {/* Row 4: Scheduling */}
                     <div 
-                      onClick={() => router.push(token ? "/dashboard/teacher" : "/login")}
+                      onClick={() => setActiveFeatureModal("scheduling")}
                       className="relative z-10 w-[84vw] max-w-[340px] sm:max-w-[380px] lg:w-auto shrink-0 snap-center lg:flex-1 flex items-center gap-3 sm:gap-4 group cursor-pointer animate-step-float-4 transition-all duration-300 hover:-translate-y-1"
                     >
                       <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#2563EB] dark:bg-[#3B82F6] text-white font-black text-xs sm:text-sm flex items-center justify-center shrink-0 shadow-xs ring-4 ring-white dark:ring-[#111C31]">
@@ -516,7 +516,7 @@ export default function ArchitectureCapabilitiesCarousel() {
                   <div className="flex-1 flex flex-row lg:flex-col overflow-x-auto lg:overflow-visible snap-x snap-mandatory [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden justify-between gap-3 sm:gap-3.5 h-full pb-2 lg:pb-0 px-1 sm:px-0 -mx-1 sm:mx-0">
                     
                     {/* Step 1 */}
-                    <div onClick={() => router.push("/login")} className="relative z-10 w-[84vw] max-w-[340px] sm:max-w-[380px] lg:w-auto shrink-0 snap-center lg:flex-1 flex items-center gap-3 sm:gap-4 group cursor-pointer animate-step-float-1 transition-all duration-300 hover:-translate-y-1">
+                    <div onClick={() => setActiveFeatureModal("gateway")} className="relative z-10 w-[84vw] max-w-[340px] sm:max-w-[380px] lg:w-auto shrink-0 snap-center lg:flex-1 flex items-center gap-3 sm:gap-4 group cursor-pointer animate-step-float-1 transition-all duration-300 hover:-translate-y-1">
                       <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#2563EB] dark:bg-[#3B82F6] text-white font-black text-xs sm:text-sm flex items-center justify-center shrink-0 shadow-xs ring-4 ring-white dark:ring-[#111C31]">1</div>
                       <div className="flex-1 h-full min-h-[96px] bg-[#F8FAFC]/80 dark:bg-[#17243A]/80 border border-[#E2E8F0] dark:border-[#263449] group-hover:border-[#2563EB] dark:group-hover:border-[#3B82F6] rounded-2xl p-4 sm:p-4.5 flex items-center justify-between gap-3 shadow-2xs group-hover:shadow-md transition-all duration-200">
                         <div className="flex items-center gap-3.5">
@@ -535,7 +535,7 @@ export default function ArchitectureCapabilitiesCarousel() {
                     </div>
 
                     {/* Step 2 */}
-                    <div onClick={() => router.push("/login")} className="relative z-10 w-[84vw] max-w-[340px] sm:max-w-[380px] lg:w-auto shrink-0 snap-center lg:flex-1 flex items-center gap-3 sm:gap-4 group cursor-pointer animate-step-float-2 transition-all duration-300 hover:-translate-y-1">
+                    <div onClick={() => setActiveFeatureModal("dual-sync")} className="relative z-10 w-[84vw] max-w-[340px] sm:max-w-[380px] lg:w-auto shrink-0 snap-center lg:flex-1 flex items-center gap-3 sm:gap-4 group cursor-pointer animate-step-float-2 transition-all duration-300 hover:-translate-y-1">
                       <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#2563EB] dark:bg-[#3B82F6] text-white font-black text-xs sm:text-sm flex items-center justify-center shrink-0 shadow-xs ring-4 ring-white dark:ring-[#111C31]">2</div>
                       <div className="flex-1 h-full min-h-[96px] bg-[#F8FAFC]/80 dark:bg-[#17243A]/80 border border-[#E2E8F0] dark:border-[#263449] group-hover:border-[#2563EB] dark:group-hover:border-[#3B82F6] rounded-2xl p-4 sm:p-4.5 flex items-center justify-between gap-3 shadow-2xs group-hover:shadow-md transition-all duration-200">
                         <div className="flex items-center gap-3.5">
@@ -554,7 +554,7 @@ export default function ArchitectureCapabilitiesCarousel() {
                     </div>
 
                     {/* Step 3 */}
-                    <div onClick={() => router.push("/login")} className="relative z-10 w-[84vw] max-w-[340px] sm:max-w-[380px] lg:w-auto shrink-0 snap-center lg:flex-1 flex items-center gap-3 sm:gap-4 group cursor-pointer animate-step-float-3 transition-all duration-300 hover:-translate-y-1">
+                    <div onClick={() => setActiveFeatureModal("scientific-toolset")} className="relative z-10 w-[84vw] max-w-[340px] sm:max-w-[380px] lg:w-auto shrink-0 snap-center lg:flex-1 flex items-center gap-3 sm:gap-4 group cursor-pointer animate-step-float-3 transition-all duration-300 hover:-translate-y-1">
                       <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#2563EB] dark:bg-[#3B82F6] text-white font-black text-xs sm:text-sm flex items-center justify-center shrink-0 shadow-xs ring-4 ring-white dark:ring-[#111C31]">3</div>
                       <div className="flex-1 h-full min-h-[96px] bg-[#F8FAFC]/80 dark:bg-[#17243A]/80 border border-[#E2E8F0] dark:border-[#263449] group-hover:border-[#2563EB] dark:group-hover:border-[#3B82F6] rounded-2xl p-4 sm:p-4.5 flex items-center justify-between gap-3 shadow-2xs group-hover:shadow-md transition-all duration-200">
                         <div className="flex items-center gap-3.5">
@@ -573,7 +573,7 @@ export default function ArchitectureCapabilitiesCarousel() {
                     </div>
 
                     {/* Step 4 */}
-                    <div onClick={() => router.push("/login")} className="relative z-10 w-[84vw] max-w-[340px] sm:max-w-[380px] lg:w-auto shrink-0 snap-center lg:flex-1 flex items-center gap-3 sm:gap-4 group cursor-pointer animate-step-float-4 transition-all duration-300 hover:-translate-y-1">
+                    <div onClick={() => setActiveFeatureModal("atomic-submit")} className="relative z-10 w-[84vw] max-w-[340px] sm:max-w-[380px] lg:w-auto shrink-0 snap-center lg:flex-1 flex items-center gap-3 sm:gap-4 group cursor-pointer animate-step-float-4 transition-all duration-300 hover:-translate-y-1">
                       <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#2563EB] dark:bg-[#3B82F6] text-white font-black text-xs sm:text-sm flex items-center justify-center shrink-0 shadow-xs ring-4 ring-white dark:ring-[#111C31]">4</div>
                       <div className="flex-1 h-full min-h-[96px] bg-[#F8FAFC]/80 dark:bg-[#17243A]/80 border border-[#E2E8F0] dark:border-[#263449] group-hover:border-[#2563EB] dark:group-hover:border-[#3B82F6] rounded-2xl p-4 sm:p-4.5 flex items-center justify-between gap-3 shadow-2xs group-hover:shadow-md transition-all duration-200">
                         <div className="flex items-center gap-3.5">
@@ -722,7 +722,7 @@ export default function ArchitectureCapabilitiesCarousel() {
                   <div className="flex-1 flex flex-row lg:flex-col overflow-x-auto lg:overflow-visible snap-x snap-mandatory [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden justify-between gap-3 sm:gap-3.5 h-full pb-2 lg:pb-0 px-1 sm:px-0 -mx-1 sm:mx-0">
                     
                     {/* Step 1 */}
-                    <div onClick={() => router.push(token ? "/dashboard/teacher" : "/login")} className="relative z-10 w-[84vw] max-w-[340px] sm:max-w-[380px] lg:w-auto shrink-0 snap-center lg:flex-1 flex items-center gap-3 sm:gap-4 group cursor-pointer animate-step-float-1 transition-all duration-300 hover:-translate-y-1">
+                    <div onClick={() => setActiveFeatureModal("fullscreen-lockdown")} className="relative z-10 w-[84vw] max-w-[340px] sm:max-w-[380px] lg:w-auto shrink-0 snap-center lg:flex-1 flex items-center gap-3 sm:gap-4 group cursor-pointer animate-step-float-1 transition-all duration-300 hover:-translate-y-1">
                       <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#2563EB] dark:bg-[#3B82F6] text-white font-black text-xs sm:text-sm flex items-center justify-center shrink-0 shadow-xs ring-4 ring-white dark:ring-[#111C31]">1</div>
                       <div className="flex-1 h-full min-h-[96px] bg-[#F8FAFC]/80 dark:bg-[#17243A]/80 border border-[#E2E8F0] dark:border-[#263449] group-hover:border-[#2563EB] dark:group-hover:border-[#3B82F6] rounded-2xl p-4 sm:p-4.5 flex items-center justify-between gap-3 shadow-2xs group-hover:shadow-md transition-all duration-200">
                         <div className="flex items-center gap-3.5">
@@ -741,7 +741,7 @@ export default function ArchitectureCapabilitiesCarousel() {
                     </div>
 
                     {/* Step 2 */}
-                    <div onClick={() => router.push(token ? "/dashboard/teacher" : "/login")} className="relative z-10 w-[84vw] max-w-[340px] sm:max-w-[380px] lg:w-auto shrink-0 snap-center lg:flex-1 flex items-center gap-3 sm:gap-4 group cursor-pointer animate-step-float-2 transition-all duration-300 hover:-translate-y-1">
+                    <div onClick={() => setActiveFeatureModal("tab-switch-tracker")} className="relative z-10 w-[84vw] max-w-[340px] sm:max-w-[380px] lg:w-auto shrink-0 snap-center lg:flex-1 flex items-center gap-3 sm:gap-4 group cursor-pointer animate-step-float-2 transition-all duration-300 hover:-translate-y-1">
                       <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#2563EB] dark:bg-[#3B82F6] text-white font-black text-xs sm:text-sm flex items-center justify-center shrink-0 shadow-xs ring-4 ring-white dark:ring-[#111C31]">2</div>
                       <div className="flex-1 h-full min-h-[96px] bg-[#F8FAFC]/80 dark:bg-[#17243A]/80 border border-[#E2E8F0] dark:border-[#263449] group-hover:border-[#2563EB] dark:group-hover:border-[#3B82F6] rounded-2xl p-4 sm:p-4.5 flex items-center justify-between gap-3 shadow-2xs group-hover:shadow-md transition-all duration-200">
                         <div className="flex items-center gap-3.5">
@@ -760,7 +760,7 @@ export default function ArchitectureCapabilitiesCarousel() {
                     </div>
 
                     {/* Step 3 */}
-                    <div onClick={() => router.push(token ? "/dashboard/teacher" : "/login")} className="relative z-10 w-[84vw] max-w-[340px] sm:max-w-[380px] lg:w-auto shrink-0 snap-center lg:flex-1 flex items-center gap-3 sm:gap-4 group cursor-pointer animate-step-float-3 transition-all duration-300 hover:-translate-y-1">
+                    <div onClick={() => setActiveFeatureModal("devtools-block")} className="relative z-10 w-[84vw] max-w-[340px] sm:max-w-[380px] lg:w-auto shrink-0 snap-center lg:flex-1 flex items-center gap-3 sm:gap-4 group cursor-pointer animate-step-float-3 transition-all duration-300 hover:-translate-y-1">
                       <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#2563EB] dark:bg-[#3B82F6] text-white font-black text-xs sm:text-sm flex items-center justify-center shrink-0 shadow-xs ring-4 ring-white dark:ring-[#111C31]">3</div>
                       <div className="flex-1 h-full min-h-[96px] bg-[#F8FAFC]/80 dark:bg-[#17243A]/80 border border-[#E2E8F0] dark:border-[#263449] group-hover:border-[#2563EB] dark:group-hover:border-[#3B82F6] rounded-2xl p-4 sm:p-4.5 flex items-center justify-between gap-3 shadow-2xs group-hover:shadow-md transition-all duration-200">
                         <div className="flex items-center gap-3.5">
@@ -779,7 +779,7 @@ export default function ArchitectureCapabilitiesCarousel() {
                     </div>
 
                     {/* Step 4 */}
-                    <div onClick={() => router.push(token ? "/dashboard/teacher" : "/login")} className="relative z-10 w-[84vw] max-w-[340px] sm:max-w-[380px] lg:w-auto shrink-0 snap-center lg:flex-1 flex items-center gap-3 sm:gap-4 group cursor-pointer animate-step-float-4 transition-all duration-300 hover:-translate-y-1">
+                    <div onClick={() => setActiveFeatureModal("websocket-broadcast")} className="relative z-10 w-[84vw] max-w-[340px] sm:max-w-[380px] lg:w-auto shrink-0 snap-center lg:flex-1 flex items-center gap-3 sm:gap-4 group cursor-pointer animate-step-float-4 transition-all duration-300 hover:-translate-y-1">
                       <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#2563EB] dark:bg-[#3B82F6] text-white font-black text-xs sm:text-sm flex items-center justify-center shrink-0 shadow-xs ring-4 ring-white dark:ring-[#111C31]">4</div>
                       <div className="flex-1 h-full min-h-[96px] bg-[#F8FAFC]/80 dark:bg-[#17243A]/80 border border-[#E2E8F0] dark:border-[#263449] group-hover:border-[#2563EB] dark:group-hover:border-[#3B82F6] rounded-2xl p-4 sm:p-4.5 flex items-center justify-between gap-3 shadow-2xs group-hover:shadow-md transition-all duration-200">
                         <div className="flex items-center gap-3.5">
@@ -928,7 +928,7 @@ export default function ArchitectureCapabilitiesCarousel() {
                   <div className="flex-1 flex flex-row lg:flex-col overflow-x-auto lg:overflow-visible snap-x snap-mandatory [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden justify-between gap-3 sm:gap-3.5 h-full pb-2 lg:pb-0 px-1 sm:px-0 -mx-1 sm:mx-0">
                     
                     {/* Step 1 */}
-                    <div onClick={() => router.push(token ? "/dashboard/teacher" : "/login")} className="relative z-10 w-[84vw] max-w-[340px] sm:max-w-[380px] lg:w-auto shrink-0 snap-center lg:flex-1 flex items-center gap-3 sm:gap-4 group cursor-pointer animate-step-float-1 transition-all duration-300 hover:-translate-y-1">
+                    <div onClick={() => setActiveFeatureModal("objective-scoring")} className="relative z-10 w-[84vw] max-w-[340px] sm:max-w-[380px] lg:w-auto shrink-0 snap-center lg:flex-1 flex items-center gap-3 sm:gap-4 group cursor-pointer animate-step-float-1 transition-all duration-300 hover:-translate-y-1">
                       <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#2563EB] dark:bg-[#3B82F6] text-white font-black text-xs sm:text-sm flex items-center justify-center shrink-0 shadow-xs ring-4 ring-white dark:ring-[#111C31]">1</div>
                       <div className="flex-1 h-full min-h-[96px] bg-[#F8FAFC]/80 dark:bg-[#17243A]/80 border border-[#E2E8F0] dark:border-[#263449] group-hover:border-[#2563EB] dark:group-hover:border-[#3B82F6] rounded-2xl p-4 sm:p-4.5 flex items-center justify-between gap-3 shadow-2xs group-hover:shadow-md transition-all duration-200">
                         <div className="flex items-center gap-3.5">
@@ -947,7 +947,7 @@ export default function ArchitectureCapabilitiesCarousel() {
                     </div>
 
                     {/* Step 2 */}
-                    <div onClick={() => router.push(token ? "/dashboard/teacher" : "/login")} className="relative z-10 w-[84vw] max-w-[340px] sm:max-w-[380px] lg:w-auto shrink-0 snap-center lg:flex-1 flex items-center gap-3 sm:gap-4 group cursor-pointer animate-step-float-2 transition-all duration-300 hover:-translate-y-1">
+                    <div onClick={() => setActiveFeatureModal("topic-heatmaps")} className="relative z-10 w-[84vw] max-w-[340px] sm:max-w-[380px] lg:w-auto shrink-0 snap-center lg:flex-1 flex items-center gap-3 sm:gap-4 group cursor-pointer animate-step-float-2 transition-all duration-300 hover:-translate-y-1">
                       <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#2563EB] dark:bg-[#3B82F6] text-white font-black text-xs sm:text-sm flex items-center justify-center shrink-0 shadow-xs ring-4 ring-white dark:ring-[#111C31]">2</div>
                       <div className="flex-1 h-full min-h-[96px] bg-[#F8FAFC]/80 dark:bg-[#17243A]/80 border border-[#E2E8F0] dark:border-[#263449] group-hover:border-[#2563EB] dark:group-hover:border-[#3B82F6] rounded-2xl p-4 sm:p-4.5 flex items-center justify-between gap-3 shadow-2xs group-hover:shadow-md transition-all duration-200">
                         <div className="flex items-center gap-3.5">
@@ -966,7 +966,7 @@ export default function ArchitectureCapabilitiesCarousel() {
                     </div>
 
                     {/* Step 3 */}
-                    <div onClick={() => router.push(token ? "/dashboard/teacher" : "/login")} className="relative z-10 w-[84vw] max-w-[340px] sm:max-w-[380px] lg:w-auto shrink-0 snap-center lg:flex-1 flex items-center gap-3 sm:gap-4 group cursor-pointer animate-step-float-3 transition-all duration-300 hover:-translate-y-1">
+                    <div onClick={() => setActiveFeatureModal("subjective-ai")} className="relative z-10 w-[84vw] max-w-[340px] sm:max-w-[380px] lg:w-auto shrink-0 snap-center lg:flex-1 flex items-center gap-3 sm:gap-4 group cursor-pointer animate-step-float-3 transition-all duration-300 hover:-translate-y-1">
                       <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#2563EB] dark:bg-[#3B82F6] text-white font-black text-xs sm:text-sm flex items-center justify-center shrink-0 shadow-xs ring-4 ring-white dark:ring-[#111C31]">3</div>
                       <div className="flex-1 h-full min-h-[96px] bg-[#F8FAFC]/80 dark:bg-[#17243A]/80 border border-[#E2E8F0] dark:border-[#263449] group-hover:border-[#2563EB] dark:group-hover:border-[#3B82F6] rounded-2xl p-4 sm:p-4.5 flex items-center justify-between gap-3 shadow-2xs group-hover:shadow-md transition-all duration-200">
                         <div className="flex items-center gap-3.5">
@@ -985,7 +985,7 @@ export default function ArchitectureCapabilitiesCarousel() {
                     </div>
 
                     {/* Step 4 */}
-                    <div onClick={() => router.push(token ? "/dashboard/teacher" : "/login")} className="relative z-10 w-[84vw] max-w-[340px] sm:max-w-[380px] lg:w-auto shrink-0 snap-center lg:flex-1 flex items-center gap-3 sm:gap-4 group cursor-pointer animate-step-float-4 transition-all duration-300 hover:-translate-y-1">
+                    <div onClick={() => setActiveFeatureModal("export-pdf")} className="relative z-10 w-[84vw] max-w-[340px] sm:max-w-[380px] lg:w-auto shrink-0 snap-center lg:flex-1 flex items-center gap-3 sm:gap-4 group cursor-pointer animate-step-float-4 transition-all duration-300 hover:-translate-y-1">
                       <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#2563EB] dark:bg-[#3B82F6] text-white font-black text-xs sm:text-sm flex items-center justify-center shrink-0 shadow-xs ring-4 ring-white dark:ring-[#111C31]">4</div>
                       <div className="flex-1 h-full min-h-[96px] bg-[#F8FAFC]/80 dark:bg-[#17243A]/80 border border-[#E2E8F0] dark:border-[#263449] group-hover:border-[#2563EB] dark:group-hover:border-[#3B82F6] rounded-2xl p-4 sm:p-4.5 flex items-center justify-between gap-3 shadow-2xs group-hover:shadow-md transition-all duration-200">
                         <div className="flex items-center gap-3.5">
@@ -1028,6 +1028,13 @@ export default function ArchitectureCapabilitiesCarousel() {
           <InfographicFeatureSection withBackgroundDots={false} />
         </div>
       </div>
+
+      <FeatureInfoModal
+        featureKey={activeFeatureModal}
+        onClose={() => setActiveFeatureModal(null)}
+        isLoggedIn={Boolean(token)}
+        userRole={role}
+      />
     </section>
   );
 }
