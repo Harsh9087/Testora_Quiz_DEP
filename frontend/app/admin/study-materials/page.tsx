@@ -396,7 +396,38 @@ export default function AdminStudyMaterialsPage() {
         </div>
       ) : (
         <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
-          <div className="overflow-x-auto">
+          {/* Mobile Stacked Cards */}
+          <div className="block md:hidden divide-y divide-slate-100 dark:divide-slate-800">
+            {materials.map((mat) => (
+              <div key={mat.id} className="p-3.5 space-y-2 text-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-bold text-slate-900 dark:text-white line-clamp-1">{mat.title}</div>
+                    <div className="text-[11px] text-purple-600 dark:text-purple-400 font-semibold">
+                      {mat.category_display}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleTogglePublish(mat)}
+                    className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase cursor-pointer ${
+                      mat.is_published
+                        ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-300"
+                        : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 border border-slate-300"
+                    }`}
+                  >
+                    {mat.is_published ? "Published" : "Draft"}
+                  </button>
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-slate-500">
+                  <span>{mat.is_paid ? `${mat.credit_cost} Credits` : "Free"}</span>
+                  <span>{mat.downloads_count} downloads</span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 <tr>

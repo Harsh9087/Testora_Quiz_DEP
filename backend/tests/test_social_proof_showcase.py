@@ -9,15 +9,15 @@ from app.utils.security import get_password_hash
 from tests.conftest import TestingSessionLocal
 
 REQUIRED_CITIES = {
-    "Nagpur",
-    "Bhandara",
-    "Gondia",
-    "Wardha",
-    "Chandrapur",
-    "Amravati",
-    "Yavatmal",
-    "Akola",
-    "Gadchiroli",
+    "Chandigarh",
+    "Kochi",
+    "Guwahati",
+    "Ahmedabad",
+    "Bhubaneswar",
+    "Jaipur",
+    "Hyderabad",
+    "Bhopal",
+    "Dehradun",
 }
 
 
@@ -61,9 +61,7 @@ async def test_public_social_proof_defaults_and_maharashtra_cities(client):
     section_keys = [s["key"] for s in data["sections"]]
     assert section_keys == [
         "institution_network",
-        "platform_statistics",
         "educator_testimonials",
-        "maharashtra_network",
     ]
 
 
@@ -159,14 +157,9 @@ async def test_admin_showcase_rbac_ordering_visibility_upload_and_verified_feedb
 
     email, pwd = _seed_super_admin()
     admin_login = await client.post(
-        "/api/v1/auth/admin/login",
-        json={"email": email, "password": pwd, "portal": "admin"},
+        "/api/v1/auth/login",
+        json={"email": email, "password": pwd},
     )
-    if admin_login.status_code == 404:
-        admin_login = await client.post(
-            "/api/v1/auth/login",
-            json={"email": email, "password": pwd},
-        )
     assert admin_login.status_code == 200
     admin_headers = {"Authorization": f"Bearer {admin_login.json()['access_token']}"}
 
@@ -257,7 +250,6 @@ async def test_admin_showcase_rbac_ordering_visibility_upload_and_verified_feedb
         assert [s["key"] for s in pub_data["sections"]] == [
             "educator_testimonials",
             "institution_network",
-            "platform_statistics",
         ]
         assert pub_data["institutions"][0]["logo_url"] == logo_url
         assert pub_data["institutions"][0]["status"] == "verified"

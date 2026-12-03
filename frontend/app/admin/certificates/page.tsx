@@ -161,7 +161,7 @@ export default function AdminCertificatesPage() {
       <div className="bg-white dark:bg-[#111C31] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden">
         {/* Table Search Toolbar */}
         <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 flex-wrap">
-          <div className="relative flex-1 min-w-[220px] max-w-md">
+          <div className="relative flex-1 w-full sm:w-auto sm:max-w-md min-w-0">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -177,8 +177,65 @@ export default function AdminCertificatesPage() {
           </span>
         </div>
 
+        {/* Mobile Cards */}
+        <div className="block md:hidden divide-y divide-slate-100 dark:divide-slate-800">
+          {loading ? (
+            <div className="p-8 text-center text-slate-500 text-xs">Loading certificates...</div>
+          ) : filteredCerts.length === 0 ? (
+            <div className="p-8 text-center text-slate-500 text-xs">No issued certificates match your search query.</div>
+          ) : (
+            filteredCerts.map((c: any) => (
+              <div key={c.id} className="p-3.5 space-y-2 text-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-bold text-slate-900 dark:text-white truncate">{c.recipient_name}</div>
+                    <div className="font-mono text-[11px] text-blue-600 dark:text-blue-400">{c.certificate_code}</div>
+                  </div>
+                  {c.is_revoked ? (
+                    <span className="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300">
+                      Revoked
+                    </span>
+                  ) : (
+                    <span className="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                      Valid
+                    </span>
+                  )}
+                </div>
+                <div className="text-[11px] text-slate-600 dark:text-slate-300 truncate">{c.exam_name_snapshot}</div>
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <span className="text-[11px] text-slate-400">
+                    {c.issue_date ? formatLocalizedDate(c.issue_date) : "—"}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <a
+                      href={`${API_V1}/certificates/download/${c.id}${token ? `?token=${encodeURIComponent(token)}` : ""}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-semibold inline-flex items-center gap-1"
+                    >
+                      <Download className="w-3 h-3" /> PDF
+                    </a>
+                    {!c.is_revoked && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRevokeModalCert(c);
+                          setRevokeReason("");
+                        }}
+                        className="px-2 py-1 rounded-lg text-rose-600 border border-rose-200 dark:border-rose-900 text-[11px] font-semibold"
+                      >
+                        Revoke
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
         {/* Table */}
-        <div className="overflow-x-auto">
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
               <tr>

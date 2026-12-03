@@ -51,16 +51,16 @@ interface FeedbackCandidate {
   created_at: string | null;
 }
 
-const MAHARASHTRA_CITIES = [
-  "Nagpur",
-  "Bhandara",
-  "Gondia",
-  "Wardha",
-  "Chandrapur",
-  "Amravati",
-  "Yavatmal",
-  "Akola",
-  "Gadchiroli",
+const INDIA_CITIES = [
+  "Chandigarh",
+  "Kochi",
+  "Guwahati",
+  "Ahmedabad",
+  "Bhubaneswar",
+  "Jaipur",
+  "Hyderabad",
+  "Bhopal",
+  "Dehradun",
 ];
 
 function resolveLogoPreview(url?: string | null): string | null {
@@ -204,9 +204,9 @@ export default function AdminShowcasePage() {
     const newItem: ShowcaseInstitutionItem = {
       id: `inst-${Date.now()}`,
       name: "New Illustrative Institute",
-      city: "Nagpur",
-      district: "Nagpur",
-      region: "Vidarbha, Maharashtra",
+      city: "New Delhi",
+      district: "New Delhi",
+      region: "India",
       institution_type: "Degree & Science College",
       status: "demo",
       logo_url: null,
@@ -225,7 +225,7 @@ export default function AdminShowcasePage() {
       educator_name: "Prof. New Educator",
       designation: "Department Coordinator",
       institution: "Campus Name",
-      city: "Nagpur, Maharashtra",
+      city: "New Delhi, India",
       quote: "Share verified or clearly labelled sample educator feedback about TestoraQuiz.",
       avatar_url: null,
       rating: 5,
@@ -323,7 +323,7 @@ export default function AdminShowcasePage() {
         {[
           { id: "institutions", label: "Institutions & Logos", icon: Building2 },
           { id: "testimonials", label: "Educator Testimonials", icon: Quote },
-          { id: "maharashtra", label: "Maharashtra Network", icon: Compass },
+          { id: "maharashtra", label: "Pan-India Network", icon: Compass },
           { id: "sections", label: "Section Order & Visibility", icon: Layers },
         ].map((tab) => {
           const Icon = tab.icon;
@@ -514,7 +514,7 @@ export default function AdminShowcasePage() {
             })}
           </div>
           <datalist id="maharashtra-cities-list">
-            {MAHARASHTRA_CITIES.map((c) => (
+            {INDIA_CITIES.map((c) => (
               <option key={c} value={c} />
             ))}
           </datalist>

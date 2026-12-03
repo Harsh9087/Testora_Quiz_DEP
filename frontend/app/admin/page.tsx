@@ -40,7 +40,9 @@ import {
   Copy,
   Check
 } from "lucide-react";
-import { apiFetch, API_BASE, API_V1 } from "@/lib/api";
+import { apiFetch } from "@/lib/api";
+import { useAuthStore } from "@/store/authStore";
+import { downloadInvoicePdf, buildPrintableInvoiceUrl } from "@/lib/invoiceDownload";
 import { formatLocalizedDate } from "@/lib/dateUtils";
 
 interface OverviewStats {
@@ -189,16 +191,22 @@ export default function AdminOverviewPage() {
   const [activeTab, setActiveTab] = useState<TabType>("cockpit");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [authToken, setAuthToken] = useState<string>("");
+  const { token: authToken } = useAuthStore();
   const [selectedInvoice, setSelectedInvoice] = useState<PaymentItem | null>(null);
   const [copiedInvoiceId, setCopiedInvoiceId] = useState<string | null>(null);
+  const [downloadingInvoiceId, setDownloadingInvoiceId] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const storedToken = localStorage.getItem("token") || "";
-      setAuthToken(storedToken);
+  const handleDownloadInvoicePdf = async (payment: PaymentItem) => {
+    const targetId = payment.razorpay_order_id || payment.id;
+    try {
+      setDownloadingInvoiceId(payment.id);
+      await downloadInvoicePdf(targetId, payment.invoice_number || payment.id.slice(0, 8));
+    } catch (err: any) {
+      alert(err?.message || "Failed to download PDF invoice.");
+    } finally {
+      setDownloadingInvoiceId(null);
     }
-  }, []);
+  };
 
   // Search & Filters per Tab
   const [paymentSearch, setPaymentSearch] = useState("");
@@ -313,39 +321,37 @@ export default function AdminOverviewPage() {
   return (
     <div className="space-y-6">
       {/* ─── TITLE & ACTIONS ─────────────────────────────────────────── */}
-      <div data-tour="admin-overview-header" className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div data-tour="admin-overview-header" className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-blue-100 text-blue-800 dark:bg-blue-950/80 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-              Company Executive Center
-            </span>
-            <span className="text-xs text-slate-400">•</span>
-            <span className="text-xs text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              Live Platform Telemetry
-            </span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight mt-1">
-            Testora Company Administration
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+            Admin Overview
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-3xl leading-relaxed">
-            Real-time revenue, plan subscriptions, faculty examination logs, student community metrics, and official digital credential delivery.
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Platform revenue, user activity, assessments, and certificates.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
+            type="button"
             onClick={fetchOverview}
-            className="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all shadow-2xs cursor-pointer"
+            className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer"
           >
-            Refresh Telemetry
+            Refresh
           </button>
           <Link
+            href="/admin/credits"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
+          >
+            <Receipt className="w-3.5 h-3.5" />
+            <span>All User Bills</span>
+          </Link>
+          <Link
             href="/admin/coupons"
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md shadow-blue-500/20 transition-all cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold"
           >
             <Ticket className="w-3.5 h-3.5" />
-            <span>Generate Vouchers</span>
+            <span>Vouchers</span>
           </Link>
         </div>
       </div>
@@ -830,28 +836,81 @@ export default function AdminOverviewPage() {
               />
             </div>
 
-            <div className="flex items-center gap-2 w-full sm:w-auto">
-              <span className="text-xs text-slate-500 font-semibold shrink-0">Status:</span>
-              <select
-                value={paymentStatusFilter}
-                onChange={(e) => setPaymentStatusFilter(e.target.value)}
-                className="px-3 py-2 rounded-xl text-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
-              >
-                <option value="all">All Statuses</option>
-                <option value="paid">Paid (Success)</option>
-                <option value="created">Pending / Created</option>
-                <option value="failed">Failed</option>
-              </select>
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-slate-500 font-semibold shrink-0">Status:</span>
+                <select
+                  value={paymentStatusFilter}
+                  onChange={(e) => setPaymentStatusFilter(e.target.value)}
+                  className="px-3 py-2 rounded-lg text-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                >
+                  <option value="all">All Statuses</option>
+                  <option value="paid">Paid</option>
+                  <option value="created">Pending</option>
+                  <option value="failed">Failed</option>
+                </select>
+              </div>
 
-              <span className="text-xs text-slate-400 pl-2">
-                Showing {filteredPayments.length} of {payments.length} orders
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-slate-400">
+                  {filteredPayments.length} of {payments.length}
+                </span>
+                <Link
+                  href="/admin/credits"
+                  className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline whitespace-nowrap"
+                >
+                  Full Billing →
+                </Link>
+              </div>
             </div>
           </div>
 
-          {/* Payments Table */}
-          <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs overflow-hidden">
-            <div className="overflow-x-auto">
+          {/* Payments Cards (Mobile) & Table (Desktop) */}
+          <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs overflow-hidden">
+            <div className="block md:hidden divide-y divide-slate-100 dark:divide-slate-800">
+              {filteredPayments.map((p) => (
+                <div key={p.id} className="p-3.5 space-y-2.5 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-bold text-slate-900 dark:text-white truncate">{p.user_name}</div>
+                      <div className="text-[11px] text-slate-400 truncate">{p.user_email} • {p.user_role}</div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="font-bold text-slate-900 dark:text-white">₹{p.amount_inr.toLocaleString()}</div>
+                      <span className="text-[10px] font-semibold uppercase text-slate-500">{p.status}</span>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-[11px] bg-slate-50 dark:bg-slate-800/50 rounded-lg px-2.5 py-1.5">
+                    <span className="truncate font-medium">{p.plan_name}</span>
+                    <span className="font-mono text-[10px] text-slate-400 shrink-0">{p.invoice_number || `#${p.id.slice(0, 8)}`}</span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleDownloadInvoicePdf(p)}
+                      disabled={downloadingInvoiceId === p.id}
+                      className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-semibold cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>{downloadingInvoiceId === p.id ? "Downloading..." : "PDF Bill"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedInvoice(p)}
+                      className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer"
+                    >
+                      <Receipt className="w-3.5 h-3.5" />
+                      <span>Preview</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+              {filteredPayments.length === 0 && (
+                <div className="py-8 text-center text-xs text-slate-400">No payment records matching your filter.</div>
+              )}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
@@ -909,17 +968,29 @@ export default function AdminOverviewPage() {
                       <td className="py-3 px-4 text-slate-500 text-[11px] whitespace-nowrap">
                         {p.created_at ? formatLocalizedDate(p.created_at) : "—"}
                       </td>
-                      <td className="py-3 px-4 text-right">
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
                         {(p.razorpay_order_id || p.id) ? (
-                          <button
-                            type="button"
-                            onClick={() => setSelectedInvoice(p)}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold text-blue-600 hover:text-blue-700 bg-blue-50/80 hover:bg-blue-100 dark:bg-blue-950/60 dark:text-blue-400 dark:hover:bg-blue-900/60 border border-blue-200/80 dark:border-blue-800/60 transition-all cursor-pointer shadow-2xs hover:scale-[1.02] active:scale-[0.98]"
-                            title="Open Official Tax Invoice & GST Receipt"
-                          >
-                            <Receipt className="w-3.5 h-3.5" />
-                            <span>Tax Invoice</span>
-                          </button>
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleDownloadInvoicePdf(p)}
+                              disabled={downloadingInvoiceId === p.id}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white cursor-pointer"
+                              title="Download Official PDF Tax Invoice"
+                            >
+                              <Download className="w-3 h-3" />
+                              <span>{downloadingInvoiceId === p.id ? "..." : "PDF"}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setSelectedInvoice(p)}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                              title="Preview Official Tax Invoice"
+                            >
+                              <Receipt className="w-3 h-3" />
+                              <span>View</span>
+                            </button>
+                          </div>
                         ) : (
                           <span className="text-slate-400 text-[10px]">—</span>
                         )}
@@ -1465,23 +1536,26 @@ export default function AdminOverviewPage() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => {
-                    const printUrl = `/api/v1/payments/receipt/${encodeURIComponent(selectedInvoice.razorpay_order_id || selectedInvoice.id)}/html${authToken ? `?token=${encodeURIComponent(authToken)}` : ""}`;
+                    const printUrl = buildPrintableInvoiceUrl(
+                      selectedInvoice.razorpay_order_id || selectedInvoice.id,
+                      authToken
+                    );
                     window.open(printUrl, "_blank", "noopener,noreferrer");
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 dark:hover:bg-blue-900/60 text-xs font-bold border border-blue-200/80 dark:border-blue-800/60 transition-all cursor-pointer shadow-2xs"
-                  title="Open full printable HTML receipt in new tab"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 text-xs font-semibold cursor-pointer"
+                  title="Open printable HTML receipt in new tab"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
-                  <span className="hidden xs:inline">Printable Tab</span>
+                  <span className="hidden sm:inline">Print View</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setSelectedInvoice(null)}
-                  className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  className="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                   aria-label="Close invoice"
                 >
                   <X className="w-5 h-5" />
@@ -1642,26 +1716,37 @@ export default function AdminOverviewPage() {
             </div>
 
             {/* Modal Bottom Actions */}
-            <div className="px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/80 dark:bg-slate-800/50">
-              <button
-                type="button"
-                onClick={() => {
-                  const printUrl = `/api/v1/payments/receipt/${encodeURIComponent(selectedInvoice.razorpay_order_id || selectedInvoice.id)}/html${authToken ? `?token=${encodeURIComponent(authToken)}` : ""}`;
-                  const win = window.open(printUrl, "_blank", "noopener,noreferrer");
-                  if (win) {
-                    setTimeout(() => win.print(), 800);
-                  }
-                }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100 text-xs font-bold transition-all cursor-pointer shadow-xs"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                <span>Print / Save PDF</span>
-              </button>
+            <div className="px-4 sm:px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-50/80 dark:bg-slate-800/50">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleDownloadInvoicePdf(selectedInvoice)}
+                  disabled={downloadingInvoiceId === selectedInvoice.id}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-60 text-xs font-semibold cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>{downloadingInvoiceId === selectedInvoice.id ? "Downloading..." : "Download PDF"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const printUrl = buildPrintableInvoiceUrl(
+                      selectedInvoice.razorpay_order_id || selectedInvoice.id,
+                      authToken
+                    );
+                    window.open(printUrl, "_blank", "noopener,noreferrer");
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>Print</span>
+                </button>
+              </div>
 
               <button
                 type="button"
                 onClick={() => setSelectedInvoice(null)}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-800 cursor-pointer"
               >
                 Close
               </button>

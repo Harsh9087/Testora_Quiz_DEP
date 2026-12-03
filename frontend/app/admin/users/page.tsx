@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
 import {
   Users,
   Search,
@@ -15,7 +16,8 @@ import {
   Sparkles,
   AlertCircle,
   X,
-  CreditCard
+  CreditCard,
+  Receipt
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 
@@ -186,7 +188,7 @@ export default function AdminUsersPage() {
           />
         </div>
 
-        <div className="flex items-center gap-2 w-full md:w-auto">
+        <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full md:w-auto">
           {/* Role Filter */}
           <select
             value={roleFilter}
@@ -194,7 +196,7 @@ export default function AdminUsersPage() {
               setRoleFilter(e.target.value);
               setPage(1);
             }}
-            className="px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 font-semibold focus:outline-none"
+            className="w-full sm:w-auto px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 font-semibold focus:outline-none"
           >
             <option value="">All Roles</option>
             <option value="teacher">Teachers</option>
@@ -210,7 +212,7 @@ export default function AdminUsersPage() {
               setStatusFilter(e.target.value);
               setPage(1);
             }}
-            className="px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 font-semibold focus:outline-none"
+            className="w-full sm:w-auto px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 font-semibold focus:outline-none"
           >
             <option value="">All Statuses</option>
             <option value="active">Active Only</option>
@@ -219,9 +221,94 @@ export default function AdminUsersPage() {
         </div>
       </div>
 
-      {/* Users Table */}
-      <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
+      {/* Users Cards (Mobile) & Table (Desktop) */}
+      <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+        {/* Mobile Stacked Cards */}
+        <div className="block md:hidden divide-y divide-slate-100 dark:divide-slate-800">
+          {loading ? (
+            <div className="py-12 text-center text-slate-400 text-xs">Loading users...</div>
+          ) : users.length === 0 ? (
+            <div className="py-12 text-center text-slate-400 text-xs">No users found matching query.</div>
+          ) : (
+            users.map((u) => (
+              <div key={u.id} className="p-3.5 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-semibold text-sm text-slate-900 dark:text-white truncate">{u.full_name}</div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono truncate">{u.email}</div>
+                  </div>
+                  <span
+                    className={`shrink-0 text-[10px] px-2 py-0.5 rounded-full font-bold uppercase ${
+                      u.role === "super_admin"
+                        ? "bg-purple-100 text-purple-800 dark:bg-purple-950/60 dark:text-purple-300"
+                        : u.role === "teacher"
+                        ? "bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300"
+                        : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                    }`}
+                  >
+                    {u.role}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between text-xs bg-slate-50 dark:bg-slate-800/50 rounded-lg px-2.5 py-2">
+                  <div>
+                    <div className="font-bold text-slate-900 dark:text-white">
+                      {u.total_credits.toLocaleString()} credits
+                    </div>
+                    <div className="text-[10px] text-slate-400">{u.institution_name || "Personal"}</div>
+                  </div>
+                  <div className="text-right">
+                    {u.is_active ? (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                        <CheckCircle2 className="w-3.5 h-3.5" /> Active
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                        <XCircle className="w-3.5 h-3.5" /> Inactive
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-1.5">
+                  <Link
+                    href={`/admin/credits?user_id=${encodeURIComponent(u.id)}&user_name=${encodeURIComponent(u.full_name || u.email)}`}
+                    className="inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800"
+                  >
+                    <Receipt className="w-3.5 h-3.5" />
+                    <span>Bills</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAdjustModalUser(u);
+                      setAdjustAmount("500");
+                      setAdjustType("PAID");
+                      setAdjustReason("");
+                    }}
+                    className="py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800"
+                  >
+                    Credits
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => toggleStatus(u)}
+                    disabled={u.role === "super_admin"}
+                    className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold border ${
+                      u.is_active
+                        ? "border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300"
+                        : "border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300"
+                    } ${u.role === "super_admin" ? "opacity-30 cursor-not-allowed" : ""}`}
+                  >
+                    {u.is_active ? "Disable" : "Enable"}
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px]">
@@ -296,30 +383,39 @@ export default function AdminUsersPage() {
                         {u.last_login_at ? `Login: ${new Date(u.last_login_at).toLocaleDateString()}` : "Never logged in"}
                       </div>
                     </td>
-                    <td className="py-3 px-4 text-right space-x-2">
-                      <button
-                        onClick={() => {
-                          setAdjustModalUser(u);
-                          setAdjustAmount("500");
-                          setAdjustType("PAID");
-                          setAdjustReason("");
-                        }}
-                        className="px-2.5 py-1 rounded-md text-[11px] font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 hover:bg-amber-100 transition-colors"
-                      >
-                        Adjust Credits
-                      </button>
+                    <td className="py-3 px-4 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5">
+                        <Link
+                          href={`/admin/credits?user_id=${encodeURIComponent(u.id)}&user_name=${encodeURIComponent(u.full_name || u.email)}`}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 transition-colors"
+                        >
+                          <Receipt className="w-3 h-3" />
+                          <span>Bills</span>
+                        </Link>
+                        <button
+                          onClick={() => {
+                            setAdjustModalUser(u);
+                            setAdjustAmount("500");
+                            setAdjustType("PAID");
+                            setAdjustReason("");
+                          }}
+                          className="px-2.5 py-1 rounded-md text-[11px] font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 hover:bg-amber-100 transition-colors cursor-pointer"
+                        >
+                          Adjust Credits
+                        </button>
 
-                      <button
-                        onClick={() => toggleStatus(u)}
-                        disabled={u.role === "super_admin"}
-                        className={`px-2 py-1 rounded-md text-[11px] font-semibold border transition-colors ${
-                          u.is_active
-                            ? "border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40"
-                            : "border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
-                        } ${u.role === "super_admin" ? "opacity-30 cursor-not-allowed" : ""}`}
-                      >
-                        {u.is_active ? "Deactivate" : "Activate"}
-                      </button>
+                        <button
+                          onClick={() => toggleStatus(u)}
+                          disabled={u.role === "super_admin"}
+                          className={`px-2 py-1 rounded-md text-[11px] font-semibold border transition-colors cursor-pointer ${
+                            u.is_active
+                              ? "border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                              : "border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
+                          } ${u.role === "super_admin" ? "opacity-30 cursor-not-allowed" : ""}`}
+                        >
+                          {u.is_active ? "Deactivate" : "Activate"}
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))

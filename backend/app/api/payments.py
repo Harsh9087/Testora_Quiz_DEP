@@ -7,8 +7,14 @@ from app.utils.timezone import now_utc
 from pydantic import BaseModel, Field, EmailStr
 from jose import jwt
 import uuid
-from fastapi import APIRouter, Depends, HTTPException, Request, Header, status
+from io import BytesIO
+from urllib.parse import quote
+from fastapi import APIRouter, Depends, HTTPException, Request, Header, Response, status
 from fastapi.responses import HTMLResponse
+from reportlab.lib.pagesizes import A4
+from reportlab.lib import colors
+from reportlab.lib.utils import simpleSplit
+from reportlab.pdfgen import canvas
 from sqlalchemy.orm import Session
 from typing import List, Optional
 
@@ -76,6 +82,8 @@ def get_opt_user(request: Request, db: Session) -> Optional[User]:
         token = auth_header.split(" ", 1)[1]
     elif "token" in request.query_params:
         token = request.query_params.get("token")
+    elif request.cookies.get("admin_token"):
+        token = request.cookies.get("admin_token")
     elif request.cookies.get("token"):
         token = request.cookies.get("token")
     elif request.cookies.get("auth_token"):
@@ -311,18 +319,13 @@ def get_payment_receipt(
     return payment_service.get_receipt(order_id, current_user, db)
 
 
-@router.get("/receipt/{order_id}/html", response_class=HTMLResponse)
-def get_payment_receipt_html(
+def _resolve_receipt_context(
     order_id: str,
     request: Request,
-    token: Optional[str] = None,
-    db: Session = Depends(get_db)
+    token: Optional[str],
+    db: Session,
 ):
-    """
-    Renders an official, printable Tax Invoice & Payment Receipt HTML document.
-    Supports authorization via Bearer header, cookies, or '?token=' query parameter for opening in new tab.
-    Verified paid orders can also be viewed via direct order ID capability link.
-    """
+    """Shared authorization, receipt resolution, and line-item formatting for HTML and PDF invoices."""
     user = get_opt_user(request, db)
     if not user and token:
         try:
@@ -335,7 +338,7 @@ def get_payment_receipt_html(
             pass
 
     order = db.query(PaymentOrder).filter(
-        (PaymentOrder.id == order_id) | 
+        (PaymentOrder.id == order_id) |
         (PaymentOrder.razorpay_order_id == order_id) |
         (PaymentOrder.exam_id == order_id)
     ).order_by(PaymentOrder.created_at.desc()).first()
@@ -355,8 +358,9 @@ def get_payment_receipt_html(
 
     subtotal_inr = (receipt.subtotal_paise or 0) / 100.0
     tax_inr = (receipt.tax_paise or 0) / 100.0
+    total_inr = (receipt.amount_paise or 0) / 100.0
     rate_inr = (receipt.rate_per_unit_paise or 0) / 100.0
-    total_display = receipt.formatted_total or f"₹{((receipt.amount_paise or 0) / 100.0):.2f}"
+    total_display = receipt.formatted_total or f"₹{total_inr:.2f}"
 
     order_type = getattr(receipt, "order_type", None) or "EXAM_PAYMENT"
     credits_added = getattr(receipt, "credits_added", 0) or 0
@@ -368,23 +372,243 @@ def get_payment_receipt_html(
         col_qty = f"{credits_added:,} Credits"
         col_units = "Credit Package"
         col_rate = f"₹{subtotal_inr:.2f}"
+        pdf_rate = f"Rs. {subtotal_inr:,.2f}"
     elif order_type == "SUBSCRIPTION":
         item_title = plan_name or "Testora Cloud Subscription Plan"
         item_desc = "Academic Assessment Infrastructure & AI Analytics Access"
         col_qty = "1 Subscription"
         col_units = "Cloud Plan"
         col_rate = f"₹{subtotal_inr:.2f}"
+        pdf_rate = f"Rs. {subtotal_inr:,.2f}"
     else:
         item_title = receipt.exam_name or "Online Examination Publishing"
         item_desc = f"Exam Code: {receipt.exam_code or 'N/A'}"
-        col_qty = f"{receipt.student_count or 0} Candidates × {receipt.question_count or 0} Qs"
+        col_qty = f"{receipt.student_count or 0} Candidates x {receipt.question_count or 0} Qs"
         col_units = f"{receipt.billable_units or 0} Units"
         col_rate = f"₹{rate_inr:.2f}"
+        pdf_rate = f"Rs. {rate_inr:,.2f}"
+
+    safe_invoice = (receipt.invoice_number or order_id).replace("/", "-").replace(" ", "_")
+
+    return {
+        "order": order,
+        "receipt": receipt,
+        "subtotal_inr": subtotal_inr,
+        "tax_inr": tax_inr,
+        "total_inr": total_inr,
+        "total_display": total_display,
+        "order_type": order_type,
+        "item_title": item_title,
+        "item_desc": item_desc,
+        "col_qty": col_qty,
+        "col_units": col_units,
+        "col_rate": col_rate,
+        "pdf_rate": pdf_rate,
+        "safe_invoice": safe_invoice,
+    }
+
+
+def _render_receipt_pdf_bytes(ctx: dict) -> bytes:
+    """Renders an official A4 Tax Invoice PDF using ReportLab with ASCII-safe currency formatting."""
+    receipt = ctx["receipt"]
+    buffer = BytesIO()
+    c = canvas.Canvas(buffer, pagesize=A4)
+    width, height = A4
+    margin = 44
+    content_w = width - (2 * margin)
+
+    # Top Navy Banner
+    c.setFillColor(colors.HexColor("#0f172a"))
+    c.rect(0, height - 108, width, 108, fill=1, stroke=0)
+
+    c.setFillColor(colors.white)
+    c.setFont("Helvetica-Bold", 20)
+    c.drawString(margin, height - 48, "TESTORA QUIZ")
+    c.setFont("Helvetica", 9.5)
+    c.setFillColor(colors.HexColor("#cbd5e1"))
+    c.drawString(margin, height - 66, "AI-Powered Examination & Assessment Platform | billing@testoraquiz.com")
+    c.drawString(margin, height - 80, "GSTIN: 27AAACT1234A1Z5   |   SAC / HSN: 998431 (Online Educational Testing)")
+
+    # Right side of banner: TAX INVOICE + Status badge
+    c.setFillColor(colors.white)
+    c.setFont("Helvetica-Bold", 15)
+    c.drawRightString(width - margin, height - 44, "TAX INVOICE")
+    c.setFont("Helvetica", 9.5)
+    c.setFillColor(colors.HexColor("#93c5fd"))
+    c.drawRightString(width - margin, height - 62, f"Invoice #: {receipt.invoice_number}")
+    status_label = str(receipt.status or "paid").upper()
+    c.setFillColor(colors.HexColor("#4ade80") if status_label == "PAID" else colors.HexColor("#fbbf24"))
+    c.setFont("Helvetica-Bold", 10)
+    c.drawRightString(width - margin, height - 78, f"STATUS: {status_label}")
+
+    y = height - 140
+
+    # Two-column Billing & Order Meta Box
+    box_h = 98
+    c.setFillColor(colors.HexColor("#f8fafc"))
+    c.setStrokeColor(colors.HexColor("#e2e8f0"))
+    c.roundRect(margin, y - box_h, content_w, box_h, 6, fill=1, stroke=1)
+
+    col_mid = margin + (content_w * 0.52)
+    c.setFillColor(colors.HexColor("#64748b"))
+    c.setFont("Helvetica-Bold", 8)
+    c.drawString(margin + 14, y - 18, "BILLED TO")
+    c.drawString(col_mid, y - 18, "PAYMENT & ORDER DETAILS")
+
+    c.setFillColor(colors.HexColor("#0f172a"))
+    c.setFont("Helvetica-Bold", 10.5)
+    c.drawString(margin + 14, y - 35, str(receipt.user_name or "Valued Member")[:42])
+    c.setFont("Helvetica", 9)
+    c.setFillColor(colors.HexColor("#334155"))
+    c.drawString(margin + 14, y - 50, str(receipt.user_email or "-")[:48])
+    c.drawString(margin + 14, y - 65, f"Account / Inst: {str(receipt.institution_name or 'Testora User')[:38]}")
+    created_str = receipt.created_at.strftime("%d %b %Y, %I:%M %p UTC") if receipt.created_at else "-"
+    c.drawString(margin + 14, y - 80, f"Issued: {created_str}")
+
+    c.setFont("Helvetica", 8.8)
+    c.drawString(col_mid, y - 35, f"Order ID: {str(receipt.order_id or '-')[:34]}")
+    c.drawString(col_mid, y - 50, f"Payment ID: {str(receipt.payment_id or 'Pending / Wallet')[:34]}")
+    c.drawString(col_mid, y - 65, f"Order Type: {str(ctx['order_type']).replace('_', ' ')}")
+    c.drawString(col_mid, y - 80, f"Currency: {receipt.currency or 'INR'}")
+
+    y -= (box_h + 26)
+
+    # Line Item Table Header
+    header_h = 26
+    c.setFillColor(colors.HexColor("#1e293b"))
+    c.rect(margin, y - header_h, content_w, header_h, fill=1, stroke=0)
+    c.setFillColor(colors.white)
+    c.setFont("Helvetica-Bold", 8.5)
+    c.drawString(margin + 10, y - 17, "DESCRIPTION")
+    c.drawString(margin + 235, y - 17, "UNITS / CREDITS")
+    c.drawRightString(width - margin - 92, y - 17, "RATE")
+    c.drawRightString(width - margin - 10, y - 17, "AMOUNT")
+
+    y -= header_h
+
+    # Line Item Row
+    title_lines = simpleSplit(str(ctx["item_title"]), "Helvetica-Bold", 10, 210)
+    desc_lines = simpleSplit(str(ctx["item_desc"]), "Helvetica", 8.5, 210)
+    row_lines = max(len(title_lines) + len(desc_lines), 2)
+    row_h = max(48, row_lines * 13 + 18)
+
+    c.setFillColor(colors.white)
+    c.setStrokeColor(colors.HexColor("#cbd5e1"))
+    c.rect(margin, y - row_h, content_w, row_h, fill=1, stroke=1)
+
+    text_y = y - 18
+    c.setFillColor(colors.HexColor("#0f172a"))
+    c.setFont("Helvetica-Bold", 9.8)
+    for line in title_lines:
+        c.drawString(margin + 10, text_y, line)
+        text_y -= 13
+    c.setFillColor(colors.HexColor("#64748b"))
+    c.setFont("Helvetica", 8.5)
+    for line in desc_lines:
+        c.drawString(margin + 10, text_y, line)
+        text_y -= 12
+
+    c.setFillColor(colors.HexColor("#1e293b"))
+    c.setFont("Helvetica", 9)
+    c.drawString(margin + 235, y - 20, str(ctx["col_qty"])[:24])
+    c.setFillColor(colors.HexColor("#64748b"))
+    c.setFont("Helvetica", 8)
+    c.drawString(margin + 235, y - 34, str(ctx["col_units"])[:24])
+
+    c.setFillColor(colors.HexColor("#1e293b"))
+    c.setFont("Helvetica", 9)
+    c.drawRightString(width - margin - 92, y - 22, ctx["pdf_rate"])
+    c.setFont("Helvetica-Bold", 9.5)
+    c.drawRightString(width - margin - 10, y - 22, f"Rs. {ctx['subtotal_inr']:,.2f}")
+
+    y -= (row_h + 24)
+
+    # Totals Summary Box on Right
+    tot_w = 240
+    tot_x = width - margin - tot_w
+    tot_h = 84
+    c.setFillColor(colors.HexColor("#f8fafc"))
+    c.setStrokeColor(colors.HexColor("#cbd5e1"))
+    c.roundRect(tot_x, y - tot_h, tot_w, tot_h, 6, fill=1, stroke=1)
+
+    c.setFont("Helvetica", 9.2)
+    c.setFillColor(colors.HexColor("#475569"))
+    c.drawString(tot_x + 14, y - 22, "Subtotal:")
+    c.drawRightString(tot_x + tot_w - 14, y - 22, f"Rs. {ctx['subtotal_inr']:,.2f}")
+
+    c.drawString(tot_x + 14, y - 40, f"GST ({receipt.tax_percentage}%):")
+    c.drawRightString(tot_x + tot_w - 14, y - 40, f"Rs. {ctx['tax_inr']:,.2f}")
+
+    c.setStrokeColor(colors.HexColor("#cbd5e1"))
+    c.line(tot_x + 14, y - 50, tot_x + tot_w - 14, y - 50)
+
+    c.setFont("Helvetica-Bold", 11)
+    c.setFillColor(colors.HexColor("#0f172a"))
+    c.drawString(tot_x + 14, y - 70, "Total Amount:")
+    c.setFillColor(colors.HexColor("#047857"))
+    c.drawRightString(tot_x + tot_w - 14, y - 70, f"Rs. {ctx['total_inr']:,.2f}")
+
+    # Footer
+    c.setStrokeColor(colors.HexColor("#e2e8f0"))
+    c.line(margin, 72, width - margin, 72)
+    c.setFillColor(colors.HexColor("#64748b"))
+    c.setFont("Helvetica", 8.5)
+    c.drawString(margin, 54, "This is a computer-generated GST tax invoice issued by Testora Quiz. No physical signature required.")
+    c.drawString(margin, 40, "Support: billing@testoraquiz.com  |  https://testoraquiz.com")
+
+    c.showPage()
+    c.save()
+    return buffer.getvalue()
+
+
+@router.get("/receipt/{order_id}/pdf")
+def get_payment_receipt_pdf(
+    order_id: str,
+    request: Request,
+    token: Optional[str] = None,
+    db: Session = Depends(get_db),
+):
+    """
+    Generates and downloads an official A4 PDF Tax Invoice & Payment Receipt for any authorized user or admin.
+    """
+    ctx = _resolve_receipt_context(order_id, request, token, db)
+    pdf_bytes = _render_receipt_pdf_bytes(ctx)
+    headers = {
+        "Content-Disposition": f'attachment; filename="Tax-Invoice-{ctx["safe_invoice"]}.pdf"',
+        "Cache-Control": "no-store",
+    }
+    return Response(content=pdf_bytes, media_type="application/pdf", headers=headers)
+
+
+@router.get("/receipt/{order_id}/html", response_class=HTMLResponse)
+def get_payment_receipt_html(
+    order_id: str,
+    request: Request,
+    token: Optional[str] = None,
+    download: bool = False,
+    db: Session = Depends(get_db)
+):
+    """
+    Renders an official, printable Tax Invoice & Payment Receipt HTML document.
+    Supports authorization via Bearer header, cookies, or '?token=' query parameter for opening in new tab.
+    Verified paid orders can also be viewed via direct order ID capability link.
+    """
+    ctx = _resolve_receipt_context(order_id, request, token, db)
+    receipt = ctx["receipt"]
+    subtotal_inr = ctx["subtotal_inr"]
+    tax_inr = ctx["tax_inr"]
+    total_display = ctx["total_display"]
+    item_title = ctx["item_title"]
+    item_desc = ctx["item_desc"]
+    col_qty = ctx["col_qty"]
+    col_units = ctx["col_units"]
+    col_rate = ctx["col_rate"]
     
     html_content = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tax Invoice - {receipt.invoice_number}</title>
     <style>
         body {{
@@ -589,17 +813,27 @@ def get_payment_receipt_html(
 
         <div class="footer">
             <p>This is a computer-generated tax invoice. Thank you for using Testora Quiz!</p>
-            <div class="no-print" style="margin-top: 14px; display: flex; gap: 10px; justify-content: center;">
-                <button onclick="window.print()" style="padding: 8px 18px; background: #c84b18; color: white; border: none; border-radius: 6px; font-weight: 600; cursor: pointer;">
-                    Print / Save PDF
+            <div class="no-print" style="margin-top: 14px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;">
+                <a href="/api/v1/payments/receipt/{quote(order_id, safe='')}/pdf{('?token=' + quote(token, safe='')) if token else ''}" style="padding: 9px 18px; background: #1d4ed8; color: white; text-decoration: none; border-radius: 6px; font-weight: 600; display: inline-block;">
+                    Download PDF
+                </a>
+                <button onclick="window.print()" style="padding: 9px 18px; background: #c84b18; color: white; border: none; border-radius: 6px; font-weight: 600; cursor: pointer;">
+                    Print
                 </button>
+                <a href="?download=1{('&token=' + quote(token, safe='')) if token else ''}" style="padding: 9px 18px; background: #1e293b; color: white; text-decoration: none; border-radius: 6px; font-weight: 600; display: inline-block;">
+                    Download HTML Copy
+                </a>
             </div>
         </div>
     </div>
 </body>
 </html>
 """
-    return HTMLResponse(content=html_content)
+    headers = {}
+    if download:
+        safe_invoice = (receipt.invoice_number or order_id).replace("/", "-").replace(" ", "_")
+        headers["Content-Disposition"] = f'attachment; filename="Tax-Invoice-{safe_invoice}.html"'
+    return HTMLResponse(content=html_content, headers=headers)
 
 
 @router.get("/history", response_model=List[PaymentHistoryItem])

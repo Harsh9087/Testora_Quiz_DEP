@@ -8,7 +8,7 @@ import {
   Users,
   Building2,
   FileSpreadsheet,
-  Coins,
+  Receipt,
   Ticket,
   ScrollText,
   Sliders,
@@ -49,25 +49,24 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-  { name: "Executive Overview", href: "/admin", icon: LayoutDashboard },
-  { name: "Payments & Revenue", href: "/admin/credits", icon: DollarSign },
+  { name: "Overview", href: "/admin", icon: LayoutDashboard },
+  { name: "Billing & Invoices", href: "/admin/credits", icon: Receipt },
+  { name: "Users", href: "/admin/users", icon: Users },
+  { name: "Assessments", href: "/admin/exams", icon: FileSpreadsheet },
+  { name: "Mock Tests", href: "/admin/mock-tests", icon: Award },
+  { name: "Institutions", href: "/admin/institutions", icon: Building2 },
   { name: "Institutional Requests", href: "/admin/institutional-requests", icon: Building2 },
   { name: "Free Credit Requests", href: "/admin/credit-requests", icon: Sparkles },
-  { name: "Help & Support", href: "/admin/support", icon: LifeBuoy },
-  { name: "Feedback & Ratings", href: "/admin/feedback", icon: MessageSquare },
-  { name: "User Directory", href: "/admin/users", icon: Users },
-  { name: "Institutions", href: "/admin/institutions", icon: Building2 },
-  { name: "Social Proof & Showcase", href: "/admin/showcase", icon: Sparkles },
-  { name: "Assessments", href: "/admin/exams", icon: FileSpreadsheet },
-  { name: "Mock Tests Library", href: "/admin/mock-tests", icon: Award },
-  { name: "Study Materials", href: "/admin/study-materials", icon: BookOpen },
   { name: "Certificates", href: "/admin/certificates", icon: Award },
-  { name: "Credit Ledger", href: "/admin/credits", icon: Coins },
-  { name: "Coupons & Vouchers", href: "/admin/coupons", icon: Ticket },
+  { name: "Study Materials", href: "/admin/study-materials", icon: BookOpen },
+  { name: "Feedback", href: "/admin/feedback", icon: MessageSquare },
+  { name: "Support", href: "/admin/support", icon: LifeBuoy },
+  { name: "Showcase", href: "/admin/showcase", icon: DollarSign },
+  { name: "Coupons", href: "/admin/coupons", icon: Ticket },
   { name: "Pricing Plans", href: "/admin/pricing-plans", icon: Tag },
-  { name: "Audit Trail", href: "/admin/audit-logs", icon: ScrollText },
+  { name: "Audit Logs", href: "/admin/audit-logs", icon: ScrollText },
   { name: "Settings", href: "/admin/settings", icon: Sliders },
-  { name: "Diagnostics", href: "/admin/system", icon: Activity }
+  { name: "System", href: "/admin/system", icon: Activity }
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -88,6 +87,24 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     syncFromStorage();
     setMounted(true);
   }, [syncFromStorage]);
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mobileOpen]);
 
   const handleAdminLogin = async (e?: React.FormEvent, directEmail?: string, directPassword?: string) => {
     if (e) e.preventDefault();
@@ -249,24 +266,23 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const currentNav = navItems.find((i) => i.href === pathname) || navItems[0];
 
   return (
-    <div className="min-h-screen flex bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans">
+    <div className="min-h-screen w-full overflow-x-hidden flex bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans">
       {/* ─── DESKTOP SIDEBAR ────────────────────────────────────────── */}
-      <aside className="hidden lg:flex flex-col w-64 bg-slate-900 text-slate-200 border-r border-slate-800 shrink-0">
+      <aside className="hidden lg:flex flex-col w-60 bg-slate-900 text-slate-200 border-r border-slate-800 shrink-0 sticky top-0 h-screen">
         {/* Brand */}
-        <div className="h-16 px-6 flex items-center gap-3 border-b border-slate-800">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
-            <ShieldCheck className="w-5 h-5" />
+        <div className="h-14 px-5 flex items-center gap-2.5 border-b border-slate-800 shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white">
+            <ShieldCheck className="w-4 h-4" />
           </div>
-          <div>
-            <div className="font-bold text-white tracking-tight flex items-center gap-1.5 text-base">
-              Testora <span className="text-blue-400 font-mono text-xs uppercase px-1.5 py-0.5 rounded bg-blue-950/70 border border-blue-800">Admin</span>
+          <div className="min-w-0">
+            <div className="font-bold text-white tracking-tight flex items-center gap-1.5 text-sm">
+              Testora <span className="text-blue-300 font-mono text-[10px] uppercase px-1.5 py-0.5 rounded bg-blue-950/70 border border-blue-800">Admin</span>
             </div>
-            <div className="text-[11px] text-slate-400">Global Control Center</div>
           </div>
         </div>
 
         {/* Navigation Links */}
-        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+        <nav className="flex-1 px-2.5 py-3 space-y-0.5 overflow-y-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href;
@@ -276,49 +292,45 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 key={item.href}
                 href={item.href}
                 data-tour={`admin-nav-${slug}`}
-                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold transition-all ${
+                className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
                   isActive
-                    ? "bg-blue-600 text-white shadow-sm shadow-blue-600/30 font-bold"
-                    : "text-slate-400 hover:text-white hover:bg-slate-800/60"
+                    ? "bg-blue-600 text-white font-semibold"
+                    : "text-slate-300 hover:text-white hover:bg-slate-800"
                 }`}
               >
-                <Icon className={`w-4 h-4 ${isActive ? "text-white" : "text-slate-400"}`} />
-                <span className="flex-1">{item.name}</span>
-                {item.badge && (
-                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30">
-                    {item.badge}
-                  </span>
-                )}
+                <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-white" : "text-slate-400"}`} />
+                <span className="flex-1 truncate">{item.name}</span>
               </Link>
             );
           })}
         </nav>
 
         {/* Bottom Profile & Return to Studio */}
-        <div className="p-3 border-t border-slate-800 space-y-2">
+        <div className="p-2.5 border-t border-slate-800 space-y-2 shrink-0">
           <Link
             href="/dashboard/teacher"
-            className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 transition-colors"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
+            <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
             <span>Switch to Teacher Studio</span>
           </Link>
 
-          <div className="px-3 py-2 rounded-xl bg-slate-800/40 border border-slate-800 flex items-center justify-between">
-            <div className="truncate">
+          <div className="px-2.5 py-2 rounded-lg bg-slate-800/60 border border-slate-800 flex items-center justify-between gap-2">
+            <div className="min-w-0">
               <div className="text-xs font-semibold text-white truncate">{fullName || "Administrator"}</div>
-              <div className="text-[10px] text-emerald-400 font-mono flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              <div className="text-[10px] text-emerald-400 font-mono">
                 {role === "super_admin" ? "SUPER_ADMIN" : "INST_ADMIN"}
               </div>
             </div>
             <button
+              type="button"
               onClick={() => {
                 logout();
                 router.push("/login");
               }}
               title="Sign Out"
-              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition-colors cursor-pointer"
+              aria-label="Sign Out"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -327,30 +339,28 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       </aside>
 
       {/* ─── MAIN CONTENT WRAPPER ───────────────────────────────────── */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+      <div className="flex-1 flex flex-col min-w-0">
         {/* Header Bar */}
-        <header className="h-16 px-4 lg:px-8 border-b border-slate-200 dark:border-slate-800/80 bg-white dark:bg-slate-900 flex items-center justify-between shrink-0 sticky top-0 z-20">
-          <div className="flex items-center gap-3">
+        <header className="h-14 px-3 sm:px-5 lg:px-6 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between gap-2 shrink-0 sticky top-0 z-20">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
-              onClick={() => setMobileOpen(!mobileOpen)}
-              className="lg:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open admin menu"
+              className="lg:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer shrink-0"
             >
               <Menu className="w-5 h-5" />
             </button>
 
             {/* Breadcrumb */}
-            <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-              <span className="text-slate-400">Admin</span>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-              <span className="font-bold text-slate-900 dark:text-slate-100">{currentNav.name}</span>
+            <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400 min-w-0">
+              <span className="text-slate-400 shrink-0">Admin</span>
+              <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <span className="font-semibold text-slate-900 dark:text-slate-100 truncate">{currentNav.name}</span>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-900">
-              <Sparkles className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-              <span>Full Platform Authority</span>
-            </div>
+          <div className="flex items-center gap-2 shrink-0">
             <TourLauncherButton variant="header" />
             <ThemeToggle />
           </div>
@@ -358,15 +368,23 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
         {/* Mobile Navigation Drawer */}
         {mobileOpen && (
-          <div className="lg:hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex">
-            <div className="w-72 bg-slate-900 text-white h-full p-4 flex flex-col">
-              <div className="flex items-center justify-between pb-4 border-b border-slate-800">
-                <span className="font-bold text-sm">Navigation</span>
-                <button onClick={() => setMobileOpen(false)} className="p-1 rounded text-slate-400 hover:text-white cursor-pointer">
+          <div className="lg:hidden fixed inset-0 z-50 bg-slate-950/75 flex" role="dialog" aria-modal="true" aria-label="Admin Navigation">
+            <div className="w-72 max-w-[85vw] bg-slate-900 text-white h-full flex flex-col border-r border-slate-800">
+              <div className="h-14 px-4 flex items-center justify-between border-b border-slate-800 shrink-0">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-blue-400" />
+                  <span className="font-bold text-sm">Testora Admin</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileOpen(false)}
+                  aria-label="Close navigation menu"
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+                >
                   <X className="w-5 h-5" />
                 </button>
               </div>
-              <nav className="flex-1 py-4 space-y-1">
+              <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto overscroll-contain">
                 {navItems.map((item) => {
                   const Icon = item.icon;
                   const isActive = pathname === item.href;
@@ -375,24 +393,55 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                       key={item.href}
                       href={item.href}
                       onClick={() => setMobileOpen(false)}
-                      className={`flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold ${
-                        isActive ? "bg-blue-600 text-white" : "text-slate-400 hover:bg-slate-800"
+                      className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium ${
+                        isActive ? "bg-blue-600 text-white font-semibold" : "text-slate-300 hover:bg-slate-800"
                       }`}
                     >
-                      <Icon className="w-4 h-4" />
-                      <span>{item.name}</span>
+                      <Icon className="w-4 h-4 shrink-0" />
+                      <span className="truncate">{item.name}</span>
                     </Link>
                   );
                 })}
               </nav>
+              <div className="p-3 border-t border-slate-800 space-y-2 shrink-0">
+                <Link
+                  href="/dashboard/teacher"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+                  <span>Switch to Teacher Studio</span>
+                </Link>
+                <div className="px-3 py-2 rounded-lg bg-slate-800/70 border border-slate-800 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-white truncate">{fullName || "Administrator"}</div>
+                    <div className="text-[10px] text-emerald-400 font-mono">
+                      {role === "super_admin" ? "SUPER_ADMIN" : "INST_ADMIN"}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileOpen(false);
+                      logout();
+                      router.push("/login");
+                    }}
+                    title="Sign Out"
+                    aria-label="Sign Out"
+                    className="p-1.5 rounded-lg text-slate-300 hover:text-rose-400 hover:bg-slate-800 cursor-pointer shrink-0"
+                  >
+                    <LogOut className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
             </div>
             <div className="flex-1" onClick={() => setMobileOpen(false)} />
           </div>
         )}
 
         {/* Main Content Area */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
-          <div className="max-w-7xl mx-auto">{children}</div>
+        <main className="flex-1 p-3 sm:p-5 lg:p-6 min-w-0">
+          <div className="max-w-7xl mx-auto w-full min-w-0">{children}</div>
         </main>
       </div>
       <OnboardingHost />

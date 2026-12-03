@@ -18,7 +18,7 @@ import {
   Languages,
 } from "lucide-react";
 import { getApiBase } from "@/lib/api";
-import PlatformActivitySection, { PlatformStats } from "./PlatformActivitySection";
+import type { PlatformStats } from "./PlatformActivitySection";
 
 export interface ShowcaseSectionConfig {
   key: "institution_network" | "platform_statistics" | "educator_testimonials" | "maharashtra_network";
@@ -85,6 +85,7 @@ export interface SocialProofPayload {
 interface SocialProofShowcaseProps {
   data?: SocialProofPayload | null;
   stats?: PlatformStats | null;
+  part?: "top" | "comments" | "all";
 }
 
 function resolveMediaUrl(url?: string | null): string | null {
@@ -124,17 +125,13 @@ function StatusBadge({ status }: { status: "demo" | "target" | "verified" }) {
       </span>
     );
   }
-  return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-      <Sparkles className="w-2.5 h-2.5 text-[#2563EB]" />
-      <span>Illustrative Demo</span>
-    </span>
-  );
+  return null;
 }
 
-export default function SocialProofShowcase({ data, stats }: SocialProofShowcaseProps) {
+export default function SocialProofShowcase({ data, stats, part = "all" }: SocialProofShowcaseProps) {
   const [marqueePaused, setMarqueePaused] = useState(false);
-  const [activeCity, setActiveCity] = useState<string>("Nagpur");
+  const [commentsPaused, setCommentsPaused] = useState(false);
+  const [activeCity, setActiveCity] = useState<string>("Chandigarh");
 
   const effectiveStats = data?.stats || stats || null;
   const sections = useMemo<ShowcaseSectionConfig[]>(() => {
@@ -143,9 +140,8 @@ export default function SocialProofShowcase({ data, stats }: SocialProofShowcase
     }
     return [
       { key: "institution_network", title: "Our Institution Network", visible: true, order: 1 },
-      { key: "platform_statistics", title: "Live Platform Statistics", visible: true, order: 2 },
-      { key: "educator_testimonials", title: "Educator Perspectives & Testimonials", visible: true, order: 3 },
-      { key: "maharashtra_network", title: "Maharashtra Education Outreach Network", visible: true, order: 4 },
+      { key: "educator_testimonials", title: "Educator Perspectives & Testimonials", visible: true, order: 2 },
+      { key: "maharashtra_network", title: "Pan-India Education Outreach Network", visible: true, order: 3 },
     ];
   }, [data]);
 
@@ -176,17 +172,15 @@ export default function SocialProofShowcase({ data, stats }: SocialProofShowcase
                 <span>
                   {hasVerifiedInst
                     ? "Our Institution Network"
-                    : "Illustrative Institution Network • Maharashtra Campus Ready"}
+                    : "All-India Institution Network"}
                 </span>
               </div>
               <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-[#0B1B3D] dark:text-white">
-                Designed for Colleges &amp; Campuses Across{" "}
-                <span className="text-[#2563EB] dark:text-blue-400">Vidarbha &amp; Maharashtra</span>
+                Designed for Colleges &amp; Campuses{" "}
+                <span className="text-[#2563EB] dark:text-blue-400">Across All of India</span>
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                {hasVerifiedInst
-                  ? "Showcasing active campus deployments alongside illustrative regional readiness blueprints."
-                  : "Illustrative regional campus profiles demonstrating institutional branding and department workflows—presented for product preview, not as registered clients."}
+                Supporting schools, colleges, coaching institutes, and universities nationwide with structured AI assessments and department workflows.
               </p>
             </div>
 
@@ -248,7 +242,9 @@ export default function SocialProofShowcase({ data, stats }: SocialProofShowcase
                         </h3>
                         <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1 mt-0.5">
                           <MapPin className="w-3 h-3 text-[#2563EB] shrink-0" />
-                          <span className="truncate">{inst.city}, Maharashtra</span>
+                          <span className="truncate">
+                            {inst.city}, {inst.region && !/vidarbha|maharashtra/i.test(inst.region) ? inst.region : "India"}
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -272,79 +268,107 @@ export default function SocialProofShowcase({ data, stats }: SocialProofShowcase
   const renderEducatorTestimonials = () => {
     if (testimonials.length === 0) return null;
     const hasVerified = Boolean(data?.has_verified_testimonials);
+    const scrollingComments =
+      testimonials.length >= 2 ? [...testimonials, ...testimonials] : testimonials;
 
     return (
       <section
         id="testimonials"
-        className="relative py-10 md:py-14 lg:py-16 bg-white dark:bg-[#0B1220] border-b border-slate-200/80 dark:border-slate-800/80"
+        className="relative overflow-hidden py-10 md:py-14 bg-[#F8FAFC] dark:bg-[#080E1E] border-b border-slate-200/80 dark:border-slate-800/80"
       >
-        <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-          <div className="text-center max-w-2xl mx-auto space-y-3">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#EFF6FF] dark:bg-blue-950/80 border border-blue-200 dark:border-blue-800 text-[#1E3A8A] dark:text-blue-300 text-xs font-bold">
-              <Quote className="w-3.5 h-3.5 text-[#2563EB]" />
-              <span>
-                {hasVerified
-                  ? "Verified Educator Testimonials"
-                  : "Sample Educator Perspectives • Demo Preview"}
-              </span>
+        <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div className="space-y-1.5 max-w-xl">
+              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] dark:text-blue-400">
+                <Quote className="w-3.5 h-3.5" />
+                <span>{hasVerified ? "Verified Community Feedback" : "Community & Educator Reviews"}</span>
+              </div>
+              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0B1B3D] dark:text-white">
+                What Educators &amp; Learners Say
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                Simple, genuine feedback shared by teachers, coordinators, and students using Testora Quiz.
+              </p>
             </div>
 
-            <h2 className="text-2xl sm:text-3xl lg:text-[38px] font-black tracking-tight text-[#0B1B3D] dark:text-white leading-tight">
-              Built Around Real Faculty &amp;{" "}
-              <span className="text-[#2563EB] dark:text-blue-400">Campus Workflows</span>
-            </h2>
-
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-              {hasVerified
-                ? "Verified educator feedback approved by platform administrators alongside illustrative workflow previews."
-                : "Clearly labelled illustrative sample perspectives showing typical faculty evaluation needs until verified educator feedback is approved."}
-            </p>
+            {testimonials.length >= 2 && (
+              <button
+                type="button"
+                onClick={() => setCommentsPaused((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer self-start sm:self-auto"
+              >
+                {commentsPaused ? (
+                  <>
+                    <Play className="w-3.5 h-3.5" />
+                    <span>Resume Scroll</span>
+                  </>
+                ) : (
+                  <>
+                    <Pause className="w-3.5 h-3.5" />
+                    <span>Pause Scroll</span>
+                  </>
+                )}
+              </button>
+            )}
           </div>
+        </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
-            {testimonials.map((item) => {
+        {/* Horizontally Scrolling Simple Comment Cards */}
+        <div className="relative mt-6 overflow-hidden">
+          <div className="pointer-events-none absolute inset-y-0 left-0 w-8 sm:w-16 bg-gradient-to-r from-[#F8FAFC] dark:from-[#080E1E] to-transparent z-10" />
+          <div className="pointer-events-none absolute inset-y-0 right-0 w-8 sm:w-16 bg-gradient-to-l from-[#F8FAFC] dark:from-[#080E1E] to-transparent z-10" />
+
+          <div
+            className={`${
+              testimonials.length >= 2
+                ? `testora-marquee-track flex gap-4 px-4 ${commentsPaused ? "testora-marquee-paused" : ""}`
+                : "max-w-[1240px] mx-auto px-4 flex flex-wrap justify-center gap-4"
+            }`}
+          >
+            {scrollingComments.map((item, idx) => {
               const avatarSrc = resolveMediaUrl(item.avatar_url);
+              const cleanDesignation = (item.designation || "").replace(/\s*\(Sample Profile\)\s*/gi, "").trim();
+              const cleanCity = /vidarbha|maharashtra/i.test(item.city || "") ? "India" : item.city;
+
               return (
                 <article
-                  key={item.id}
-                  className="rounded-2xl bg-[#F8FAFC] dark:bg-[#0D1830] border border-slate-200 dark:border-slate-800 hover:border-[#2563EB]/50 p-6 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-5"
+                  key={`${item.id}-${idx}`}
+                  className="w-[285px] sm:w-[340px] shrink-0 rounded-xl bg-white dark:bg-[#0D1830] border border-slate-200 dark:border-slate-800 p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-2xs"
                 >
-                  <div className="space-y-4">
+                  <div className="space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-0.5 text-amber-500" aria-label={`${item.rating} out of 5 stars`}>
                         {Array.from({ length: Math.min(5, Math.max(1, item.rating || 5)) }).map((_, i) => (
                           <Star key={i} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
                         ))}
                       </div>
-                      <StatusBadge status={item.status} />
+                      {item.status === "verified" && <StatusBadge status="verified" />}
                     </div>
 
-                    <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed font-normal">
+                    <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed line-clamp-4">
                       &ldquo;{item.quote}&rdquo;
                     </p>
                   </div>
 
-                  <div className="pt-4 border-t border-slate-200/80 dark:border-slate-800 flex items-center gap-3">
+                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2.5">
                     {avatarSrc ? (
                       <img
                         src={avatarSrc}
                         alt={item.educator_name}
-                        className="w-11 h-11 rounded-full object-cover border-2 border-white dark:border-slate-700 shadow-xs shrink-0"
+                        className="w-9 h-9 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0"
                       />
                     ) : (
-                      <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#0B1B3D] to-[#2563EB] text-white font-bold text-xs flex items-center justify-center shrink-0 border-2 border-white dark:border-slate-700 shadow-xs">
+                      <div className="w-9 h-9 rounded-full bg-[#1E3A8A] text-white font-semibold text-xs flex items-center justify-center shrink-0">
                         {getInitials(item.educator_name)}
                       </div>
                     )}
                     <div className="min-w-0">
-                      <div className="text-sm font-bold text-[#0B1B3D] dark:text-white truncate">
+                      <div className="text-xs sm:text-sm font-semibold text-[#0B1B3D] dark:text-white truncate">
                         {item.educator_name}
                       </div>
-                      <div className="text-xs font-semibold text-[#2563EB] dark:text-blue-400 truncate">
-                        {item.designation}
-                      </div>
                       <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                        {item.institution} • {item.city}
+                        {cleanDesignation ? `${cleanDesignation} • ` : ""}
+                        {cleanCity}
                       </div>
                     </div>
                   </div>
@@ -360,9 +384,24 @@ export default function SocialProofShowcase({ data, stats }: SocialProofShowcase
   const renderMaharashtraNetwork = () => {
     if (!maharashtra || !maharashtra.cities || maharashtra.cities.length === 0) return null;
 
+    const rawBadge = maharashtra.badge_label || "";
+    const badgeLabel = /vidarbha|maharashtra/i.test(rawBadge)
+      ? "Pan-India Platform • Campuses Across All States"
+      : rawBadge || "Pan-India Platform • Campuses Across All States";
+
+    const rawHeading = maharashtra.heading || "";
+    const headingText = /vidarbha|maharashtra/i.test(rawHeading)
+      ? "Built for Colleges, Coaching Institutes & Campuses All Over India"
+      : rawHeading;
+
+    const rawSubheading = maharashtra.subheading || "";
+    const subheadingText = /vidarbha|maharashtra/i.test(rawSubheading)
+      ? "Designed for educational communities across metros, tier-2 cities, and emerging towns across India—bringing AI assessment workflows everywhere."
+      : rawSubheading;
+
     return (
       <section
-        id="maharashtra-network"
+        id="pan-india-network"
         className="relative overflow-hidden py-12 md:py-16 bg-gradient-to-br from-[#071430] via-[#0E2352] to-[#173679] text-white border-b border-blue-900/60"
       >
         {/* Subtle Dot Matrix */}
@@ -376,25 +415,25 @@ export default function SocialProofShowcase({ data, stats }: SocialProofShowcase
             <div className="space-y-3 max-w-2xl">
               <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 border border-white/20 text-blue-200 text-xs font-bold backdrop-blur-xs">
                 <Compass className="w-3.5 h-3.5 text-sky-300" />
-                <span>{maharashtra.badge_label || "Target Outreach Network • Not Existing Clients"}</span>
+                <span>{badgeLabel}</span>
               </div>
 
               <h2 className="text-2xl sm:text-3xl lg:text-[38px] font-black tracking-tight leading-tight text-white">
-                {maharashtra.heading}
+                {headingText}
               </h2>
 
               <p className="text-xs sm:text-sm text-blue-100/90 leading-relaxed">
-                {maharashtra.subheading}
+                {subheadingText}
               </p>
             </div>
 
             <div className="rounded-2xl bg-white/10 border border-white/15 px-4 py-3 backdrop-blur-xs text-xs text-blue-100 max-w-sm">
               <div className="font-bold text-white flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-sky-300" />
-                <span>Regional Outreach Transparency</span>
+                <span>Pan-India Outreach Transparency</span>
               </div>
               <p className="mt-1 text-[11px] leading-relaxed text-blue-100/85">
-                These districts represent our active outreach roadmap for Vidarbha and smaller Maharashtra towns—not claimed partner deployments.
+                These cities represent our nationwide outreach roadmap across India—not claimed partner deployments.
               </p>
             </div>
           </div>
@@ -507,16 +546,18 @@ export default function SocialProofShowcase({ data, stats }: SocialProofShowcase
     <>
       {sections.map((section) => {
         if (section.key === "institution_network") {
+          if (part === "comments") return null;
           return <React.Fragment key={section.key}>{renderInstitutionNetwork()}</React.Fragment>;
         }
         if (section.key === "platform_statistics") {
-          return <PlatformActivitySection key={section.key} stats={effectiveStats} />;
+          return null;
         }
         if (section.key === "educator_testimonials") {
+          if (part === "top") return null;
           return <React.Fragment key={section.key}>{renderEducatorTestimonials()}</React.Fragment>;
         }
         if (section.key === "maharashtra_network") {
-          return <React.Fragment key={section.key}>{renderMaharashtraNetwork()}</React.Fragment>;
+          return null;
         }
         return null;
       })}

@@ -544,7 +544,48 @@ function InstitutionalRequestsContent() {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            {/* Mobile Cards */}
+            <div className="block md:hidden divide-y divide-slate-100 dark:divide-slate-800/60">
+              {filteredItems.map((item) => (
+                <div
+                  key={item.id}
+                  onClick={() => handleOpenDetail(item)}
+                  className="p-3.5 space-y-2 text-xs cursor-pointer"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-mono font-bold text-blue-600 dark:text-blue-400">{item.reference_id}</div>
+                      <div className="font-bold text-slate-900 dark:text-white truncate">{item.institution_name}</div>
+                      <div className="text-[11px] text-slate-400 truncate">
+                        {item.full_name} • {item.city}, {item.state}
+                      </div>
+                    </div>
+                    <div className="shrink-0">{getStatusBadge(item.status)}</div>
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] bg-slate-50 dark:bg-slate-800/50 rounded-lg px-2.5 py-2">
+                    <span className="font-semibold text-slate-900 dark:text-white">
+                      {item.vouchers_requested} Vouchers
+                    </span>
+                    <span className="text-amber-600 dark:text-amber-400 font-semibold">
+                      {(item.vouchers_requested * item.credits_per_voucher).toLocaleString()} credits
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleOpenDetail(item);
+                    }}
+                    className="w-full py-2 px-3 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 text-xs font-bold"
+                  >
+                    Review Request
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 text-slate-600 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px]">
@@ -620,6 +661,7 @@ function InstitutionalRequestsContent() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 

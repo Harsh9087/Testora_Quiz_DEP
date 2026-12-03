@@ -518,7 +518,38 @@ export default function AdminCreditRequestsPage() {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            {/* Mobile Cards */}
+            <div className="block md:hidden divide-y divide-slate-100 dark:divide-slate-800/60">
+              {items.map((r) => (
+                <div key={r.id} className="p-3.5 space-y-2 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-mono font-bold text-blue-600 dark:text-blue-400">{r.request_code}</div>
+                      <div className="font-bold text-slate-900 dark:text-white truncate">{r.name}</div>
+                      <div className="text-[11px] text-slate-400 truncate">{r.email}</div>
+                    </div>
+                    <div className="shrink-0">{getStatusBadge(r.status)}</div>
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] bg-slate-50 dark:bg-slate-800/50 rounded-lg px-2.5 py-2">
+                    <span className="truncate font-medium text-slate-700 dark:text-slate-300">{r.institution_name}</span>
+                    <span className="font-bold text-blue-600 dark:text-blue-400 shrink-0 ml-2">
+                      {(r.approved_credits || r.requested_credits).toLocaleString()} Cr
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openDrawer(r)}
+                    className="w-full py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer"
+                  >
+                    <span>Review Application</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs text-slate-600 dark:text-slate-300">
               <thead className="bg-slate-50 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800 uppercase tracking-wider text-[10px] font-bold">
                 <tr>
@@ -623,6 +654,7 @@ export default function AdminCreditRequestsPage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 

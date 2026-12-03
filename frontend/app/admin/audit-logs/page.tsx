@@ -144,7 +144,38 @@ export default function AdminAuditLogsPage() {
             No audit records found matching the filter.
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            {/* Mobile Cards */}
+            <div className="block md:hidden divide-y divide-slate-100 dark:divide-slate-800">
+              {logs.map((log) => (
+                <div key={log.id} className="p-3.5 space-y-2 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="px-2 py-0.5 rounded font-mono font-bold text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 break-all">
+                      {log.action}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedLog(log)}
+                      className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 shrink-0"
+                      title="View Full JSON"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">{log.actor_name}</span>
+                    <span className="font-mono text-[10px] text-slate-400 shrink-0">
+                      {log.timestamp ? new Date(log.timestamp).toLocaleString() : "—"}
+                    </span>
+                  </div>
+                  <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 line-clamp-2 break-all">
+                    {log.details}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -193,6 +224,7 @@ export default function AdminAuditLogsPage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
 
         {/* Pagination Bar */}

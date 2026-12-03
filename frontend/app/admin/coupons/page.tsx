@@ -274,7 +274,36 @@ export default function AdminCouponsPage() {
 
       {/* Campaigns Table */}
       <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
+        {/* Mobile Stacked Cards */}
+        <div className="block md:hidden divide-y divide-slate-100 dark:divide-slate-800">
+          {loading ? (
+            <div className="py-12 text-center text-slate-400 text-xs">Loading campaigns...</div>
+          ) : campaigns.length === 0 ? (
+            <div className="py-12 text-center text-slate-400 text-xs">No coupon campaigns created yet.</div>
+          ) : (
+            campaigns.map((camp) => (
+              <div key={camp.id} className="p-3.5 space-y-2 text-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-bold text-slate-900 dark:text-white truncate">{camp.name}</div>
+                    <div className="font-mono text-[11px] font-semibold text-blue-600 dark:text-blue-400">
+                      Prefix: {camp.code_prefix}
+                    </div>
+                  </div>
+                  <span className="shrink-0 font-bold text-slate-900 dark:text-white">
+                    {camp.credits_per_coupon.toLocaleString()} Cr
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-slate-500">
+                  <span>{camp.redeemed_count} / {camp.total_coupons} redeemed</span>
+                  <span className="uppercase font-semibold">{camp.credit_type === "PAID" ? "Regular" : "Bonus"}</span>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px]">

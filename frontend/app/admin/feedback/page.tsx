@@ -605,7 +605,62 @@ export default function AdminFeedbackPage() {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            {/* Mobile Cards */}
+            <div className="block md:hidden divide-y divide-slate-100 dark:divide-slate-800/80">
+              {items.map((item) => (
+                <div key={item.id} className="p-3.5 space-y-2 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-mono font-bold text-[11px] text-blue-600 dark:text-blue-400">
+                        {item.feedback_code}
+                      </div>
+                      <div className="font-semibold text-slate-900 dark:text-white truncate">{item.name}</div>
+                      <div className="text-[11px] text-slate-400 truncate">{item.email}</div>
+                    </div>
+                    <div className="shrink-0">{getStatusBadge(item.status)}</div>
+                  </div>
+                  <div className="bg-slate-50 dark:bg-slate-900/60 rounded-lg p-2.5 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">
+                        {item.subject || item.title || item.category}
+                      </span>
+                      {item.rating && (
+                        <span className="font-bold text-amber-500 shrink-0">{item.rating}★</span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2">{item.message}</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openReviewDrawer(item)}
+                      className="flex-1 py-2 px-3 rounded-lg text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 cursor-pointer"
+                    >
+                      View / Review
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleArchive(item)}
+                      className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500"
+                      title="Archive"
+                    >
+                      <Archive className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteItem(item.id)}
+                      className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-rose-500"
+                      title="Delete"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs sm:text-sm">
               <thead className="bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200/80 dark:border-slate-800 text-slate-500 dark:text-slate-400 uppercase text-[11px] font-bold tracking-wider">
                 <tr>
@@ -760,6 +815,7 @@ export default function AdminFeedbackPage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 

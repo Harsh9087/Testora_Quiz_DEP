@@ -49,7 +49,7 @@ class ShowcaseInstitutionItem(BaseModel):
     name: str = Field(..., min_length=2, max_length=180)
     city: str = Field(..., min_length=2, max_length=80)
     district: str = Field(..., min_length=2, max_length=80)
-    region: str = Field(default="Vidarbha, Maharashtra", max_length=80)
+    region: str = Field(default="India", max_length=80)
     institution_type: str = Field(default="Higher & Technical Education", max_length=80)
     status: Literal["demo", "target", "verified"] = "demo"
     logo_url: Optional[str] = Field(default=None, max_length=500)
@@ -63,7 +63,7 @@ class ShowcaseTestimonialItem(BaseModel):
     educator_name: str = Field(..., min_length=2, max_length=120)
     designation: str = Field(..., min_length=2, max_length=120)
     institution: str = Field(..., min_length=2, max_length=180)
-    city: str = Field(default="Nagpur, Maharashtra", max_length=80)
+    city: str = Field(default="New Delhi, India", max_length=80)
     quote: str = Field(..., min_length=10, max_length=800)
     avatar_url: Optional[str] = Field(default=None, max_length=500)
     rating: int = Field(default=5, ge=1, le=5)
@@ -85,16 +85,16 @@ class MaharashtraNetworkCity(BaseModel):
 
 class MaharashtraNetworkConfig(BaseModel):
     badge_label: str = Field(
-        default="Target Outreach Network • Maharashtra Campus Expansion", max_length=120
+        default="Pan-India Outreach Network • Campuses Across All States", max_length=120
     )
     heading: str = Field(
-        default="Built for Maharashtra's Emerging Campuses & Rural Learning Centers",
+        default="Built for Colleges, Coaching Institutes & Campuses All Over India",
         max_length=180,
     )
     subheading: str = Field(
         default=(
-            "Our outreach roadmap focuses on empowering colleges, junior colleges, polytechnics, "
-            "and rural coaching centers across Vidarbha and smaller towns—designed for low-bandwidth "
+            "Our pan-India platform empowers schools, colleges, universities, "
+            "and coaching centers nationwide—designed for low-bandwidth "
             "reliability and affordable unit economics."
         ),
         max_length=450,
@@ -127,7 +127,7 @@ DEFAULT_SOCIAL_PROOF_CONFIG: dict = {
         {
             "key": "platform_statistics",
             "title": "Live Platform Statistics",
-            "visible": True,
+            "visible": False,
             "order": 2,
         },
         {
@@ -138,126 +138,126 @@ DEFAULT_SOCIAL_PROOF_CONFIG: dict = {
         },
         {
             "key": "maharashtra_network",
-            "title": "Maharashtra Education Outreach Network",
-            "visible": True,
+            "title": "Pan-India Education Outreach Network",
+            "visible": False,
             "order": 4,
         },
     ],
     "institutions": [
         {
-            "id": "inst-demo-nagpur",
-            "name": "Vidarbha Institute of Science & Commerce",
-            "city": "Nagpur",
-            "district": "Nagpur",
-            "region": "Vidarbha, Maharashtra",
+            "id": "inst-india-chandigarh",
+            "name": "Shiwalik Institute of Science & Tech",
+            "city": "Chandigarh",
+            "district": "Chandigarh",
+            "region": "Punjab & Chandigarh",
             "institution_type": "Undergraduate & PG Campus",
             "status": "demo",
             "logo_url": None,
-            "tagline": "Illustrative Profile • Multi-Department Assessment Blueprint",
+            "tagline": "Multi-Department Assessment Blueprint",
             "visible": True,
             "display_order": 1,
         },
         {
-            "id": "inst-demo-bhandara",
-            "name": "Wainganga Junior & Degree College",
-            "city": "Bhandara",
-            "district": "Bhandara",
-            "region": "Vidarbha, Maharashtra",
-            "institution_type": "Junior & Senior Science College",
+            "id": "inst-india-kochi",
+            "name": "Malabar Maritime & Engg. Academy",
+            "city": "Kochi",
+            "district": "Ernakulam",
+            "region": "Kerala",
+            "institution_type": "Engineering & Marine College",
             "status": "demo",
             "logo_url": None,
-            "tagline": "Illustrative Profile • Rural Science & Board Readiness",
+            "tagline": "Large-Scale Semester Exam Readiness",
             "visible": True,
             "display_order": 2,
         },
         {
-            "id": "inst-demo-gondia",
-            "name": "Satpura Polytechnic & Tech Academy",
-            "city": "Gondia",
-            "district": "Gondia",
-            "region": "Vidarbha, Maharashtra",
-            "institution_type": "Polytechnic & Engineering Diploma",
+            "id": "inst-india-guwahati",
+            "name": "Brahmaputra Valley Tech Institute",
+            "city": "Guwahati",
+            "district": "Kamrup",
+            "region": "Assam",
+            "institution_type": "Engineering & Research Campus",
             "status": "demo",
             "logo_url": None,
-            "tagline": "Illustrative Profile • Practical Lab & MCQ Evaluation",
+            "tagline": "Technical & MCQ Evaluation",
             "visible": True,
             "display_order": 3,
         },
         {
-            "id": "inst-demo-wardha",
-            "name": "Sewagram Rural Knowledge Kendra",
-            "city": "Wardha",
-            "district": "Wardha",
-            "region": "Vidarbha, Maharashtra",
-            "institution_type": "Community & Higher Learning",
+            "id": "inst-india-ahmedabad",
+            "name": "Sabarmati Management & Science College",
+            "city": "Ahmedabad",
+            "district": "Ahmedabad",
+            "region": "Gujarat",
+            "institution_type": "Commerce & Science University",
             "status": "demo",
             "logo_url": None,
-            "tagline": "Illustrative Profile • Bilingual Test Delivery Preview",
+            "tagline": "Placement & Entrance Screening Flow",
             "visible": True,
             "display_order": 4,
         },
         {
-            "id": "inst-demo-chandrapur",
-            "name": "Tadoba College of Engineering & Mgmt",
-            "city": "Chandrapur",
-            "district": "Chandrapur",
-            "region": "Vidarbha, Maharashtra",
-            "institution_type": "Engineering & Management",
+            "id": "inst-india-bhubaneswar",
+            "name": "Kalinga Knowledge & Polytechnic Hub",
+            "city": "Bhubaneswar",
+            "district": "Khordha",
+            "region": "Odisha",
+            "institution_type": "Technical & Degree Institute",
             "status": "demo",
             "logo_url": None,
-            "tagline": "Illustrative Profile • Campus Placement Screening Flow",
+            "tagline": "Question Bank & Paper Studio",
             "visible": True,
             "display_order": 5,
         },
         {
-            "id": "inst-demo-amravati",
-            "name": "Amravati Vidyapeeth Science Wing",
-            "city": "Amravati",
-            "district": "Amravati",
-            "region": "Vidarbha, Maharashtra",
-            "institution_type": "Science & Humanities Faculty",
+            "id": "inst-india-jaipur",
+            "name": "Aravalli Higher Secondary & JEE Prep",
+            "city": "Jaipur",
+            "district": "Jaipur",
+            "region": "Rajasthan",
+            "institution_type": "Class 11–12 & Foundation Hub",
             "status": "demo",
             "logo_url": None,
-            "tagline": "Illustrative Profile • Question Bank & Paper Studio",
+            "tagline": "Weekly Entrance Mock Testing",
             "visible": True,
             "display_order": 6,
         },
         {
-            "id": "inst-demo-yavatmal",
-            "name": "Yavatmal Arts, Commerce & Agri College",
-            "city": "Yavatmal",
-            "district": "Yavatmal",
-            "region": "Vidarbha, Maharashtra",
-            "institution_type": "Regional Degree College",
+            "id": "inst-india-hyderabad",
+            "name": "Deccan Computing & AI University",
+            "city": "Hyderabad",
+            "district": "Hyderabad",
+            "region": "Telangana",
+            "institution_type": "Computer Science & Placement",
             "status": "demo",
             "logo_url": None,
-            "tagline": "Illustrative Profile • Semester Exam & Gradebook Workflow",
+            "tagline": "Automated Grading & Leaderboard",
             "visible": True,
             "display_order": 7,
         },
         {
-            "id": "inst-demo-akola",
-            "name": "Berar Modern Higher Secondary",
-            "city": "Akola",
-            "district": "Akola",
-            "region": "Vidarbha, Maharashtra",
-            "institution_type": "Class 11–12 & MHT-CET Prep",
+            "id": "inst-india-bhopal",
+            "name": "Vindhya Arts, Science & Law College",
+            "city": "Bhopal",
+            "district": "Bhopal",
+            "region": "Madhya Pradesh",
+            "institution_type": "Multidisciplinary Degree Campus",
             "status": "demo",
             "logo_url": None,
-            "tagline": "Illustrative Profile • Weekly Entrance Mock Testing",
+            "tagline": "Semester Exam & Gradebook Workflow",
             "visible": True,
             "display_order": 8,
         },
         {
-            "id": "inst-demo-gadchiroli",
-            "name": "Dandakaranya Science Mahavidyalaya",
-            "city": "Gadchiroli",
-            "district": "Gadchiroli",
-            "region": "Eastern Vidarbha, Maharashtra",
-            "institution_type": "Tribal & Rural Degree Campus",
+            "id": "inst-india-dehradun",
+            "name": "Himalayan Residential Academy",
+            "city": "Dehradun",
+            "district": "Dehradun",
+            "region": "Uttarakhand",
+            "institution_type": "Senior Secondary & Competitive",
             "status": "demo",
             "logo_url": None,
-            "tagline": "Illustrative Profile • Low-Bandwidth Mobile Exam Mode",
+            "tagline": "Low-Bandwidth Mobile Exam Mode",
             "visible": True,
             "display_order": 9,
         },
@@ -265,10 +265,10 @@ DEFAULT_SOCIAL_PROOF_CONFIG: dict = {
     "testimonials": [
         {
             "id": "testi-demo-1",
-            "educator_name": "Prof. S. Deshmukh",
-            "designation": "Head of Computer Applications (Sample Profile)",
-            "institution": "Vidarbha Institute of Science & Commerce",
-            "city": "Nagpur, Maharashtra",
+            "educator_name": "Prof. R. Gill",
+            "designation": "Head of Computer Applications",
+            "institution": "Shiwalik Institute of Science & Tech",
+            "city": "Chandigarh, India",
             "quote": (
                 "Drafting balanced semester MCQ sets with automated grading saves our faculty "
                 "hours every week while keeping printable question papers ready in minutes."
@@ -282,12 +282,12 @@ DEFAULT_SOCIAL_PROOF_CONFIG: dict = {
         },
         {
             "id": "testi-demo-2",
-            "educator_name": "Dr. A. Kulkarni",
-            "designation": "Academic Coordinator (Sample Profile)",
-            "institution": "Wainganga Junior & Degree College",
-            "city": "Bhandara, Maharashtra",
+            "educator_name": "Dr. M. Nair",
+            "designation": "Academic Coordinator",
+            "institution": "Malabar Maritime & Engg. Academy",
+            "city": "Kochi, Kerala",
             "quote": (
-                "Even students joining from nearby rural tehsils on budget smartphones can enter "
+                "Students joining from metros or distant towns on budget smartphones can enter "
                 "with a simple exam code and get instant analytical scorecards."
             ),
             "avatar_url": None,
@@ -299,13 +299,13 @@ DEFAULT_SOCIAL_PROOF_CONFIG: dict = {
         },
         {
             "id": "testi-demo-3",
-            "educator_name": "Prof. R. Meshram",
-            "designation": "Placement Cell Convenor (Sample Profile)",
-            "institution": "Tadoba College of Engineering & Mgmt",
-            "city": "Chandrapur, Maharashtra",
+            "educator_name": "Prof. B. Baruah",
+            "designation": "Placement Cell Convenor",
+            "institution": "Brahmaputra Valley Tech Institute",
+            "city": "Guwahati, Assam",
             "quote": (
                 "Structured aptitude and technical mock test series combined with verifiable "
-                "certificates give tier-2 campus students real placement readiness."
+                "certificates give campus students nationwide real placement readiness."
             ),
             "avatar_url": None,
             "rating": 5,
@@ -316,96 +316,109 @@ DEFAULT_SOCIAL_PROOF_CONFIG: dict = {
         },
     ],
     "maharashtra_network": {
-        "badge_label": "Target Outreach Network • Maharashtra Campus Expansion",
-        "heading": "Connecting Maharashtra's Smaller Cities, Towns & Rural Campuses",
+        "badge_label": "Pan-India Outreach Network • Campuses Across All States",
+        "heading": "Connecting Colleges, Coaching Institutes & Towns Across All of India",
         "subheading": (
-            "Designed as an outreach roadmap for educational communities beyond metro hubs—bringing "
-            "enterprise AI assessment workflows to campuses across Vidarbha and district towns."
+            "Designed for educational communities across every Indian state—bringing "
+            "enterprise AI assessment workflows to metro campuses, tier-2 hubs, and emerging towns."
         ),
         "cities": [
             {
-                "city": "Nagpur",
-                "district": "Nagpur",
-                "tier": "Regional Hub",
-                "focus": "Engineering, degree colleges, and competitive foundation academies",
+                "city": "Chandigarh",
+                "district": "Chandigarh",
+                "tier": "North India",
+                "focus": "Universities, engineering colleges, and UPSC/SSC/JEE coaching academies",
                 "status": "target",
                 "visible": True,
                 "display_order": 1,
             },
             {
-                "city": "Bhandara",
-                "district": "Bhandara",
-                "tier": "District Town",
-                "focus": "Junior science colleges, MHT-CET & board revision programs",
+                "city": "Kochi",
+                "district": "Ernakulam (Kerala)",
+                "tier": "Far South India",
+                "focus": "Autonomous colleges, marine institutes & IT skill evaluations",
                 "status": "target",
                 "visible": True,
                 "display_order": 2,
             },
             {
-                "city": "Gondia",
-                "district": "Gondia",
-                "tier": "District Town",
-                "focus": "Polytechnic institutes, IT skill testing & semi-urban campuses",
+                "city": "Guwahati",
+                "district": "Kamrup (Assam)",
+                "tier": "Northeast India",
+                "focus": "Technical universities, state competitive batches & low-bandwidth tests",
                 "status": "target",
                 "visible": True,
                 "display_order": 3,
             },
             {
-                "city": "Wardha",
-                "district": "Wardha",
-                "tier": "Academic Cluster",
-                "focus": "University departments, teacher training & rural knowledge hubs",
+                "city": "Ahmedabad",
+                "district": "Ahmedabad (Gujarat)",
+                "tier": "West India",
+                "focus": "Management campuses, commerce colleges & entrance mock series",
                 "status": "target",
                 "visible": True,
                 "display_order": 4,
             },
             {
-                "city": "Chandrapur",
-                "district": "Chandrapur",
-                "tier": "Industrial & Campus Hub",
-                "focus": "Technical institutes, placement aptitude drives & faculty FDP",
+                "city": "Bhubaneswar",
+                "district": "Khordha (Odisha)",
+                "tier": "East India",
+                "focus": "Engineering institutions, university departments & MCQ analytics",
                 "status": "target",
                 "visible": True,
                 "display_order": 5,
             },
             {
-                "city": "Amravati",
-                "district": "Amravati",
-                "tier": "Regional Hub",
-                "focus": "University colleges, department MCQ banks & analytics",
+                "city": "Jaipur",
+                "district": "Jaipur (Rajasthan)",
+                "tier": "Northwest India",
+                "focus": "Higher secondary boards, NEET/JEE practice & degree colleges",
                 "status": "target",
                 "visible": True,
                 "display_order": 6,
             },
             {
-                "city": "Yavatmal",
-                "district": "Yavatmal",
-                "tier": "Rural Outreach",
-                "focus": "Arts, science & agriculture colleges across tehsil headquarters",
+                "city": "Hyderabad",
+                "district": "Hyderabad (Telangana)",
+                "tier": "South-Central India",
+                "focus": "Coding campuses, placement aptitude drives & faculty FDP",
                 "status": "target",
                 "visible": True,
                 "display_order": 7,
             },
             {
-                "city": "Akola",
-                "district": "Akola",
-                "tier": "District Town",
-                "focus": "Higher secondary boards, NEET/CET practice & merit batches",
+                "city": "Bhopal",
+                "district": "Bhopal (Madhya Pradesh)",
+                "tier": "Central India",
+                "focus": "Degree colleges, state PSC academies & merit assessment batches",
                 "status": "target",
                 "visible": True,
                 "display_order": 8,
             },
             {
-                "city": "Gadchiroli",
-                "district": "Gadchiroli",
-                "tier": "Rural & Tribal Reach",
-                "focus": "Low-bandwidth digital assessments & printable OMR-ready papers",
+                "city": "Dehradun",
+                "district": "Dehradun (Uttarakhand)",
+                "tier": "Himalayan Region",
+                "focus": "Residential schools, defence foundation & printable OMR-ready papers",
                 "status": "target",
                 "visible": True,
                 "display_order": 9,
             },
         ],
     },
+}
+
+
+LEGACY_REGIONAL_DEMO_IDS = {
+    "inst-demo-nagpur",
+    "inst-demo-bhandara",
+    "inst-demo-gondia",
+    "inst-demo-wardha",
+    "inst-demo-chandrapur",
+    "inst-demo-amravati",
+    "inst-demo-yavatmal",
+    "inst-demo-akola",
+    "inst-demo-gadchiroli",
 }
 
 
@@ -423,7 +436,12 @@ def _load_showcase_config(db: Session) -> dict:
     try:
         parsed = json.loads(setting.value)
         validated = SocialProofConfigPayload(**parsed)
-        return validated.model_dump()
+        dumped = validated.model_dump()
+        inst_list = dumped.get("institutions") or []
+        # Upgrade old unedited regional seed rows automatically to pan-India defaults
+        if inst_list and all(i.get("id") in LEGACY_REGIONAL_DEMO_IDS for i in inst_list):
+            return deepcopy(DEFAULT_SOCIAL_PROOF_CONFIG)
+        return dumped
     except Exception:
         return deepcopy(DEFAULT_SOCIAL_PROOF_CONFIG)
 

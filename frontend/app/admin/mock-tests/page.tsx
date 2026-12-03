@@ -1373,7 +1373,90 @@ export default function AdminMockTestsPage() {
 
       {/* Tests Table / Responsive List */}
       <div className="bg-white dark:bg-[#111C31] border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-2xs">
-        <div className="overflow-x-auto">
+        {/* Mobile Stacked Cards */}
+        <div className="block md:hidden divide-y divide-slate-100 dark:divide-slate-800/80">
+          {loading ? (
+            <div className="py-12 text-center text-xs text-slate-500">Loading mock test catalogue...</div>
+          ) : paginatedTests.length === 0 ? (
+            <div className="py-12 text-center text-xs text-slate-500">No mock tests match the selected filters.</div>
+          ) : (
+            paginatedTests.map((t) => (
+              <div key={t.id} className="p-3.5 space-y-2.5 text-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-semibold text-slate-900 dark:text-white line-clamp-2">{t.title}</div>
+                    <div className="text-[11px] text-slate-400 mt-0.5">
+                      {t.subject || "General"} • {t.difficulty} • {t.total_questions || 0} Qs
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleTogglePublish(t)}
+                    className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold cursor-pointer ${
+                      t.status === "published"
+                        ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                        : t.status === "draft"
+                        ? "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
+                        : "bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-400"
+                    }`}
+                  >
+                    {t.status.toUpperCase()}
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] bg-slate-50 dark:bg-slate-800/50 rounded-lg px-2.5 py-1.5">
+                  <span className="font-medium text-slate-700 dark:text-slate-300">
+                    {t.is_free || ((t.credit_cost || 0) === 0 && (t.price_inr || 0) === 0)
+                      ? "100% Free"
+                      : `${t.credit_cost || (t.price_inr >= 20 ? t.price_inr : 99)} Credits`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleOpenTakers(t)}
+                    className="font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+                  >
+                    {t.attempts_count || 0} Candidates
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleOpenQuestions(t)}
+                    className="flex-1 py-1.5 px-2.5 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 font-semibold text-[11px] cursor-pointer"
+                  >
+                    Questions
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleOpenEdit(t)}
+                    className="flex-1 py-1.5 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-[11px] cursor-pointer"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleOpenPreview(t)}
+                    className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 cursor-pointer"
+                    title="Preview"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteTest(t.id)}
+                    className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-900 text-rose-600 cursor-pointer"
+                    title="Delete"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 dark:bg-[#15233D] border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold">
               <tr>

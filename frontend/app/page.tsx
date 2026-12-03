@@ -1815,9 +1815,9 @@ export default function UnifiedHomePage() {
       </section>
 
       {/* ══════════════════════════════════════════════════════════════════════
-          5. INSTITUTION SHOWCASE, LIVE TELEMETRY, TESTIMONIALS & MAHARASHTRA OUTREACH
+          5. INSTITUTION SHOWCASE
       ══════════════════════════════════════════════════════════════════════ */}
-      <SocialProofShowcase data={socialProof} stats={dbStats} />
+      <SocialProofShowcase data={socialProof} stats={dbStats} part="top" />
 
       {/* ══════════════════════════════════════════════════════════════════════
           6. SECTION 3: PLATFORM CAPABILITIES & SYSTEM ARCHITECTURE
@@ -2847,6 +2847,11 @@ export default function UnifiedHomePage() {
           11.5. FEEDBACK & SUGGESTIONS SECTION
       ══════════════════════════════════════════════════════════════════════ */}
       <FeedbackSection />
+
+      {/* ══════════════════════════════════════════════════════════════════════
+          11.6. SCROLLING COMMUNITY COMMENTS & REVIEWS
+      ══════════════════════════════════════════════════════════════════════ */}
+      <SocialProofShowcase data={socialProof} stats={dbStats} part="comments" />
 
       {/* ══════════════════════════════════════════════════════════════════════
           12. FINAL CALL TO ACTION

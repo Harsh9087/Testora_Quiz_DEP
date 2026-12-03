@@ -553,7 +553,37 @@ export default function AdminSupportPage() {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            {/* Mobile Cards */}
+            <div className="block md:hidden divide-y divide-slate-100 dark:divide-slate-800/60">
+              {tickets.map((t) => (
+                <div key={t.id} className="p-3.5 space-y-2 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-mono font-bold text-slate-900 dark:text-white">{t.ticket_code}</div>
+                      <div className="font-bold text-slate-800 dark:text-slate-100 truncate">{t.subject}</div>
+                      <div className="text-[11px] text-slate-400 truncate">
+                        {t.name} • {t.email}
+                      </div>
+                    </div>
+                    <div className="flex flex-col items-end gap-1 shrink-0">
+                      {getStatusBadge(t.status)}
+                      {getPriorityBadge(t.priority)}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openTicketWorkspace(t.id)}
+                    className="w-full py-2 px-3 rounded-lg bg-purple-50 dark:bg-purple-950/50 border border-purple-200 dark:border-purple-800 text-purple-700 dark:text-purple-300 text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer"
+                  >
+                    <span>Open Workspace</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs text-slate-600 dark:text-slate-300">
               <thead className="bg-slate-50 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800 uppercase tracking-wider text-[10px] font-bold">
                 <tr>
@@ -641,6 +671,7 @@ export default function AdminSupportPage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 

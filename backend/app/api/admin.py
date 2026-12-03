@@ -355,18 +355,21 @@ def get_admin_overview(
 def list_admin_payments(
     status: Optional[str] = None,
     order_type: Optional[str] = None,
+    user_role: Optional[str] = None,
+    user_id: Optional[str] = None,
     search: Optional[str] = None,
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=10, le=100),
-    current_user: User = Depends(super_admin_required),
+    current_user: User = Depends(admin_required),
     db: Session = Depends(get_db)
 ):
     """
-    Searchable and filterable payment transaction records for super admin.
-    Returns Razorpay orders, plan subscriptions, tax invoices, and revenue breakdown.
+    Searchable and filterable payment transaction records for administrators.
+    Returns Razorpay orders, plan subscriptions, tax invoices, and revenue breakdown across all users.
     """
     plan_names = {
         "starter_recharge": "Starter Recharge (1,000 Credits)",
+        "pkg_800": "Starter Recharge (800 Credits)",
         "pkg_1000": "Starter Recharge (1,000 Credits)",
         "standard_recharge": "Standard Recharge (2,200 Credits)",
         "pkg_2200": "Standard Recharge (2,200 Credits)",
@@ -382,11 +385,20 @@ def list_admin_payments(
 
     query = db.query(PaymentOrder).join(User, PaymentOrder.user_id == User.id)
 
+    if current_user.role != "super_admin" and current_user.institution_id:
+        query = query.filter(User.institution_id == current_user.institution_id)
+
     if status:
         query = query.filter(PaymentOrder.status == status)
 
     if order_type:
         query = query.filter(PaymentOrder.order_type == order_type)
+
+    if user_role:
+        query = query.filter(User.role == user_role)
+
+    if user_id:
+        query = query.filter(PaymentOrder.user_id == user_id)
 
     if search:
         s = f"%{search.strip()}%"
@@ -395,7 +407,8 @@ def list_admin_payments(
             (User.full_name.ilike(s)) |
             (PaymentOrder.invoice_number.ilike(s)) |
             (PaymentOrder.razorpay_order_id.ilike(s)) |
-            (PaymentOrder.razorpay_payment_id.ilike(s))
+            (PaymentOrder.razorpay_payment_id.ilike(s)) |
+            (PaymentOrder.plan_id.ilike(s))
         )
 
     total_count = query.count()
@@ -404,7 +417,10 @@ def list_admin_payments(
 
     items = []
     for ord in orders:
-        u = db.query(User).filter(User.id == ord.user_id).first()
+        u = ord.user or db.query(User).filter(User.id == ord.user_id).first()
+        ex = ord.exam
+        subtotal_paise = ord.subtotal_amount if ord.subtotal_amount is not None else ord.amount
+        tax_paise = ord.tax_amount if ord.tax_amount is not None else 0
         items.append({
             "id": ord.id,
             "user_id": ord.user_id,
@@ -413,9 +429,14 @@ def list_admin_payments(
             "user_role": u.role if u else "user",
             "order_type": ord.order_type,
             "plan_id": ord.plan_id,
-            "plan_name": plan_names.get(ord.plan_id, ord.plan_id or "Credit Recharge"),
-            "amount_inr": round(ord.amount / 100, 2),
-            "credits_added": ord.credits_added,
+            "plan_name": (ex.name if ex else None) or plan_names.get(ord.plan_id, ord.plan_id or "Credit Recharge"),
+            "exam_id": ord.exam_id,
+            "exam_name": ex.name if ex else None,
+            "amount_inr": round((ord.amount or 0) / 100, 2),
+            "subtotal_inr": round((subtotal_paise or 0) / 100, 2),
+            "tax_inr": round((tax_paise or 0) / 100, 2),
+            "currency": ord.currency or "INR",
+            "credits_added": ord.credits_added or 0,
             "status": ord.status,
             "invoice_number": ord.invoice_number,
             "razorpay_order_id": ord.razorpay_order_id,
@@ -423,16 +444,17 @@ def list_admin_payments(
             "created_at": ord.created_at.isoformat() if ord.created_at else None
         })
 
-    # Summary aggregations
-    paid_revenue_paise = db.query(func.sum(PaymentOrder.amount)).filter(PaymentOrder.status == "paid").scalar() or 0
-    total_paid_count = db.query(PaymentOrder).filter(PaymentOrder.status == "paid").count()
+    # Summary aggregations across matching scope (paid orders)
+    paid_summary_q = query.filter(PaymentOrder.status == "paid")
+    paid_revenue_paise = paid_summary_q.with_entities(func.sum(PaymentOrder.amount)).scalar() or 0
+    total_paid_count = paid_summary_q.count()
 
     return {
         "items": items,
         "total": total_count,
         "page": page,
         "page_size": page_size,
-        "total_pages": (total_count + page_size - 1) // page_size,
+        "total_pages": max(1, (total_count + page_size - 1) // page_size),
         "summary": {
             "total_revenue_inr": round(paid_revenue_paise / 100, 2),
             "total_paid_orders": total_paid_count,
@@ -1058,11 +1080,14 @@ def list_admin_credit_transactions(
     search: Optional[str] = None,
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=10, le=100),
-    current_user: User = Depends(super_admin_required),
+    current_user: User = Depends(admin_required),
     db: Session = Depends(get_db)
 ):
     """Global immutable credit transaction ledger."""
     query = db.query(CreditTransaction).join(User, CreditTransaction.user_id == User.id)
+
+    if current_user.role != "super_admin" and current_user.institution_id:
+        query = query.filter(User.institution_id == current_user.institution_id)
 
     if transaction_type:
         query = query.filter(CreditTransaction.transaction_type == transaction_type)
