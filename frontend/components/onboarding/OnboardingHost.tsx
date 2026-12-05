@@ -319,7 +319,27 @@ export default function OnboardingHost() {
         onRestartTour={(mode) => restartTour(mode)}
         onExploreMyself={() => dismissWelcomeModal("explore")}
         onSkipForNow={() => dismissWelcomeModal("skip")}
-        onCloseCompleted={() => closeCompletedModal()}
+        onCloseCompleted={() => {
+          closeCompletedModal();
+          const portalHomeRoute =
+            tour.role === "student"
+              ? "/dashboard/student"
+              : tour.role === "admin"
+              ? "/admin"
+              : "/dashboard/teacher";
+          const cleanCurrentPath = (pathname || "").replace(/\/$/, "");
+          if (cleanCurrentPath !== portalHomeRoute) {
+            router.push(portalHomeRoute);
+          } else if (typeof window !== "undefined") {
+            const defaultTab = tour.role === "student" ? "assigned" : tour.role === "teacher" ? "overview" : "";
+            if (window.location.search) {
+              router.push(portalHomeRoute);
+            }
+            if (defaultTab) {
+              window.dispatchEvent(new CustomEvent("switch-tab", { detail: defaultTab }));
+            }
+          }
+        }}
       />
 
       {isTourActive && currentStep && (

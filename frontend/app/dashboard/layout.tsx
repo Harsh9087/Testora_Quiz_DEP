@@ -3,7 +3,7 @@
 import { useAuthStore } from "../../store/authStore";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiFetch, API_BASE, getApiBase } from "../../lib/api";
 import { 
   GraduationCap, 
@@ -96,6 +96,27 @@ export default function DashboardLayout({
   const [unreadCount, setUnreadCount] = useState<number>(0);
   const [notifOpen, setNotifOpen] = useState<boolean>(false);
   const [notifHistoryModalOpen, setNotifHistoryModalOpen] = useState<boolean>(false);
+  const notifRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!notifOpen) return;
+    const handleOutside = (e: Event) => {
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setNotifOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setNotifOpen(false);
+    };
+    document.addEventListener("pointerdown", handleOutside, true);
+    document.addEventListener("touchstart", handleOutside, true);
+    document.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("pointerdown", handleOutside, true);
+      document.removeEventListener("touchstart", handleOutside, true);
+      document.removeEventListener("keydown", handleEsc);
+    };
+  }, [notifOpen]);
 
   // Real Database Counts for Sidebar Badges (No fake numbers)
   const [sidebarStats, setSidebarStats] = useState<{
@@ -1909,16 +1930,16 @@ export default function DashboardLayout({
         <header className="sticky top-0 z-40 h-14 sm:h-16 border-b border-slate-200 dark:border-[#263449] bg-white/95 dark:bg-[#0F172A]/95 backdrop-blur-md px-2.5 xs:px-3 sm:px-4 md:px-6 flex items-center justify-between shrink-0 shadow-xs transition-colors w-full gap-2">
           
           {/* Left Breadcrumb & Mobile Menu Toggle */}
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1 md:flex-initial">
             {/* Mobile Hamburger Drawer Toggle (3 Horizontal Lines) */}
             <button 
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="md:hidden p-2 rounded-xl text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200/80 dark:border-slate-700 cursor-pointer shrink-0 transition-all shadow-2xs active:scale-95"
+              className="md:hidden h-8 w-8 flex items-center justify-center rounded-lg text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200/80 dark:border-slate-700 cursor-pointer shrink-0 transition-all shadow-2xs active:scale-95"
               aria-label="Open Sidebar Navigation Menu"
               title="Open Navigation Menu"
             >
-              <Menu className="h-5 w-5 stroke-[2.2]" />
+              <Menu className="h-4.5 w-4.5 stroke-[2.2]" />
             </button>
 
             {/* Mobile Brand Logo */}
@@ -1939,11 +1960,17 @@ export default function DashboardLayout({
                   window.scrollTo(0, 0);
                 }
               }}
-              className="md:hidden flex items-center shrink-0 transition-transform active:scale-95" 
+              className="md:hidden flex items-center min-w-0 max-w-full overflow-hidden transition-transform active:scale-95" 
               aria-label="Testora Quiz Dashboard"
               title="Testora Quiz Dashboard"
             >
-              <AppLogo variant="row" height={26} showBadge={false} />
+              <AppLogo
+                variant="row"
+                height={24}
+                className="min-w-0"
+                imgClassName="max-h-5 sm:max-h-[24px] max-w-[96px] sm:max-w-none w-auto"
+                showBadge={false}
+              />
             </Link>
 
             {/* Desktop Expand Sidebar button when sidebar is collapsed */}
@@ -2019,7 +2046,7 @@ export default function DashboardLayout({
           </div>
 
           {/* Right Action Menu: Credit Wallet, Help, Notifications, Theme Toggle */}
-          <div className="flex items-center gap-1 xs:gap-1.5 sm:gap-2.5 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             {/* Credit Wallet Pill (Teachers, Admins, and Students) */}
             {(isTeacher || role === "student" || (mounted && userCredits !== null && userCredits > 0)) && (
               <button
@@ -2027,11 +2054,11 @@ export default function DashboardLayout({
                 onClick={() => {
                   setCreditRechargeModalOpen(true);
                 }}
-                className="flex items-center gap-1 xs:gap-1.5 px-2 xs:px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-amber-500/10 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300 border border-amber-300/60 dark:border-amber-800/60 text-xs font-bold hover:bg-amber-500/20 transition-all cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
+                className="h-8 sm:h-9 flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 rounded-lg sm:rounded-xl bg-amber-500/10 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300 border border-amber-300/60 dark:border-amber-800/60 text-[11px] sm:text-xs font-bold hover:bg-amber-500/20 transition-all cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
                 title="Prepaid Credit Balance — Click to Recharge"
               >
                 <Coins className="h-3.5 w-3.5 text-amber-500 shrink-0" />
-                <span className="font-extrabold text-xs">{mounted && userCredits !== null ? userCredits.toLocaleString() : "0"}</span>
+                <span className="font-extrabold text-[11px] sm:text-xs">{mounted && userCredits !== null ? userCredits.toLocaleString() : "0"}</span>
                 <span className="hidden sm:inline font-medium">Credits</span>
                 {(isTeacher || role === "student") && (
                   <span className="text-[10px] font-extrabold px-1 rounded bg-amber-500/20 text-amber-800 dark:text-amber-200 shrink-0 leading-tight">+</span>
@@ -2052,15 +2079,18 @@ export default function DashboardLayout({
             </Link>
 
             {/* Notification Bell */}
-            <div className="relative">
+            <div ref={notifRef} className="relative">
               <button 
+                type="button"
                 onClick={() => setNotifOpen(!notifOpen)}
-                className="p-1.5 xs:p-2 rounded-xl text-[#64748B] dark:text-[#A3B1C6] hover:text-[#111827] dark:hover:text-[#F1F5F9] hover:bg-[#F1F5F9] dark:hover:bg-[#17243A] relative transition-colors cursor-pointer" 
+                className="h-8 w-8 sm:h-9 sm:w-9 flex items-center justify-center rounded-lg sm:rounded-xl text-[#64748B] dark:text-[#A3B1C6] hover:text-[#111827] dark:hover:text-[#F1F5F9] hover:bg-[#F1F5F9] dark:hover:bg-[#17243A] relative transition-colors cursor-pointer" 
                 title="Notifications"
+                aria-expanded={notifOpen}
+                aria-haspopup="dialog"
               >
-                <Bell className="h-4 w-4 xs:h-4.5 xs:w-4.5" />
+                <Bell className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
                 {unreadCount > 0 && (
-                  <span className="absolute top-1 right-1 h-3.5 w-3.5 xs:h-4 xs:w-4 rounded-full bg-[#2563EB] text-white text-[8px] xs:text-[9px] font-bold flex items-center justify-center shadow-xs">
+                  <span className="absolute top-1 right-1 h-3.5 w-3.5 rounded-full bg-[#2563EB] text-white text-[8px] font-bold flex items-center justify-center shadow-xs">
                     {unreadCount > 9 ? "9+" : unreadCount}
                   </span>
                 )}
@@ -2070,28 +2100,43 @@ export default function DashboardLayout({
               {notifOpen && (
                 <>
                   <div 
-                    className="fixed inset-0 z-40"
+                    className="fixed inset-0 z-40 cursor-pointer"
+                    onPointerDown={() => setNotifOpen(false)}
+                    onTouchStart={() => setNotifOpen(false)}
                     onClick={() => setNotifOpen(false)}
+                    aria-hidden="true"
                   />
                   <div className="fixed sm:absolute inset-x-3 sm:inset-x-auto sm:right-0 top-16 sm:top-auto sm:mt-2 w-auto sm:w-96 bg-white dark:bg-[#111C31] border border-[#E2E8F0] dark:border-[#263449] rounded-2xl shadow-2xl z-50 overflow-hidden animate-in fade-in duration-200">
-                  <div className="p-3.5 border-b border-[#E2E8F0] dark:border-[#263449] flex items-center justify-between bg-[#F8FAFC] dark:bg-[#0F172A]">
-                    <div className="flex items-center gap-2">
-                      <Bell className="h-4 w-4 text-[#2563EB]" />
+                  <div className="p-3.5 border-b border-[#E2E8F0] dark:border-[#263449] flex items-center justify-between gap-2 bg-[#F8FAFC] dark:bg-[#0F172A]">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Bell className="h-4 w-4 text-[#2563EB] shrink-0" />
                       <span className="text-xs font-bold text-[#111827] dark:text-[#F1F5F9]">Notifications</span>
                       {unreadCount > 0 && (
-                        <span className="text-[10px] bg-blue-100 text-[#1E3A8A] dark:bg-blue-950/60 dark:text-[#60A5FA] px-2 py-0.5 rounded-full font-bold">
+                        <span className="text-[10px] bg-blue-100 text-[#1E3A8A] dark:bg-blue-950/60 dark:text-[#60A5FA] px-2 py-0.5 rounded-full font-bold shrink-0">
                           {unreadCount} new
                         </span>
                       )}
                     </div>
-                    {unreadCount > 0 && (
-                      <button 
-                        onClick={markAllRead}
-                        className="text-[11px] text-[#2563EB] hover:underline font-semibold cursor-pointer"
+                    <div className="flex items-center gap-2 shrink-0">
+                      {unreadCount > 0 && (
+                        <button 
+                          type="button"
+                          onClick={markAllRead}
+                          className="text-[11px] text-[#2563EB] hover:underline font-semibold cursor-pointer"
+                        >
+                          Mark all read
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setNotifOpen(false)}
+                        className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 cursor-pointer"
+                        aria-label="Close notifications"
+                        title="Close notifications"
                       >
-                        Mark all read
+                        <X className="h-4 w-4" />
                       </button>
-                    )}
+                    </div>
                   </div>
 
                   <div className="max-h-80 overflow-y-auto divide-y divide-[#E2E8F0]/60 dark:divide-[#263449]">
@@ -2166,13 +2211,13 @@ export default function DashboardLayout({
             </div>
 
             {/* Universal Theme Toggle (Light / Dark / System Default) */}
-            <ThemeToggle />
+            <ThemeToggle className="!w-8 !h-8 sm:!w-9 sm:!h-9 !rounded-lg sm:!rounded-xl shrink-0" />
 
             {/* Topbar User Profile Card matching reference image */}
-            <div className="relative ml-0.5 pl-1.5 sm:ml-1 sm:pl-2 border-l border-slate-200 dark:border-slate-800 flex items-center shrink-0">
+            <div className="relative sm:ml-1 sm:pl-2 sm:border-l border-slate-200 dark:border-slate-800 flex items-center shrink-0">
               <Link
                 href={profileUrl}
-                className="flex items-center gap-2.5 p-1 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors group cursor-pointer"
+                className="flex items-center gap-2 sm:p-1 rounded-full sm:rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors group cursor-pointer"
                 title="View Profile & Settings"
               >
                 {mounted && getDisplayAvatarUrl(avatarUrl) && !avatarError ? (
@@ -2180,10 +2225,10 @@ export default function DashboardLayout({
                     src={getDisplayAvatarUrl(avatarUrl)!}
                     alt={fullName || "User Avatar"}
                     onError={() => setAvatarError(true)}
-                    className="h-7 w-7 sm:h-8 sm:w-8 rounded-full object-cover border border-slate-200 dark:border-slate-700 shadow-xs shrink-0"
+                    className="h-8 w-8 rounded-full object-cover border border-slate-200 dark:border-slate-700 shadow-xs shrink-0"
                   />
                 ) : (
-                  <div className="h-7 w-7 sm:h-8 sm:w-8 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shadow-xs shrink-0">
+                  <div className="h-8 w-8 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shadow-xs shrink-0">
                     {mounted && fullName ? fullName.trim().charAt(0).toUpperCase() : "R"}
                   </div>
                 )}

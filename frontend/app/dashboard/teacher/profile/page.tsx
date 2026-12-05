@@ -29,7 +29,8 @@ import {
   CheckCircle2,
   LayoutDashboard
 } from "lucide-react";
-import { apiFetch, API_V1, getApiBase } from "@/lib/api";
+import { apiFetch, getApiBase } from "@/lib/api";
+import { downloadInvoicePdf } from "@/lib/invoiceDownload";
 import { useAuthStore } from "@/store/authStore";
 import { useToast } from "@/components/Toast";
 import CreditRechargeModal from "../_components/CreditRechargeModal";
@@ -307,9 +308,12 @@ export default function TeacherProfilePage() {
     }
   };
 
-  const handleDownloadReceipt = (orderId: string) => {
-    const url = `${API_V1}/payments/receipt/${orderId}/html?token=${token}`;
-    window.open(url, "_blank", "noopener,noreferrer");
+  const handleDownloadReceipt = async (orderId: string) => {
+    try {
+      await downloadInvoicePdf(orderId);
+    } catch (err: any) {
+      showToast(err?.message || "Failed to download PDF receipt", "error");
+    }
   };
 
   return (
@@ -363,11 +367,11 @@ export default function TeacherProfilePage() {
                   src={getAvatarUrl(profile?.avatar_url)!}
                   alt={profile?.full_name || "Profile"}
                   onError={() => setImgError(true)}
-                  className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover border-2 border-slate-200 dark:border-slate-700 shadow-xs bg-slate-50 dark:bg-slate-900"
+                  className="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover border-2 border-slate-200 dark:border-slate-700 shadow-xs bg-slate-50 dark:bg-slate-900"
                 />
               ) : (
                 <div 
-                  className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-blue-50 dark:bg-blue-950/60 border-2 border-blue-200/60 dark:border-blue-900/60 flex items-center justify-center text-blue-600 dark:text-blue-400 shadow-xs"
+                  className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-blue-50 dark:bg-blue-950/60 border-2 border-blue-200/60 dark:border-blue-900/60 flex items-center justify-center text-blue-600 dark:text-blue-400 shadow-xs"
                   title="Profile Avatar"
                 >
                   <User className="w-7 h-7 sm:w-8 sm:h-8" />
@@ -376,7 +380,7 @@ export default function TeacherProfilePage() {
 
               {/* Upload photo overlay button */}
               <label 
-                className="absolute -bottom-1 -right-1 bg-blue-600 hover:bg-blue-700 text-white p-1 rounded-full shadow-md cursor-pointer transition-transform hover:scale-110 active:scale-95"
+                className="absolute -bottom-0.5 -right-0.5 bg-blue-600 hover:bg-blue-700 text-white p-1 rounded-full shadow-md cursor-pointer transition-transform hover:scale-110 active:scale-95"
                 title="Change Photo"
               >
                 {uploadingPhoto ? (
@@ -397,40 +401,43 @@ export default function TeacherProfilePage() {
             {/* Profile Identity Details */}
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-base sm:text-lg font-black text-slate-900 dark:text-white truncate">
+                <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight break-words">
                   {profile?.full_name || fullName || "Teacher"}
                 </h1>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-blue-50 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/80">
+                <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-blue-50 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/80 shrink-0">
                   {profile?.role || role || "Teacher"}
                 </span>
               </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1.5 truncate">
+              <div className="text-xs text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1.5 min-w-0">
                 <Mail className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                 <span className="truncate">{profile?.email}</span>
               </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1.5 flex-wrap">
-                <span className="font-medium text-slate-700 dark:text-slate-300 truncate max-w-[180px] xs:max-w-none">{profile?.institution_name || "Testora Quiz Academy"}</span>
-                <span>•</span>
-                <span className="truncate">{profile?.department_name || "Academic Faculty"}</span>
+              <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800/80 font-medium text-slate-700 dark:text-slate-300">
+                  {profile?.institution_name || "Testora Quiz Academy"}
+                </span>
+                <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300">
+                  {profile?.department_name || "Academic Faculty"}
+                </span>
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
+          <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
             {!isEditing ? (
               <button
                 type="button"
                 onClick={() => setIsEditing(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 transition-all cursor-pointer shadow-2xs active:scale-95"
+                className="w-full sm:w-auto justify-center flex items-center gap-1.5 px-3.5 py-2 sm:py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200 transition-all cursor-pointer shadow-2xs active:scale-95"
               >
                 <Edit2 className="h-3.5 w-3.5" />
-                <span>Edit Info</span>
+                <span>Edit Profile</span>
               </button>
             ) : (
               <button
                 type="button"
                 onClick={() => setIsEditing(false)}
-                className="px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer"
+                className="w-full sm:w-auto justify-center px-3.5 py-2 sm:py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer"
               >
                 Close
               </button>
@@ -590,41 +597,64 @@ export default function TeacherProfilePage() {
               </button>
             </div>
 
-            {/* Quick Packages Preview - 3 Columns Responsive Grid */}
+            {/* Quick Packages Preview - Responsive Grid */}
             <div>
-              <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">
+              <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2.5">
                 Quick Top-Up Packages
               </div>
-              <div className="grid grid-cols-3 gap-2 sm:gap-3">
-                <div 
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 pt-0 sm:pt-1">
+                <button
+                  type="button"
                   onClick={() => setRechargeModalOpen(true)}
-                  className="p-2.5 sm:p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C31] hover:border-amber-400 dark:hover:border-amber-500 cursor-pointer transition-all shadow-2xs group text-center"
+                  className="w-full p-3.5 sm:p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C31] hover:border-amber-400 dark:hover:border-amber-500 cursor-pointer transition-all shadow-2xs flex items-center justify-between gap-3 text-left sm:block sm:text-center"
                 >
-                  <div className="text-[11px] sm:text-xs font-bold text-slate-700 dark:text-slate-300 truncate">Starter</div>
-                  <div className="text-sm sm:text-lg font-black text-slate-900 dark:text-white mt-0.5">₹100</div>
-                  <div className="text-[10px] sm:text-[11px] text-amber-600 dark:text-amber-400 font-bold mt-0.5 truncate">1,000 Qs</div>
-                </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-slate-800 dark:text-slate-200">Starter</div>
+                    <div className="text-[11px] text-amber-600 dark:text-amber-400 font-semibold mt-0.5 sm:hidden">1,000 Qs</div>
+                  </div>
+                  <div className="shrink-0 text-right sm:text-center sm:mt-1">
+                    <div className="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-tight">₹100</div>
+                    <div className="hidden sm:block text-[11px] text-amber-600 dark:text-amber-400 font-bold mt-1">1,000 Qs</div>
+                  </div>
+                </button>
 
-                <div 
+                <button
+                  type="button"
                   onClick={() => setRechargeModalOpen(true)}
-                  className="p-2.5 sm:p-3 rounded-xl border-2 border-amber-500 bg-amber-50/40 dark:bg-amber-950/20 hover:border-amber-600 cursor-pointer transition-all shadow-xs relative text-center"
+                  className="w-full p-3.5 sm:p-3.5 sm:pt-4 rounded-xl border-2 border-amber-500 bg-amber-50/40 dark:bg-amber-950/20 hover:border-amber-600 cursor-pointer transition-all shadow-xs relative flex items-center justify-between gap-3 text-left sm:block sm:text-center"
                 >
-                  <span className="absolute -top-2 left-1/2 -translate-x-1/2 px-1.5 py-0.2 rounded text-[8px] sm:text-[9px] font-black uppercase bg-amber-500 text-white shadow-2xs">
+                  <span className="hidden sm:inline-block sm:absolute sm:-top-2.5 sm:left-1/2 sm:-translate-x-1/2 px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-amber-500 text-white shadow-2xs whitespace-nowrap">
                     Popular
                   </span>
-                  <div className="text-[11px] sm:text-xs font-bold text-amber-900 dark:text-amber-200 truncate">Growth</div>
-                  <div className="text-sm sm:text-lg font-black text-slate-900 dark:text-white mt-0.5">₹200</div>
-                  <div className="text-[10px] sm:text-[11px] text-amber-600 dark:text-amber-400 font-bold mt-0.5 truncate">2,200 (+10%)</div>
-                </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 sm:justify-center">
+                      <span className="text-xs font-bold text-amber-900 dark:text-amber-200">Growth</span>
+                      <span className="sm:hidden inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-amber-500 text-white whitespace-nowrap">
+                        Popular
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-amber-600 dark:text-amber-400 font-semibold mt-0.5 sm:hidden">2,200 (+10%)</div>
+                  </div>
+                  <div className="shrink-0 text-right sm:text-center sm:mt-1">
+                    <div className="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-tight">₹200</div>
+                    <div className="hidden sm:block text-[11px] text-amber-600 dark:text-amber-400 font-bold mt-1">2,200 (+10%)</div>
+                  </div>
+                </button>
 
-                <div 
+                <button
+                  type="button"
                   onClick={() => setRechargeModalOpen(true)}
-                  className="p-2.5 sm:p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C31] hover:border-amber-400 dark:hover:border-amber-500 cursor-pointer transition-all shadow-2xs text-center"
+                  className="w-full p-3.5 sm:p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C31] hover:border-amber-400 dark:hover:border-amber-500 cursor-pointer transition-all shadow-2xs flex items-center justify-between gap-3 text-left sm:block sm:text-center"
                 >
-                  <div className="text-[11px] sm:text-xs font-bold text-slate-700 dark:text-slate-300 truncate">Pro</div>
-                  <div className="text-sm sm:text-lg font-black text-slate-900 dark:text-white mt-0.5">₹500</div>
-                  <div className="text-[10px] sm:text-[11px] text-amber-600 dark:text-amber-400 font-bold mt-0.5 truncate">6,000 (+20%)</div>
-                </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-slate-800 dark:text-slate-200">Pro</div>
+                    <div className="text-[11px] text-amber-600 dark:text-amber-400 font-semibold mt-0.5 sm:hidden">6,000 (+20%)</div>
+                  </div>
+                  <div className="shrink-0 text-right sm:text-center sm:mt-1">
+                    <div className="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-tight">₹500</div>
+                    <div className="hidden sm:block text-[11px] text-amber-600 dark:text-amber-400 font-bold mt-1">6,000 (+20%)</div>
+                  </div>
+                </button>
               </div>
             </div>
           </div>
@@ -646,16 +676,16 @@ export default function TeacherProfilePage() {
             </div>
             <div className="min-w-0 flex-1">
               <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
-                Payment Invoices &amp; Receipts
+                Payment Invoices
               </div>
               <div className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                Official tax receipts with GST and Razorpay references
+                Official GST tax receipts
               </div>
             </div>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-            <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+            <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 whitespace-nowrap">
               {payments.length} {payments.length === 1 ? "invoice" : "invoices"}
             </span>
             {expandInvoices ? (

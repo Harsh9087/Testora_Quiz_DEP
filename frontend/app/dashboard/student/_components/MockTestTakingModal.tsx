@@ -109,6 +109,7 @@ export default function MockTestTakingModal({
   const [markedForReview, setMarkedForReview] = useState<Record<string, boolean>>({});
   const [showMobilePalette, setShowMobilePalette] = useState(false);
   const [showConfirmSubmit, setShowConfirmSubmit] = useState(false);
+  const [showConfirmExit, setShowConfirmExit] = useState(false);
   const [timeLeftSeconds, setTimeLeftSeconds] = useState(durationMinutes * 60);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [result, setResult] = useState<MockTestSubmitResult | null>(null);
@@ -145,6 +146,7 @@ export default function MockTestTakingModal({
     setErrorMsg(null);
     setShowMobilePalette(false);
     setShowConfirmSubmit(false);
+    setShowConfirmExit(false);
     setTimeLeftSeconds(durationMinutes * 60);
 
     const loadTest = async () => {
@@ -231,10 +233,8 @@ export default function MockTestTakingModal({
 
   const handleSafeClose = () => {
     if (!result && currentMode !== "solutions" && questions.length > 0 && Object.keys(answers).length > 0) {
-      const confirmExit = window.confirm(
-        "You have an assessment in progress. Are you sure you want to exit? Your answers will not be scored until submitted."
-      );
-      if (!confirmExit) return;
+      setShowConfirmExit(true);
+      return;
     }
     onClose();
   };
@@ -1205,6 +1205,54 @@ export default function MockTestTakingModal({
                 className="w-1/2 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-sm cursor-pointer disabled:opacity-50"
               >
                 {isSubmitting ? "Scoring..." : "Yes, Submit Test"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ═══════ EXIT CONFIRMATION DIALOG ═══════ */}
+      {showConfirmExit && (
+        <div
+          className="fixed inset-0 z-[10000] bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn"
+          onClick={() => setShowConfirmExit(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="w-full max-w-md bg-white dark:bg-[#111C31] border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-5 sm:p-6 space-y-4 shadow-2xl animate-scaleUp"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 flex items-center justify-center mx-auto">
+              <AlertTriangle className="w-6 h-6 text-amber-500" />
+            </div>
+
+            <div className="text-center space-y-1.5">
+              <h3 className="font-extrabold text-base text-slate-900 dark:text-white">
+                Exit Assessment In Progress?
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                You have answered <strong className="text-slate-800 dark:text-slate-200">{answeredCount}</strong> question{answeredCount === 1 ? "" : "s"}. Exiting now will discard unsaved progress without scoring.
+              </p>
+            </div>
+
+            <div className="pt-2 flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setShowConfirmExit(false)}
+                className="w-1/2 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                Continue Test
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowConfirmExit(false);
+                  onClose();
+                }}
+                className="w-1/2 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black shadow-sm cursor-pointer"
+              >
+                Exit Test
               </button>
             </div>
           </div>

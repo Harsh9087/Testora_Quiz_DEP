@@ -23,7 +23,8 @@ import {
   Receipt,
   Download
 } from "lucide-react";
-import { apiFetch, getApiBase, getApiV1 } from "@/lib/api";
+import { apiFetch, getApiBase } from "@/lib/api";
+import { downloadInvoicePdf } from "@/lib/invoiceDownload";
 import { useAuthStore } from "@/store/authStore";
 import { useToast } from "@/components/Toast";
 
@@ -257,52 +258,8 @@ export default function StudentProfilePage() {
     if (typeof window !== "undefined") {
       window.addEventListener("credits-updated", handleCreditsUpdated);
     }
-    const handleDownloadReceipt = (orderId: string) => {
-    const activeToken = token || (typeof window !== "undefined" ? localStorage.getItem("token") : null);
-    const url = `${getApiV1()}/payments/receipt/${orderId}/html${activeToken ? `?token=${encodeURIComponent(activeToken)}` : ""}`;
-    window.open(url, "_blank", "noopener,noreferrer");
-  };
 
-  const openRechargeModal = (packageId?: string) => {
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("open-credit-recharge", { detail: { packageId } }));
-    }
-  };
-
-  const displayBalance = walletBalance || profile?.credits_balance || 0;
-  const quickPackages: RechargePackagePreview[] =
-    packages.length > 0
-      ? packages.slice(0, 3)
-      : [
-          {
-            id: "pkg_1000",
-            name: "Starter",
-            credits: 1000,
-            amount_paise: 10000,
-            formatted_amount: "₹100",
-            description: "1,000 Credits",
-          },
-          {
-            id: "pkg_2200",
-            name: "Growth",
-            credits: 2200,
-            amount_paise: 20000,
-            formatted_amount: "₹200",
-            popular: true,
-            badge: "Popular",
-            description: "2,200 (+10%)",
-          },
-          {
-            id: "pkg_6000",
-            name: "Pro",
-            credits: 6000,
-            amount_paise: 50000,
-            formatted_amount: "₹500",
-            description: "6,000 (+20%)",
-          },
-        ];
-
-  return () => {
+    return () => {
       if (typeof window !== "undefined") {
         window.removeEventListener("credits-updated", handleCreditsUpdated);
       }
@@ -344,10 +301,12 @@ export default function StudentProfilePage() {
     }
   };
 
-  const handleDownloadReceipt = (orderId: string) => {
-    const activeToken = token || (typeof window !== "undefined" ? localStorage.getItem("token") : null);
-    const url = `${getApiV1()}/payments/receipt/${orderId}/html${activeToken ? `?token=${encodeURIComponent(activeToken)}` : ""}`;
-    window.open(url, "_blank", "noopener,noreferrer");
+  const handleDownloadReceipt = async (orderId: string) => {
+    try {
+      await downloadInvoicePdf(orderId);
+    } catch (err: any) {
+      showToast(err?.message || "Failed to download PDF receipt", "error");
+    }
   };
 
   const openRechargeModal = (packageId?: string) => {
@@ -412,11 +371,12 @@ export default function StudentProfilePage() {
         </button>
 
         <button
+          type="button"
           onClick={loadData}
           disabled={loading}
-          className="flex items-center gap-1.5 px-2.5 py-1 text-xs text-[#64748B] dark:text-[#A3B1C6] hover:text-[#111827] dark:hover:text-[#F1F5F9] transition-colors cursor-pointer"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-[#111C31] border border-[#E2E8F0] dark:border-[#263449] text-xs font-semibold text-[#64748B] dark:text-[#A3B1C6] hover:text-[#111827] dark:hover:text-[#F1F5F9] transition-colors shadow-2xs cursor-pointer"
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin text-blue-600" : ""}`} />
           <span>Refresh</span>
         </button>
       </div>
@@ -425,8 +385,8 @@ export default function StudentProfilePage() {
           BLOCK 1: PERSONAL PROFILE (Essential Info)
          ══════════════════════════════════════════════════════ */}
       <div className="bg-white dark:bg-[#111C31] border border-[#E2E8F0] dark:border-[#263449] rounded-2xl p-4 sm:p-5 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
-          <div className="flex items-center gap-3.5 sm:gap-4 min-w-0 flex-1">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4">
+          <div className="flex items-start sm:items-center gap-3.5 sm:gap-4 min-w-0 flex-1">
             {/* Avatar with fallback Person icon */}
             <div className="relative shrink-0">
               {getAvatarUrl(profile?.avatar_url) && !imgError ? (
@@ -434,12 +394,12 @@ export default function StudentProfilePage() {
                   src={getAvatarUrl(profile?.avatar_url)!}
                   alt={profile?.full_name || "Profile"}
                   onError={() => setImgError(true)}
-                  className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover border-2 border-[#E2E8F0] dark:border-[#263449] shadow-xs bg-[#F8FAFC] dark:bg-[#0B1120]"
+                  className="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover border-2 border-[#E2E8F0] dark:border-[#263449] shadow-xs bg-[#F8FAFC] dark:bg-[#0B1120]"
                 />
               ) : (
                 <div 
-                  className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[#EFF6FF] dark:bg-[#172B4D] border-2 border-[#E2E8F0] dark:border-[#263449] flex items-center justify-center text-[#1E3A8A] dark:text-[#60A5FA] shadow-xs"
-                  title="Person Icon"
+                  className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#EFF6FF] dark:bg-[#172B4D] border-2 border-[#E2E8F0] dark:border-[#263449] flex items-center justify-center text-[#1E3A8A] dark:text-[#60A5FA] shadow-xs"
+                  title="Profile Avatar"
                 >
                   <User className="w-7 h-7 sm:w-8 sm:h-8 text-[#1E3A8A] dark:text-[#60A5FA]" />
                 </div>
@@ -447,7 +407,7 @@ export default function StudentProfilePage() {
 
               {/* Upload photo overlay button */}
               <label 
-                className="absolute -bottom-1 -right-1 bg-[#2563EB] hover:bg-[#1D4ED8] text-white p-1 rounded-full shadow-md cursor-pointer transition-transform hover:scale-110 active:scale-95"
+                className="absolute -bottom-0.5 -right-0.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white p-1 rounded-full shadow-md cursor-pointer transition-transform hover:scale-110 active:scale-95"
                 title="Change Photo"
               >
                 {uploadingPhoto ? (
@@ -467,49 +427,51 @@ export default function StudentProfilePage() {
 
             {/* Profile Identity Details */}
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2 min-w-0">
-                <h1 className="text-sm xs:text-base sm:text-lg font-black text-[#111827] dark:text-[#F1F5F9] truncate leading-tight">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-base sm:text-lg font-bold text-[#111827] dark:text-[#F1F5F9] leading-tight break-words">
                   {profile?.full_name || fullName || "Student Candidate"}
                 </h1>
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
+                <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
                   {profile?.role || role || "STUDENT"}
                 </span>
               </div>
-              <div className="text-xs text-[#64748B] dark:text-[#A3B1C6] mt-0.5 flex items-center gap-1.5 truncate">
+              <div className="text-xs text-[#64748B] dark:text-[#A3B1C6] mt-1 flex items-center gap-1.5 min-w-0">
                 <Mail className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">{profile?.email}</span>
               </div>
-              <div className="text-[11px] text-[#64748B] dark:text-[#A3B1C6] mt-1 flex flex-wrap items-center gap-2">
-                <span className="truncate max-w-[150px] xs:max-w-none">{profile?.institution_name || "Testora Quiz Academy"}</span>
+              <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-[#64748B] dark:text-[#A3B1C6]">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 font-medium">
+                  {profile?.institution_name || "Testora Quiz Academy"}
+                </span>
                 {profile?.roll_number && (
-                  <>
-                    <span>•</span>
-                    <span className="font-semibold text-stone-700 dark:text-stone-300">Roll: {profile.roll_number}</span>
-                  </>
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 font-semibold font-mono">
+                    {profile.roll_number}
+                  </span>
                 )}
                 {profile?.division && (
-                  <>
-                    <span>•</span>
-                    <span>Div: {profile.division}</span>
-                  </>
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300">
+                    Div: {profile.division}
+                  </span>
                 )}
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
+          <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
             {!isEditing ? (
               <button
+                type="button"
                 onClick={() => setIsEditing(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F8FAFC] dark:bg-[#17243A] hover:bg-[#F1F5F9] dark:hover:bg-[#1E3A8A]/30 text-xs font-bold text-[#111827] dark:text-[#F1F5F9] transition-all cursor-pointer border border-[#E2E8F0] dark:border-[#263449]"
+                className="w-full sm:w-auto justify-center flex items-center gap-1.5 px-3.5 py-2 sm:py-1.5 rounded-xl bg-[#F8FAFC] dark:bg-[#17243A] hover:bg-[#F1F5F9] dark:hover:bg-[#1E3A8A]/30 text-xs font-semibold text-[#111827] dark:text-[#F1F5F9] transition-all cursor-pointer border border-[#E2E8F0] dark:border-[#263449]"
               >
                 <Edit2 className="h-3.5 w-3.5" />
-                <span>Edit Info</span>
+                <span>Edit Profile</span>
               </button>
             ) : (
               <button
+                type="button"
                 onClick={() => setIsEditing(false)}
-                className="px-3 py-1.5 rounded-xl bg-gray-200 dark:bg-gray-800 text-xs font-semibold text-[#64748B] dark:text-[#A3B1C6] cursor-pointer"
+                className="w-full sm:w-auto justify-center px-3.5 py-2 sm:py-1.5 rounded-xl bg-gray-200 dark:bg-gray-800 text-xs font-semibold text-[#64748B] dark:text-[#A3B1C6] cursor-pointer"
               >
                 Close
               </button>
@@ -613,10 +575,10 @@ export default function StudentProfilePage() {
             </div>
             <div className="min-w-0 flex-1">
               <h2 className="text-xs sm:text-sm font-bold text-[#111827] dark:text-[#F1F5F9] truncate">
-                Available Credits Balance
+                Credits &amp; Balance
               </h2>
               <p className="text-[10px] sm:text-[11px] text-[#64748B] dark:text-[#A3B1C6] truncate">
-                Credits for student assessments and practice exams
+                For assessments &amp; mock tests
               </p>
             </div>
           </div>
@@ -651,7 +613,9 @@ export default function StudentProfilePage() {
                     <span className="px-1.5 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/70 border border-emerald-300 dark:border-emerald-700/60 text-[10px] font-bold">
                       {bonusCredits.toLocaleString()} Welcome Bonus
                     </span>
-                    <span>• {bonusDaysRemaining} {bonusDaysRemaining === 1 ? "day" : "days"} validity remaining</span>
+                    {bonusDaysRemaining > 0 && (
+                      <span>• {bonusDaysRemaining} {bonusDaysRemaining === 1 ? "day" : "days"} left</span>
+                    )}
                   </div>
                 )}
                 <p className="text-[11px] text-[#64748B] dark:text-[#A3B1C6]">
@@ -681,40 +645,57 @@ export default function StudentProfilePage() {
 
             {/* Quick Top-Up Packages (Matches Teacher Wallet UI) */}
             <div>
-              <div className="text-[11px] font-bold text-[#64748B] dark:text-[#A3B1C6] uppercase tracking-wider mb-2">
+              <div className="text-[11px] font-bold text-[#64748B] dark:text-[#A3B1C6] uppercase tracking-wider mb-2.5">
                 Quick Top-Up Packages
               </div>
-              <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 pt-0 sm:pt-1">
                 {quickPackages.map((pkg) => {
                   const isPop = Boolean(pkg.popular);
+                  const badgeText = pkg.badge || "Popular";
                   return (
                     <button
                       key={pkg.id}
                       type="button"
                       onClick={() => openRechargeModal(pkg.id)}
-                      className={
+                      className={`w-full rounded-xl cursor-pointer transition-all relative flex items-center justify-between gap-3 p-3.5 text-left sm:block sm:text-center sm:p-3.5 ${
                         isPop
-                          ? "p-2.5 sm:p-3 rounded-xl border-2 border-amber-500 bg-amber-50/40 dark:bg-amber-950/20 hover:border-amber-600 cursor-pointer transition-all shadow-xs relative text-center"
-                          : "p-2.5 sm:p-3 rounded-xl border border-[#E2E8F0] dark:border-[#263449] bg-white dark:bg-[#111C31] hover:border-amber-400 dark:hover:border-amber-500 cursor-pointer transition-all shadow-2xs text-center"
-                      }
+                          ? "border-2 border-amber-500 bg-amber-50/40 dark:bg-amber-950/20 hover:border-amber-600 shadow-xs sm:pt-4"
+                          : "border border-[#E2E8F0] dark:border-[#263449] bg-white dark:bg-[#111C31] hover:border-amber-400 dark:hover:border-amber-500 shadow-2xs"
+                      }`}
                     >
                       {isPop && (
-                        <span className="absolute -top-2 left-1/2 -translate-x-1/2 px-1.5 py-0.2 rounded text-[8px] sm:text-[9px] font-black uppercase bg-amber-500 text-white shadow-2xs">
-                          {pkg.badge || "Popular"}
+                        <span className="hidden sm:inline-block sm:absolute sm:-top-2.5 sm:left-1/2 sm:-translate-x-1/2 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wide bg-amber-500 text-white shadow-2xs whitespace-nowrap">
+                          {badgeText}
                         </span>
                       )}
-                      <div
-                        className={`text-[11px] sm:text-xs font-bold truncate ${
-                          isPop ? "text-amber-900 dark:text-amber-200" : "text-slate-700 dark:text-slate-300"
-                        }`}
-                      >
-                        {pkg.name}
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5 sm:justify-center flex-wrap">
+                          <span
+                            className={`text-xs font-bold leading-snug ${
+                              isPop ? "text-amber-900 dark:text-amber-200" : "text-slate-800 dark:text-slate-200"
+                            }`}
+                          >
+                            {pkg.name}
+                          </span>
+                          {isPop && (
+                            <span className="sm:hidden inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-amber-500 text-white whitespace-nowrap">
+                              {badgeText}
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-amber-600 dark:text-amber-400 font-semibold mt-0.5 sm:hidden">
+                          {pkg.description || `${pkg.credits.toLocaleString()} Credits`}
+                        </div>
                       </div>
-                      <div className="text-sm sm:text-lg font-black text-slate-900 dark:text-white mt-0.5">
-                        {pkg.formatted_amount}
-                      </div>
-                      <div className="text-[10px] sm:text-[11px] text-amber-600 dark:text-amber-400 font-bold mt-0.5 truncate">
-                        {pkg.description || `${pkg.credits.toLocaleString()} Credits`}
+
+                      <div className="shrink-0 text-right sm:text-center sm:mt-1">
+                        <div className="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-tight">
+                          {pkg.formatted_amount}
+                        </div>
+                        <div className="hidden sm:block text-[11px] text-amber-600 dark:text-amber-400 font-bold mt-1 truncate">
+                          {pkg.description || `${pkg.credits.toLocaleString()} Credits`}
+                        </div>
                       </div>
                     </button>
                   );
@@ -790,16 +771,16 @@ export default function StudentProfilePage() {
             </div>
             <div className="min-w-0 flex-1">
               <h2 className="text-xs sm:text-sm font-bold text-[#111827] dark:text-[#F1F5F9] truncate">
-                Payment Invoices &amp; Receipts
+                Payment Invoices
               </h2>
               <p className="text-[10px] sm:text-[11px] text-[#64748B] dark:text-[#A3B1C6] truncate">
-                Official tax receipts with GST and Razorpay references
+                Official GST tax receipts
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-            <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+            <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 whitespace-nowrap">
               {payments.length} {payments.length === 1 ? "invoice" : "invoices"}
             </span>
             {expandInvoices ? (
@@ -933,30 +914,30 @@ export default function StudentProfilePage() {
       <div className="bg-white dark:bg-[#111C31] border border-[#E2E8F0] dark:border-[#263449] rounded-2xl shadow-xs overflow-hidden">
         <div 
           onClick={() => setExpandActivity(!expandActivity)}
-          className="p-4 flex items-center justify-between cursor-pointer hover:bg-[#F8FAFC]/60 dark:hover:bg-[#17243A]/60 transition-colors"
+          className="p-3.5 sm:p-4 flex items-center justify-between gap-3 cursor-pointer hover:bg-[#F8FAFC]/60 dark:hover:bg-[#17243A]/60 transition-colors"
         >
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+            <div className="p-2 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 shrink-0">
               <GraduationCap className="h-4.5 w-4.5" />
             </div>
-            <div>
-              <h2 className="text-xs font-bold text-[#111827] dark:text-[#F1F5F9]">
-                Academic Summary & Attempts
+            <div className="min-w-0 flex-1">
+              <h2 className="text-xs sm:text-sm font-bold text-[#111827] dark:text-[#F1F5F9] truncate">
+                Academic Summary
               </h2>
-              <p className="text-[11px] text-[#64748B] dark:text-[#A3B1C6]">
-                Test performance records and submissions history
+              <p className="text-[10px] sm:text-[11px] text-[#64748B] dark:text-[#A3B1C6] truncate">
+                Exam scores &amp; attempt history
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <span className="text-xs font-bold text-[#64748B] px-2 py-0.5 rounded bg-[#F8FAFC] dark:bg-[#17243A]">
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="text-[11px] font-bold text-[#64748B] px-2 py-0.5 rounded bg-[#F8FAFC] dark:bg-[#17243A] whitespace-nowrap">
               {submissionsCount} Attempts
             </span>
             {expandActivity ? (
-              <ChevronUp className="h-4 w-4 text-[#64748B]" />
+              <ChevronUp className="h-4 w-4 text-[#64748B] shrink-0" />
             ) : (
-              <ChevronDown className="h-4 w-4 text-[#64748B]" />
+              <ChevronDown className="h-4 w-4 text-[#64748B] shrink-0" />
             )}
           </div>
         </div>

@@ -42,13 +42,22 @@ export default function TourLauncherButton({ variant = "header" }: TourLauncherB
 
   useEffect(() => {
     if (!menuOpen) return;
-    const handleOutside = (e: MouseEvent) => {
+    const handleOutside = (e: Event) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setMenuOpen(false);
       }
     };
-    document.addEventListener("mousedown", handleOutside);
-    return () => document.removeEventListener("mousedown", handleOutside);
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", handleOutside, true);
+    document.addEventListener("touchstart", handleOutside, true);
+    document.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("pointerdown", handleOutside, true);
+      document.removeEventListener("touchstart", handleOutside, true);
+      document.removeEventListener("keydown", handleEsc);
+    };
   }, [menuOpen]);
 
   if (variant === "card") {
@@ -117,7 +126,7 @@ export default function TourLauncherButton({ variant = "header" }: TourLauncherB
       <button
         type="button"
         onClick={() => setMenuOpen((prev) => !prev)}
-        className="inline-flex items-center gap-1.5 px-2 xs:px-2.5 py-1.5 rounded-xl bg-[#EFF6FF] hover:bg-blue-100 dark:bg-[#172B4D] dark:hover:bg-blue-900/50 text-[#2563EB] dark:text-[#60A5FA] border border-blue-200/70 dark:border-blue-800/60 text-xs font-bold transition-all cursor-pointer shadow-2xs"
+        className="inline-flex items-center justify-center gap-1.5 h-8 w-8 md:h-9 md:w-auto md:px-2.5 rounded-lg sm:rounded-xl bg-[#EFF6FF] hover:bg-blue-100 dark:bg-[#172B4D] dark:hover:bg-blue-900/50 text-[#2563EB] dark:text-[#60A5FA] border border-blue-200/70 dark:border-blue-800/60 text-xs font-bold transition-all cursor-pointer shadow-2xs shrink-0"
         title="Platform Guided Tour & Help"
         aria-expanded={menuOpen}
         aria-haspopup="menu"

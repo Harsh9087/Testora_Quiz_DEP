@@ -1,13 +1,17 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import {
+  AlertCircle,
+  Loader2,
   Building2,
   Award,
   Clock,
   HelpCircle,
   CheckCircle2,
   Lock,
+  Unlock,
   Play,
   Search,
   Filter,
@@ -142,6 +146,11 @@ const DEFAULT_THEME: CompanyTheme = {
   patternType: "Placement Assessment"
 };
 
+const getTestCreditCost = (test: MockTestItem): number => {
+  if (test.credit_cost && test.credit_cost > 0) return test.credit_cost;
+  return test.price_inr >= 20 ? test.price_inr : 99;
+};
+
 export default function CompanyPlacementTests() {
   const { token, fullName } = useAuthStore();
   const [tests, setTests] = useState<MockTestItem[]>([]);
@@ -152,10 +161,31 @@ export default function CompanyPlacementTests() {
   const [difficultyFilter, setDifficultyFilter] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [processingId, setProcessingId] = useState<string | null>(null);
+  const [confirmUnlockTest, setConfirmUnlockTest] = useState<MockTestItem | null>(null);
+  const [unlockError, setUnlockError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [userBalance, setUserBalance] = useState<number | null>(null);
+  const [mounted, setMounted] = useState(false);
 
   // Active Test Runner Modal
   const [activeTest, setActiveTest] = useState<MockTestItem | null>(null);
   const [testMode, setTestMode] = useState<"exam" | "solutions">("exam");
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!confirmUnlockTest) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && processingId !== confirmUnlockTest.id) {
+        setConfirmUnlockTest(null);
+        setUnlockError(null);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [confirmUnlockTest, processingId]);
 
   // Load Razorpay checkout script
   const loadRazorpayScript = (): Promise<boolean> => {
@@ -195,14 +225,39 @@ export default function CompanyPlacementTests() {
     }
   };
 
+  const fetchBalance = async () => {
+    const activeToken = token || (typeof window !== "undefined" ? localStorage.getItem("token") || localStorage.getItem("access_token") : null);
+    if (!activeToken) return;
+    try {
+      const res = await apiFetch("/payments/credits/balance", { token: activeToken });
+      if (res.ok) {
+        const data = await res.json();
+        setUserBalance(data.credits_balance ?? 0);
+      }
+    } catch {}
+  };
+
   useEffect(() => {
     fetchTests();
+    fetchBalance();
     loadRazorpayScript();
+
+    const handleCreditsUpdated = (e: Event) => {
+      const custom = e as CustomEvent<number>;
+      if (typeof custom.detail === "number") {
+        setUserBalance(custom.detail);
+      } else {
+        fetchBalance();
+      }
+    };
+    window.addEventListener("credits-updated", handleCreditsUpdated);
+    return () => window.removeEventListener("credits-updated", handleCreditsUpdated);
   }, [token]);
 
   // Handle Free Test Start
   const handleStartFree = async (test: MockTestItem) => {
     try {
+      setActionError(null);
       setProcessingId(test.id);
       const res = await apiFetch(`/mock-tests/${test.id}/start-free`, {
         method: "POST",
@@ -212,32 +267,33 @@ export default function CompanyPlacementTests() {
         setTests((prev) =>
           prev.map((t) => (t.id === test.id ? { ...t, is_unlocked: true } : t))
         );
-        setActiveTest(test);
+        setTestMode("exam");
+        setActiveTest({ ...test, is_unlocked: true });
+      } else {
+        const err = await res.json().catch(() => ({}));
+        setActionError(err.detail || "Unable to start this mock test right now. Please try again.");
       }
-    } catch {
+    } catch (e: any) {
+      setActionError(e?.message || "Network error starting test. Please try again.");
     } finally {
       setProcessingId(null);
     }
   };
 
-  // Handle Paid Test Checkout via 99 Credits
-  const handleUnlockWithCredits = async (test: MockTestItem) => {
+  const openUnlockModal = (test: MockTestItem) => {
+    setActionError(null);
+    setUnlockError(null);
+    setConfirmUnlockTest(test);
+    fetchBalance();
+  };
+
+  // Handle Paid Test Checkout via Wallet Credits (no native browser confirm/alert dialogs)
+  const executeUnlockWithCredits = async () => {
+    if (!confirmUnlockTest) return;
+    const test = confirmUnlockTest;
     try {
+      setUnlockError(null);
       setProcessingId(test.id);
-
-      const cost = (test.credit_cost && test.credit_cost > 0) ? test.credit_cost : (test.price_inr >= 20 ? test.price_inr : 99);
-      const confirmed = window.confirm(
-        `[Unlock Placement Mock Test]\n\n` +
-        `Test: ${test.title}\n` +
-        `Company: ${test.company_name}\n` +
-        `Access Fee: ${cost} Credits\n\n` +
-        `Would you like to unlock this assessment using ${cost} credits from your wallet balance?`
-      );
-
-      if (!confirmed) {
-        setProcessingId(null);
-        return;
-      }
 
       const res = await apiFetch(`/mock-tests/${test.id}/unlock-credits`, {
         method: "POST",
@@ -247,11 +303,7 @@ export default function CompanyPlacementTests() {
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
         const msg = err.detail || "Failed to unlock test with credits. Please check your credit balance.";
-        alert(msg);
-        if (res.status === 400 && msg.toLowerCase().includes("insufficient credits") && typeof window !== "undefined") {
-          window.dispatchEvent(new CustomEvent("open-credit-recharge"));
-        }
-        setProcessingId(null);
+        setUnlockError(msg);
         return;
       }
 
@@ -260,14 +312,18 @@ export default function CompanyPlacementTests() {
         prev.map((t) => (t.id === test.id ? { ...t, is_unlocked: true } : t))
       );
 
-      if (data.new_balance !== undefined) {
+      if (data.new_balance !== undefined && typeof window !== "undefined") {
+        setUserBalance(data.new_balance);
         window.dispatchEvent(new CustomEvent("credits-updated", { detail: data.new_balance }));
+        window.dispatchEvent(new CustomEvent("refresh-sidebar-stats"));
       }
 
+      setConfirmUnlockTest(null);
+      setUnlockError(null);
       setTestMode("exam");
       setActiveTest({ ...test, is_unlocked: true });
     } catch (e: any) {
-      alert("Error unlocking test: " + (e?.message || "Network error"));
+      setUnlockError("Error unlocking test: " + (e?.message || "Network error"));
     } finally {
       setProcessingId(null);
     }
@@ -556,6 +612,24 @@ export default function CompanyPlacementTests() {
         </div>
       </div>
 
+      {/* ═══════ INLINE ACTION ERROR BANNER ═══════ */}
+      {actionError && (
+        <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 px-4 py-3 flex items-start justify-between gap-3 text-xs text-rose-700 dark:text-rose-300">
+          <div className="flex items-start gap-2.5">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600 dark:text-rose-400" />
+            <span className="font-semibold leading-relaxed">{actionError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActionError(null)}
+            aria-label="Dismiss error"
+            className="p-1 rounded-lg hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-500 cursor-pointer shrink-0"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       {/* ═══════ MOCK TESTS CATALOG GRID ═══════ */}
       {loading ? (
         <div className="py-24 text-center space-y-4">
@@ -628,7 +702,7 @@ export default function CompanyPlacementTests() {
                         ) : (
                           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 shadow-xs">
                             <Coins className="w-3.5 h-3.5 text-slate-950" />
-                            <span>{(test.credit_cost && test.credit_cost > 0) ? `${test.credit_cost} CREDITS` : (test.price_inr >= 20 ? `${test.price_inr} CREDITS` : "99 CREDITS")}</span>
+                            <span>{getTestCreditCost(test)} CREDITS</span>
                           </span>
                         )}
                       </div>
@@ -785,11 +859,11 @@ export default function CompanyPlacementTests() {
                     <button
                       type="button"
                       disabled={isProcessing}
-                      onClick={() => handleUnlockWithCredits(test)}
+                      onClick={() => openUnlockModal(test)}
                       className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 via-amber-600 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white text-xs font-extrabold transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                     >
                       <Coins className="w-4 h-4 text-amber-200" />
-                      <span>{isProcessing ? "Unlocking with Credits..." : `Unlock Test (${(test.credit_cost && test.credit_cost > 0) ? test.credit_cost : (test.price_inr >= 20 ? test.price_inr : 99)} Credits) →`}</span>
+                      <span>{isProcessing ? "Unlocking with Credits..." : `Unlock Test (${getTestCreditCost(test)} Credits) →`}</span>
                     </button>
                   )}
                 </div>
@@ -798,6 +872,145 @@ export default function CompanyPlacementTests() {
           })}
         </div>
       )}
+
+      {/* ═══════ IN-APP CREDIT UNLOCK CONFIRMATION MODAL ═══════ */}
+      {mounted && confirmUnlockTest && (() => {
+        const unlockCost = getTestCreditCost(confirmUnlockTest);
+        const hasEnoughBalance = userBalance === null || userBalance >= unlockCost;
+        const isUnlocking = processingId === confirmUnlockTest.id;
+        return createPortal(
+          <div
+            className="fixed inset-0 z-[9995] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200"
+            onClick={() => {
+              if (!isUnlocking) {
+                setConfirmUnlockTest(null);
+                setUnlockError(null);
+              }
+            }}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="unlock-mock-test-title"
+              className="w-full max-w-sm rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-4 shadow-2xl animate-in zoom-in-95 duration-200"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
+                <div className="flex items-center gap-2 text-slate-900 dark:text-white font-bold text-sm">
+                  <Coins className="w-4 h-4 text-amber-500 fill-amber-500" />
+                  <span>Unlock Placement Test</span>
+                </div>
+                <button
+                  type="button"
+                  disabled={isUnlocking}
+                  onClick={() => {
+                    setConfirmUnlockTest(null);
+                    setUnlockError(null);
+                  }}
+                  aria-label="Close unlock dialog"
+                  className="text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer disabled:opacity-50"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="space-y-1.5">
+                <h4
+                  id="unlock-mock-test-title"
+                  className="text-sm font-bold text-slate-900 dark:text-white leading-snug"
+                >
+                  {confirmUnlockTest.title}
+                </h4>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  This {confirmUnlockTest.company_name} assessment ({confirmUnlockTest.total_questions} Qs &bull; {confirmUnlockTest.duration_minutes} Mins) will be permanently unlocked in your account.
+                </p>
+              </div>
+
+              {/* Cost Breakdown Box */}
+              <div className="p-3 rounded-xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200/80 dark:border-purple-900/60 space-y-1.5 text-xs">
+                <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
+                  <span>Unlock Fee:</span>
+                  <span className="font-bold text-purple-700 dark:text-purple-300">
+                    {unlockCost} Credits
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
+                  <span>Your Available Balance:</span>
+                  <span className="font-bold text-amber-600 dark:text-amber-400">
+                    {userBalance !== null ? `${userBalance.toLocaleString()} Credits` : "Checking..."}
+                  </span>
+                </div>
+              </div>
+
+              {unlockError && (
+                <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 text-[11px] text-rose-700 dark:text-rose-300 flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{unlockError}</span>
+                </div>
+              )}
+
+              {/* Modal Actions */}
+              <div className="space-y-2 pt-1">
+                {hasEnoughBalance && !(unlockError || "").toLowerCase().includes("insufficient credits") ? (
+                  <button
+                    type="button"
+                    disabled={isUnlocking}
+                    onClick={executeUnlockWithCredits}
+                    className="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white text-xs font-bold transition-all shadow-md flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    {isUnlocking ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>Unlocking Test...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Unlock className="w-3.5 h-3.5" />
+                        <span>Confirm &amp; Unlock ({unlockCost} Credits)</span>
+                      </>
+                    )}
+                  </button>
+                ) : (
+                  <div className="space-y-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setConfirmUnlockTest(null);
+                        setUnlockError(null);
+                        if (typeof window !== "undefined") {
+                          window.dispatchEvent(new CustomEvent("open-credit-recharge"));
+                        }
+                      }}
+                      className="w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold transition-all shadow-md flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Coins className="w-3.5 h-3.5 fill-slate-950" />
+                      <span>Recharge Wallet Credits</span>
+                    </button>
+                    {userBalance !== null && userBalance < unlockCost && (
+                      <p className="text-[10.5px] text-center text-slate-400">
+                        You need {unlockCost - userBalance} more credits.
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  disabled={isUnlocking}
+                  onClick={() => {
+                    setConfirmUnlockTest(null);
+                    setUnlockError(null);
+                  }}
+                  className="w-full py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        );
+      })()}
 
       {/* ═══════ INTERACTIVE IN-BROWSER TEST MODAL ═══════ */}
       {activeTest && (
