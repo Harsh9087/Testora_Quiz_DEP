@@ -73,8 +73,8 @@ function resolveWorkspaceTab(tab?: string | null, view?: string | null): string 
   if (v === "assignments" || v === "tasks") return "assignments";
   if (v === "materials") return "materials";
   if (v === "members") return "members";
-  if (v === "overview") return "overview";
-  return "overview";
+  if (v === "overview") return "chat";
+  return "chat";
 }
 
 export function ClassroomWorkspace({
@@ -153,6 +153,7 @@ export function ClassroomWorkspace({
 
   const [reviewAsgId, setReviewAsgId] = useState<string | null>(null);
   const [reviewSubs, setReviewSubs] = useState<any[]>([]);
+  const [showJoinBox, setShowJoinBox] = useState(false);
   const [joinCode, setJoinCode] = useState("");
   const [joiningCode, setJoiningCode] = useState(false);
   const [joinCodeStatus, setJoinCodeStatus] = useState<{ type: "ok" | "err"; text: string } | null>(null);
@@ -629,40 +630,117 @@ export function ClassroomWorkspace({
     detail && !detail.is_manager && (detail.chat_mode === "announcements_only" || detail.chat_mode === "read_only");
 
   return (
-    <div className="max-w-7xl mx-auto p-3 sm:p-5 space-y-4">
-      {/* Header Banner */}
-      <div className="rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-950 text-white p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md">
-        <div>
-          <div className="flex items-center gap-2 text-blue-300 text-[11px] font-bold uppercase tracking-wider">
-            <Users className="w-3.5 h-3.5" />
-            <span>Community &amp; Classroom Ecosystem</span>
+    <div className="max-w-7xl mx-auto p-2.5 sm:p-5 space-y-3 sm:space-y-4">
+      {/* Compact Header Banner */}
+      <div className="rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-950 text-white p-3.5 sm:p-5 flex flex-row items-center justify-between gap-3 shadow-md">
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5 text-blue-300 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider">
+            <Users className="w-3.5 h-3.5 shrink-0" />
+            <span>Community &amp; Classroom</span>
           </div>
-          <h1 className="text-lg sm:text-2xl font-black tracking-tight mt-0.5">
+          <h1 className="text-base sm:text-2xl font-black tracking-tight mt-0.5 truncate">
             My Classrooms &amp; Study Groups
           </h1>
-          <p className="text-xs text-slate-300 mt-0.5">
+          <p className="hidden sm:block text-xs text-slate-300 mt-0.5">
             Collaborate with teachers &amp; classmates, discuss doubts live, share Study Notes, Question Banks &amp; Mock Tests.
           </p>
         </div>
-        {isTeacherOrAdmin && (
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
-            onClick={() => setShowCreateModal(true)}
-            className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold flex items-center gap-2 shadow-lg cursor-pointer shrink-0"
+            onClick={() => setShowJoinBox((v) => !v)}
+            className="px-2.5 sm:px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[11px] sm:text-xs font-bold cursor-pointer shrink-0 whitespace-nowrap"
           >
-            <Plus className="w-4 h-4" />
-            <span>Create Classroom</span>
+            Join Code
           </button>
+          {isTeacherOrAdmin && (
+            <button
+              type="button"
+              onClick={() => setShowCreateModal(true)}
+              className="px-3 sm:px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[11px] sm:text-xs font-extrabold flex items-center gap-1.5 shadow-lg cursor-pointer shrink-0 whitespace-nowrap"
+            >
+              <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <span className="hidden xs:inline">Create Classroom</span>
+              <span className="xs:hidden">Create</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Collapsible Join by Code Bar (Clean when closed) */}
+      {showJoinBox && (
+        <form onSubmit={handleJoinByCode} className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-2.5 flex flex-col sm:flex-row sm:items-center gap-2">
+          <div className="flex items-center gap-2 flex-1">
+            <input
+              type="text"
+              value={joinCode}
+              onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+              placeholder="Enter classroom or group code (e.g. CLS-... or OPEN-PLACE)"
+              className="flex-1 min-w-0 px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs font-mono text-slate-800 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+            />
+            <button
+              type="submit"
+              disabled={joiningCode || !joinCode.trim()}
+              className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-bold shrink-0 cursor-pointer"
+            >
+              {joiningCode ? "Joining..." : "Join"}
+            </button>
+          </div>
+          {joinCodeStatus && (
+            <p className={`text-[11px] font-semibold px-1 ${joinCodeStatus.type === "ok" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
+              {joinCodeStatus.text}
+            </p>
+          )}
+        </form>
+      )}
+
+      {/* Mobile Compact Horizontal Classroom Switcher (keeps active classroom right at top) */}
+      <div className="lg:hidden">
+        {loadingList ? (
+          <div className="py-3 flex justify-center text-slate-400">
+            <Loader2 className="w-4 h-4 animate-spin" />
+          </div>
+        ) : classrooms.length === 0 ? (
+          <div className="p-3 text-center rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+            {isTeacherOrAdmin ? "Create a classroom from your Student Directory to begin." : "You haven't been added to a classroom yet."}
+          </div>
+        ) : (
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+            {classrooms.map((c) => {
+              const active = c.id === selectedId;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => setSelectedId(c.id)}
+                  className={`px-3 py-2 rounded-xl border text-left shrink-0 flex items-center gap-2 transition-all cursor-pointer ${
+                    active
+                      ? "bg-blue-600 text-white border-blue-600 shadow-xs"
+                      : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200"
+                  }`}
+                >
+                  <span className="text-xs font-bold max-w-[160px] truncate">{c.name}</span>
+                  {c.unread_count > 0 && (
+                    <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${
+                      active ? "bg-white/20 text-white" : "bg-blue-600 text-white"
+                    }`}>
+                      {c.unread_count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
         )}
       </div>
 
       {/* Two-Column Interactive Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        {/* LEFT COLUMN: CLASSROOM ROSTER */}
-        <div className="lg:col-span-4 xl:col-span-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 space-y-3">
+        {/* LEFT COLUMN: CLASSROOM ROSTER (Desktop) */}
+        <div className="hidden lg:block lg:col-span-4 xl:col-span-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 space-y-3">
           <div className="flex items-center justify-between px-1">
             <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-              Groups &amp; Classrooms ({classrooms.length})
+              Classrooms ({classrooms.length})
             </h2>
             {isTeacherOrAdmin && (
               <label className="text-[11px] text-slate-500 flex items-center gap-1 cursor-pointer">
@@ -672,30 +750,6 @@ export function ClassroomWorkspace({
             )}
           </div>
 
-          <form onSubmit={handleJoinByCode} className="space-y-1.5 px-0.5">
-            <div className="flex items-center gap-1.5">
-              <input
-                type="text"
-                value={joinCode}
-                onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                placeholder="Join by Code (OPEN-PLACE / CLS-...)"
-                className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-[11px] font-mono text-slate-800 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-              />
-              <button
-                type="submit"
-                disabled={joiningCode || !joinCode.trim()}
-                className="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-[11px] font-bold shrink-0 cursor-pointer transition-colors"
-              >
-                {joiningCode ? "..." : "Join"}
-              </button>
-            </div>
-            {joinCodeStatus && (
-              <p className={`text-[10px] font-semibold px-1 ${joinCodeStatus.type === "ok" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
-                {joinCodeStatus.text}
-              </p>
-            )}
-          </form>
-
           {loadingList ? (
             <div className="py-10 flex justify-center text-slate-400">
               <Loader2 className="w-5 h-5 animate-spin" />
@@ -703,13 +757,12 @@ export function ClassroomWorkspace({
           ) : classrooms.length === 0 ? (
             <div className="p-4 text-center rounded-xl bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-500 space-y-2">
               <Users className="w-6 h-6 mx-auto text-slate-400" />
-              <p>{isTeacherOrAdmin ? "Create a classroom from your Student Directory or join a group by code above." : "Join an open discussion group or enter your teacher's classroom code above."}</p>
+              <p>{isTeacherOrAdmin ? "Create a classroom from your Student Directory to begin." : "You haven't been added to a classroom yet."}</p>
             </div>
           ) : (
             <div className="space-y-1.5 max-h-[65vh] overflow-y-auto pr-1">
               {classrooms.map((c) => {
                 const active = c.id === selectedId;
-                const isOpenGroup = c.code?.startsWith("OPEN-");
                 return (
                   <button
                     key={c.id}
@@ -729,20 +782,9 @@ export function ClassroomWorkspace({
                         </span>
                       )}
                     </div>
-                    <div className="text-[11px] text-slate-500 flex items-center justify-between gap-1.5 mt-1">
-                      <span className="truncate">{c.member_count} members · {c.code}</span>
-                      <div className="flex items-center gap-1 shrink-0">
-                        <span
-                          className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wide ${
-                            isOpenGroup
-                              ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300"
-                              : "bg-indigo-100 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300"
-                          }`}
-                        >
-                          {isOpenGroup ? "Discussion Group" : "Classroom"}
-                        </span>
-                        {c.is_archived && <span className="text-amber-600 font-bold">Archived</span>}
-                      </div>
+                    <div className="text-[11px] text-slate-500 flex items-center justify-between mt-1">
+                      <span>{c.member_count} members · {c.code}</span>
+                      {c.is_archived && <span className="text-amber-600 font-bold">Archived</span>}
                     </div>
                     {c.latest_message_preview && (
                       <p className="text-[11px] text-slate-400 truncate mt-1">{c.latest_message_preview}</p>
@@ -1297,59 +1339,9 @@ export function ClassroomWorkspace({
               {activeTab === "overview" && (
                 <div className="p-4 sm:p-5 space-y-4">
                   <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-2 text-xs">
-                    <h4 className="font-bold text-slate-900 dark:text-white">About This {detail.code?.startsWith("OPEN-") ? "Discussion Group" : "Classroom"}</h4>
+                    <h4 className="font-bold text-slate-900 dark:text-white">About This Classroom</h4>
                     <p className="text-slate-600 dark:text-slate-300">{detail.description || "Teacher-managed academic study & assessment collaboration group."}</p>
                     <p className="text-slate-500">Join / Reference Code: <strong className="font-mono text-slate-900 dark:text-white">{detail.code}</strong></p>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab("chat")}
-                      className="text-left p-3.5 rounded-xl border border-sky-200/80 dark:border-sky-900/60 bg-sky-50/60 dark:bg-sky-950/30 hover:bg-sky-100/70 dark:hover:bg-sky-950/50 transition-colors cursor-pointer space-y-1"
-                    >
-                      <div className="flex items-center justify-between text-xs font-extrabold text-sky-700 dark:text-sky-300">
-                        <span className="flex items-center gap-1.5"><MessageSquare className="w-4 h-4" /> Group Chat</span>
-                        <span>{messages.length} msgs</span>
-                      </div>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400">Open live discussion, replies &amp; doubt solving</p>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab("announcements")}
-                      className="text-left p-3.5 rounded-xl border border-amber-200/80 dark:border-amber-900/60 bg-amber-50/60 dark:bg-amber-950/30 hover:bg-amber-100/70 dark:hover:bg-amber-950/50 transition-colors cursor-pointer space-y-1"
-                    >
-                      <div className="flex items-center justify-between text-xs font-extrabold text-amber-700 dark:text-amber-300">
-                        <span className="flex items-center gap-1.5"><Megaphone className="w-4 h-4" /> Announcements</span>
-                        <span>{announcements.length} posts</span>
-                      </div>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400">View pinned notices &amp; exam updates</p>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab("assignments")}
-                      className="text-left p-3.5 rounded-xl border border-emerald-200/80 dark:border-emerald-900/60 bg-emerald-50/60 dark:bg-emerald-950/30 hover:bg-emerald-100/70 dark:hover:bg-emerald-950/50 transition-colors cursor-pointer space-y-1"
-                    >
-                      <div className="flex items-center justify-between text-xs font-extrabold text-emerald-700 dark:text-emerald-300">
-                        <span className="flex items-center gap-1.5"><ClipboardList className="w-4 h-4" /> Assignments &amp; Tasks</span>
-                        <span>{assignments.length} tasks</span>
-                      </div>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400">Submit work &amp; inspect task deadlines</p>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab("materials")}
-                      className="text-left p-3.5 rounded-xl border border-purple-200/80 dark:border-purple-900/60 bg-purple-50/60 dark:bg-purple-950/30 hover:bg-purple-100/70 dark:hover:bg-purple-950/50 transition-colors cursor-pointer space-y-1"
-                    >
-                      <div className="flex items-center justify-between text-xs font-extrabold text-purple-700 dark:text-purple-300">
-                        <span className="flex items-center gap-1.5"><FolderOpen className="w-4 h-4" /> Shared Materials</span>
-                        <span>{resources.length} items</span>
-                      </div>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400">Study notes, QB sets &amp; shared mock tests</p>
-                    </button>
                   </div>
 
                   {detail.is_manager && (
