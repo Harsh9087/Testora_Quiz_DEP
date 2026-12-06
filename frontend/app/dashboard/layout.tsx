@@ -147,6 +147,7 @@ export default function DashboardLayout({
   });
 
   const [currentStudyCategory, setCurrentStudyCategory] = useState<string>("all");
+  const [studyCategoriesOpen, setStudyCategoriesOpen] = useState<boolean>(false);
   const [studyCategories, setStudyCategories] = useState<any[]>([
     {
       slug: "company_notes",
@@ -1873,25 +1874,64 @@ export default function DashboardLayout({
             </div>
           )}
 
-          {/* SECTION: STUDY MATERIAL (Dynamic Categories from DB) */}
+          {/* SECTION: STUDY MATERIAL (Collapsed by default, expandable on demand) */}
           <div className="space-y-1">
-            <div className={`flex items-center justify-between px-2 mb-1.5 ${sidebarCollapsed ? "md:hidden" : ""}`}>
-              <div className="flex items-center gap-1.5">
-                <Layers className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
-                <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                  STUDY MATERIAL
-                </span>
+            <button
+              type="button"
+              onClick={() => {
+                if (sidebarCollapsed) {
+                  closeSidebarMobile();
+                  router.push("/dashboard/study-material");
+                  return;
+                }
+                setStudyCategoriesOpen((prev) => !prev);
+              }}
+              aria-expanded={studyCategoriesOpen}
+              className={`group relative w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                sidebarCollapsed ? "md:justify-center md:px-0" : ""
+              } ${
+                studyCategoriesOpen
+                  ? "bg-purple-50/70 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300"
+                  : "text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60"
+              }`}
+              title={studyCategoriesOpen ? "Hide Study Material Categories" : "Show Study Material Categories"}
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
+                  <Layers className="h-4 w-4" />
+                </div>
+                {!sidebarCollapsed && (
+                  <div className="flex flex-col text-left min-w-0">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 truncate">
+                      Study Material Index
+                    </span>
+                    <span className="text-[9.5px] text-slate-400 dark:text-slate-500 font-medium truncate">
+                      {studyCategoriesOpen ? "Click to hide categories" : `Show ${studyCategories.length} categories`}
+                    </span>
+                  </div>
+                )}
               </div>
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-purple-50 text-purple-700 dark:bg-purple-950/80 dark:text-purple-300 border border-purple-200/80 dark:border-purple-800/60 shadow-2xs">
-                <Sparkles className="w-2.5 h-2.5 text-purple-600 dark:text-purple-400" />
-                <span>Premium Resources</span>
-              </span>
-            </div>
-            {sidebarCollapsed && (
-              <div className="hidden md:block w-6 h-0.5 bg-slate-200 dark:bg-slate-800 mx-auto mb-2 rounded" />
-            )}
+              {!sidebarCollapsed && (
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-purple-100 text-purple-700 dark:bg-purple-950/80 dark:text-purple-300">
+                    {studyCategoriesOpen ? "Hide" : "Show"}
+                  </span>
+                  {studyCategoriesOpen ? (
+                    <ChevronDown className="h-3.5 w-3.5 text-purple-600 dark:text-purple-400" />
+                  ) : (
+                    <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+                  )}
+                </div>
+              )}
+              {sidebarCollapsed && (
+                <span className="hidden md:block absolute left-full ml-3 px-2.5 py-1 bg-[#0F172A] text-white text-xs font-medium rounded-lg shadow-xl whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-all z-50">
+                  Study Materials
+                </span>
+              )}
+            </button>
 
-            <div className="space-y-1">
+            {studyCategoriesOpen && !sidebarCollapsed && (
+            <div className="space-y-1 pl-1 pt-1">
               {studyCategories.map((cat) => {
                 const isSelected = pathname === "/dashboard/study-material" && currentStudyCategory === cat.slug;
                 return (
@@ -1904,14 +1944,12 @@ export default function DashboardLayout({
                       router.push(`/dashboard/study-material?category=${encodeURIComponent(cat.slug)}`);
                     }}
                     className={`group relative w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                      sidebarCollapsed ? "md:justify-center md:px-0" : ""
-                    } ${
                       isSelected
                         ? "bg-purple-50/90 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 font-bold border-l-4 border-purple-600 shadow-2xs"
                         : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/60"
                     }`}
                   >
-                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 ${
+                    <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 ${
                       cat.slug === "company_notes"
                         ? "bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400"
                         : cat.slug === "dsa"
@@ -1924,10 +1962,10 @@ export default function DashboardLayout({
                     }`}>
                       {renderCategoryIcon(cat.icon, cat.slug)}
                     </div>
-                    <span className={`truncate text-left flex-1 text-xs font-semibold ${sidebarCollapsed ? "md:hidden" : ""}`}>
+                    <span className="truncate text-left flex-1 text-xs font-semibold">
                       {cat.slug === "company_notes" ? "Company Notes" : cat.slug === "dsa" ? "DSA & Problem Solving" : cat.name}
                     </span>
-                    {!sidebarCollapsed && cat.badge && (
+                    {cat.badge && (
                       <span className={`px-1.5 py-0.2 rounded text-[9px] font-extrabold uppercase shrink-0 ${
                         cat.badge === "NEW" || cat.badge_color === "purple"
                           ? "bg-purple-100 text-purple-800 dark:bg-purple-950/80 dark:text-purple-300"
@@ -1938,18 +1976,12 @@ export default function DashboardLayout({
                         {cat.badge}
                       </span>
                     )}
-                    {!sidebarCollapsed && (
-                      <ChevronRight className="h-3.5 w-3.5 text-slate-300 dark:text-slate-600 group-hover:text-slate-500 dark:group-hover:text-slate-400 shrink-0 transition-transform group-hover:translate-x-0.5" />
-                    )}
-                    {sidebarCollapsed && (
-                      <span className="hidden md:block absolute left-full ml-3 px-2.5 py-1 bg-[#0F172A] text-white text-xs font-medium rounded-lg shadow-xl whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-all z-50">
-                        {cat.name} {cat.badge ? `(${cat.badge})` : ""}
-                      </span>
-                    )}
+                    <ChevronRight className="h-3.5 w-3.5 text-slate-300 dark:text-slate-600 group-hover:text-slate-500 dark:group-hover:text-slate-400 shrink-0 transition-transform group-hover:translate-x-0.5" />
                   </button>
                 );
               })}
             </div>
+            )}
           </div>
 
           {/* SECTION: ANALYTICS & REPORTS */}
