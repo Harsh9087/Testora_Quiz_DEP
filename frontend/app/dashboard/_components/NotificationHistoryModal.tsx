@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { 
   Bell, 
   X, 
@@ -44,6 +46,7 @@ export default function NotificationHistoryModal({
   token,
   onNotificationRead,
 }: NotificationHistoryModalProps) {
+  const router = useRouter();
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<string>("all");
@@ -102,6 +105,15 @@ export default function NotificationHistoryModal({
       if (onNotificationRead) onNotificationRead();
     } catch {}
   };
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -174,47 +186,51 @@ export default function NotificationHistoryModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
-      <div 
-        className="fixed inset-0" 
-        onClick={onClose} 
+    <div className="fixed inset-0 z-[80] flex items-center justify-center p-2 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
+      <div
+        className="fixed inset-0"
+        onClick={onClose}
       />
-      
+
       <div className="relative w-full max-w-2xl max-h-[92vh] sm:max-h-[85vh] bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-[#263449] rounded-2xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden z-10 transition-all">
-        
+
         {/* Modal Header */}
-        <div className="px-4 sm:px-6 py-4 border-b border-slate-200 dark:border-[#263449] flex items-center justify-between bg-slate-50/80 dark:bg-[#111C31] shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200/70 dark:border-blue-800/60">
-              <Bell className="w-5 h-5" />
+        <div className="px-3.5 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200 dark:border-[#263449] flex items-center justify-between gap-2 bg-slate-50/80 dark:bg-[#111C31] shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200/70 dark:border-blue-800/60 shrink-0">
+              <Bell className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <h2 className="text-sm sm:text-lg font-bold text-slate-900 dark:text-white truncate">
                   Notification History
                 </h2>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 dark:bg-blue-950/80 text-blue-700 dark:text-blue-300">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 dark:bg-blue-950/80 text-blue-700 dark:text-blue-300 shrink-0">
                   {total} records
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">
                 Chronological activity feed for test submissions, plans, and exams
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
+              type="button"
               onClick={handleMarkAllRead}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/60 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/60 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800 transition-colors cursor-pointer whitespace-nowrap"
               title="Mark all notifications as read"
             >
-              <CheckCheck className="w-3.5 h-3.5 text-blue-600" />
-              <span>Mark All Read</span>
+              <CheckCheck className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+              <span className="hidden xs:inline">Mark All Read</span>
+              <span className="xs:hidden">Read All</span>
             </button>
 
             <button
+              type="button"
               onClick={onClose}
+              aria-label="Close Notification History"
               className="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
@@ -282,7 +298,16 @@ export default function NotificationHistoryModal({
             items.map((n) => (
               <div
                 key={n.id}
+                onClick={() => {
+                  if (!n.is_read) handleMarkRead(n.id);
+                  if (n.link) {
+                    onClose();
+                    router.push(n.link);
+                  }
+                }}
                 className={`p-3.5 sm:p-4 rounded-2xl border transition-all flex items-start justify-between gap-3 ${
+                  n.link ? "cursor-pointer hover:border-blue-300 dark:hover:border-blue-700" : ""
+                } ${
                   !n.is_read
                     ? "bg-blue-50/40 dark:bg-blue-950/20 border-blue-200/80 dark:border-blue-900/60 shadow-2xs"
                     : "bg-white dark:bg-[#111C31]/60 border-slate-200/70 dark:border-slate-800/80"
@@ -322,17 +347,18 @@ export default function NotificationHistoryModal({
                       </span>
 
                       {n.link && (
-                        <a
+                        <Link
                           href={n.link}
-                          onClick={() => {
-                            handleMarkRead(n.id);
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (!n.is_read) handleMarkRead(n.id);
                             onClose();
                           }}
                           className="inline-flex items-center gap-1 font-bold text-blue-600 dark:text-blue-400 hover:underline"
                         >
                           <span>Open Assessment / Details</span>
                           <ExternalLink className="w-3 h-3" />
-                        </a>
+                        </Link>
                       )}
                     </div>
                   </div>
@@ -340,9 +366,14 @@ export default function NotificationHistoryModal({
 
                 {!n.is_read && (
                   <button
-                    onClick={() => handleMarkRead(n.id)}
-                    className="p-1 rounded-lg text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0 cursor-pointer"
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleMarkRead(n.id);
+                    }}
+                    className="p-2 -m-1 rounded-xl text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0 cursor-pointer"
                     title="Mark as read"
+                    aria-label="Mark notification as read"
                   >
                     <CheckCheck className="w-4 h-4" />
                   </button>

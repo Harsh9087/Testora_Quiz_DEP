@@ -115,12 +115,10 @@ export default function DashboardLayout({
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === "Escape") setNotifOpen(false);
     };
-    document.addEventListener("pointerdown", handleOutside, true);
-    document.addEventListener("touchstart", handleOutside, true);
+    document.addEventListener("mousedown", handleOutside);
     document.addEventListener("keydown", handleEsc);
     return () => {
-      document.removeEventListener("pointerdown", handleOutside, true);
-      document.removeEventListener("touchstart", handleOutside, true);
+      document.removeEventListener("mousedown", handleOutside);
       document.removeEventListener("keydown", handleEsc);
     };
   }, [notifOpen]);
@@ -255,6 +253,10 @@ export default function DashboardLayout({
   };
 
   const markRead = async (id: string) => {
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, is_read: true } : n))
+    );
+    setUnreadCount((prev) => Math.max(0, prev - 1));
     try {
       await apiFetch(`/notifications/${id}/read`, { token, method: "POST" });
       fetchNotifications();
@@ -262,6 +264,8 @@ export default function DashboardLayout({
   };
 
   const markAllRead = async () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
+    setUnreadCount(0);
     try {
       await apiFetch("/notifications/read-all", { token, method: "POST" });
       fetchNotifications();
@@ -2212,15 +2216,16 @@ export default function DashboardLayout({
               {/* Notification Flyout */}
               {notifOpen && (
                 <>
-                  <div 
-                    className="fixed inset-0 z-40 cursor-pointer"
-                    onPointerDown={() => setNotifOpen(false)}
-                    onTouchStart={() => setNotifOpen(false)}
-                    onClick={() => setNotifOpen(false)}
+                  <div
+                    className="fixed inset-0 z-[55] bg-slate-950/20 sm:bg-transparent cursor-pointer"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setNotifOpen(false);
+                    }}
                     aria-hidden="true"
                   />
-                  <div className="fixed sm:absolute inset-x-3 sm:inset-x-auto sm:right-0 top-16 sm:top-auto sm:mt-2 w-auto sm:w-96 bg-white dark:bg-[#111C31] border border-[#E2E8F0] dark:border-[#263449] rounded-2xl shadow-2xl z-50 overflow-hidden animate-in fade-in duration-200">
-                  <div className="p-3.5 border-b border-[#E2E8F0] dark:border-[#263449] flex items-center justify-between gap-2 bg-[#F8FAFC] dark:bg-[#0F172A]">
+                  <div className="fixed sm:absolute inset-x-3 sm:inset-x-auto sm:right-0 top-[3.75rem] sm:top-full sm:mt-2 w-auto sm:w-96 max-h-[calc(100dvh-5rem)] flex flex-col bg-white dark:bg-[#111C31] border border-[#E2E8F0] dark:border-[#263449] rounded-2xl shadow-2xl z-[60] overflow-hidden animate-in fade-in duration-200">
+                  <div className="p-3.5 border-b border-[#E2E8F0] dark:border-[#263449] flex items-center justify-between gap-2 bg-[#F8FAFC] dark:bg-[#0F172A] shrink-0">
                     <div className="flex items-center gap-2 min-w-0">
                       <Bell className="h-4 w-4 text-[#2563EB] shrink-0" />
                       <span className="text-xs font-bold text-[#111827] dark:text-[#F1F5F9]">Notifications</span>
@@ -2232,18 +2237,24 @@ export default function DashboardLayout({
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       {unreadCount > 0 && (
-                        <button 
+                        <button
                           type="button"
-                          onClick={markAllRead}
-                          className="text-[11px] text-[#2563EB] hover:underline font-semibold cursor-pointer"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            markAllRead();
+                          }}
+                          className="text-[11px] text-[#2563EB] hover:underline font-semibold cursor-pointer px-1.5 py-1 rounded-md hover:bg-blue-50 dark:hover:bg-blue-950/50"
                         >
                           Mark all read
                         </button>
                       )}
                       <button
                         type="button"
-                        onClick={() => setNotifOpen(false)}
-                        className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 cursor-pointer"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setNotifOpen(false);
+                        }}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 cursor-pointer"
                         aria-label="Close notifications"
                         title="Close notifications"
                       >
@@ -2252,7 +2263,7 @@ export default function DashboardLayout({
                     </div>
                   </div>
 
-                  <div className="max-h-80 overflow-y-auto divide-y divide-[#E2E8F0]/60 dark:divide-[#263449]">
+                  <div className="flex-1 min-h-0 max-h-80 overflow-y-auto divide-y divide-[#E2E8F0]/60 dark:divide-[#263449]" style={{ WebkitOverflowScrolling: "touch" }}>
                     {notifications.length === 0 ? (
                       <div className="p-8 text-center text-xs text-[#64748B] dark:text-[#A3B1C6]">
                         <Bell className="h-6 w-6 mx-auto mb-2 opacity-30" />
@@ -2260,9 +2271,18 @@ export default function DashboardLayout({
                       </div>
                     ) : (
                       notifications.map((n) => (
-                        <div 
-                          key={n.id} 
+                        <div
+                          key={n.id}
+                          onClick={() => {
+                            if (!n.is_read) markRead(n.id);
+                            if (n.link) {
+                              setNotifOpen(false);
+                              router.push(n.link);
+                            }
+                          }}
                           className={`p-3.5 text-xs transition-all hover:bg-[#F8FAFC] dark:hover:bg-[#17243A] flex items-start justify-between gap-2.5 ${
+                            n.link ? "cursor-pointer" : ""
+                          } ${
                             !n.is_read ? "bg-[#EFF6FF] dark:bg-[#172B4D]/60 font-medium" : ""
                           }`}
                         >
@@ -2283,22 +2303,33 @@ export default function DashboardLayout({
                             </div>
                             <p className="text-[11px] text-[#64748B] dark:text-[#A3B1C6] leading-relaxed break-words">{n.message}</p>
                             {n.link && (
-                              <a 
+                              <Link
                                 href={n.link}
-                                onClick={() => { markRead(n.id); setNotifOpen(false); }}
-                                className="inline-flex items-center gap-1 text-[11px] text-[#2563EB] hover:underline font-medium mt-1"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (!n.is_read) markRead(n.id);
+                                  setNotifOpen(false);
+                                }}
+                                className="inline-flex items-center gap-1 text-[11px] text-[#2563EB] hover:underline font-semibold mt-1"
                               >
                                 <span>View details</span>
                                 <ExternalLink className="w-2.5 h-2.5" />
-                              </a>
+                              </Link>
                             )}
                           </div>
                           {!n.is_read && (
-                            <button 
-                              onClick={() => markRead(n.id)}
-                              className="h-2 w-2 rounded-full bg-[#2563EB] hover:scale-125 transition-all shrink-0 mt-1.5 cursor-pointer"
-                              title="Mark read"
-                            />
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                markRead(n.id);
+                              }}
+                              className="p-2 -m-1 rounded-full hover:bg-blue-100/80 dark:hover:bg-blue-900/50 transition-all shrink-0 cursor-pointer flex items-center justify-center"
+                              title="Mark as read"
+                              aria-label="Mark notification as read"
+                            >
+                              <span className="h-2.5 w-2.5 rounded-full bg-[#2563EB]" />
+                            </button>
                           )}
                         </div>
                       ))
@@ -2306,83 +2337,21 @@ export default function DashboardLayout({
                   </div>
 
                   {/* Flyout Footer: Full Notification History Link */}
-                  <div className="p-2.5 bg-[#F8FAFC] dark:bg-[#0F172A] border-t border-[#E2E8F0] dark:border-[#263449] text-center">
+                  <div className="p-2.5 bg-[#F8FAFC] dark:bg-[#0F172A] border-t border-[#E2E8F0] dark:border-[#263449] text-center shrink-0">
                     <button
-                      onClick={() => {
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
                         setNotifOpen(false);
                         setNotifHistoryModalOpen(true);
                       }}
-                      className="w-full py-1.5 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/60 dark:hover:bg-blue-900/60 text-[#2563EB] dark:text-[#60A5FA] text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-blue-200/80 dark:border-blue-800"
+                      className="w-full py-2 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/60 dark:hover:bg-blue-900/60 text-[#2563EB] dark:text-[#60A5FA] text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-blue-200/80 dark:border-blue-800"
                     >
                       <Bell className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                       <span>View Full Notification History →</span>
                     </button>
                   </div>
                   </div>
-                  {/* CHAT & DISCUSSION GROUPS (Teacher) */}
-                  <div className={`pt-2 pb-1 px-2 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ${sidebarCollapsed ? "md:hidden" : ""}`}>
-                    Chat &amp; Discussion Groups
-                  </div>
-                  <Link
-                    href="/dashboard/classrooms"
-                    onClick={closeSidebarMobile}
-                    className={`group relative w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                      sidebarCollapsed ? "md:justify-center md:px-0" : ""
-                    } ${
-                      pathname === "/dashboard/classrooms"
-                        ? "bg-blue-50/80 dark:bg-blue-950/40 text-[#2563EB] dark:text-[#60A5FA] font-bold border-l-4 border-[#2563EB] shadow-2xs"
-                        : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/60"
-                    }`}
-                  >
-                    <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                      <Users className="h-4 w-4" />
-                    </div>
-                    <span className={`truncate text-left flex-1 ${sidebarCollapsed ? "md:hidden" : ""}`}>
-                      My Classrooms
-                    </span>
-                    {!sidebarCollapsed && sidebarStats.classroomUnread !== null && sidebarStats.classroomUnread > 0 && (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-600 text-white shrink-0">
-                        {sidebarStats.classroomUnread}
-                      </span>
-                    )}
-                    {!sidebarCollapsed && <ChevronRight className="h-3.5 w-3.5 text-slate-300 shrink-0" />}
-                  </Link>
-                  <Link
-                    href="/dashboard/classrooms?view=chats"
-                    onClick={closeSidebarMobile}
-                    className={`group relative w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                      sidebarCollapsed ? "md:justify-center md:px-0" : ""
-                    } text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60`}
-                  >
-                    <div className="w-8 h-8 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
-                      <MessageSquare className="h-4 w-4" />
-                    </div>
-                    <span className={`truncate text-left flex-1 ${sidebarCollapsed ? "md:hidden" : ""}`}>Group Chats</span>
-                  </Link>
-                  <Link
-                    href="/dashboard/classrooms?view=announcements"
-                    onClick={closeSidebarMobile}
-                    className={`group relative w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                      sidebarCollapsed ? "md:justify-center md:px-0" : ""
-                    } text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60`}
-                  >
-                    <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                      <Megaphone className="h-4 w-4" />
-                    </div>
-                    <span className={`truncate text-left flex-1 ${sidebarCollapsed ? "md:hidden" : ""}`}>Announcements</span>
-                  </Link>
-                  <Link
-                    href="/dashboard/classrooms?view=assignments"
-                    onClick={closeSidebarMobile}
-                    className={`group relative w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                      sidebarCollapsed ? "md:justify-center md:px-0" : ""
-                    } text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60`}
-                  >
-                    <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                      <ClipboardList className="h-4 w-4" />
-                    </div>
-                    <span className={`truncate text-left flex-1 ${sidebarCollapsed ? "md:hidden" : ""}`}>Assignments</span>
-                  </Link>
                 </>
               )}
             </div>
