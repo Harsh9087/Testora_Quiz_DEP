@@ -305,7 +305,7 @@ export default function StudentDashboard() {
   }, [assignedExams, searchQuery, statusFilter]);
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12">
+    <div className="space-y-4 sm:space-y-5 max-w-7xl mx-auto pb-20 sm:pb-12 w-full">
       
       {/* ═══════ TOP NAVIGATION SWITCHER BAR ═══════ */}
       <div className="hidden sm:block bg-white dark:bg-[#111C31] border border-slate-200/90 dark:border-slate-800 rounded-2xl p-2.5 sm:p-3 shadow-xs space-y-2.5">
@@ -526,28 +526,27 @@ export default function StudentDashboard() {
       {activePortalTab !== "assigned" && (
         <div className="flex items-center justify-between gap-3 pt-1">
           <button
+            type="button"
             onClick={() => {
-              if (typeof window !== "undefined" && window.innerWidth < 768) {
-                window.dispatchEvent(new CustomEvent("open-sidebar-menu"));
-              } else {
-                setActivePortalTab("assigned");
-                setMobileViewingDetail(false);
-                setSelectedSubId(null);
-                setSelectedSubDetail(null);
-                window.history.pushState(null, "", "/dashboard/student");
-                window.dispatchEvent(new CustomEvent("switch-tab", { detail: "assigned" }));
-                window.scrollTo(0, 0);
-              }
+              setActivePortalTab("assigned");
+              setMobileViewingDetail(false);
+              setSelectedSubId(null);
+              setSelectedSubDetail(null);
+              window.history.pushState(null, "", "/dashboard/student");
+              window.dispatchEvent(new CustomEvent("switch-tab", { detail: "assigned" }));
+              window.scrollTo(0, 0);
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-[#111C31] border border-slate-200/90 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 hover:border-blue-300 dark:hover:border-blue-700 shadow-2xs transition-all cursor-pointer group active:scale-95"
-            title="Open Menu / Return to Dashboard"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-[#111C31] border border-slate-200/90 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 hover:border-blue-300 dark:hover:border-blue-700 shadow-2xs transition-all cursor-pointer group active:scale-95 shrink-0"
+            title="Back to Student Dashboard"
           >
             <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5 text-slate-500 dark:text-slate-400 group-hover:text-blue-600 dark:group-hover:text-blue-400" />
             <span>Back</span>
           </button>
-          <span className="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400">
-            {activePortalTab === "mock-tests" && "Mock Tests"}
+          <span className="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 truncate text-right">
+            {activePortalTab === "mock-tests" && "Mock Test Library"}
             {activePortalTab === "company-tests" && "Placement Arena"}
+            {activePortalTab === "question-bank" && "Question Bank (50 Sets)"}
+            {activePortalTab === "classrooms" && "Group Chat & Classrooms"}
             {activePortalTab === "certificates" && "Certificates"}
             {activePortalTab === "study-materials" && "Placement Study Materials & Notes"}
             {activePortalTab === "submissions" && "Completed Tests & Score Reports"}
@@ -1118,7 +1117,7 @@ export default function StudentDashboard() {
       {activePortalTab === "study-materials" && (
         <div data-tour="student-study-materials-panel">
           <Suspense fallback={<div className="p-12 text-center text-xs text-slate-400">Loading study materials...</div>}>
-            <StudyMaterialContent />
+            <StudyMaterialContent embedded />
           </Suspense>
         </div>
       )}

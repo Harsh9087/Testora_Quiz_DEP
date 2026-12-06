@@ -2045,17 +2045,33 @@ export default function TeacherDashboard() {
         </>
       ) : (
         /* Top Navigation Bar when in single module view */
-        <div className="flex items-center justify-start gap-2 pb-1 mb-1">
+        <div className="flex items-center justify-between gap-3 pt-1 pb-1">
           <button
+            type="button"
             onClick={() => {
               switchSectionTab("overview");
             }}
-            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold text-[#2563EB] dark:text-[#60A5FA] bg-[#EFF6FF] dark:bg-[#172B4D] hover:bg-blue-100 dark:hover:bg-[#1e3a66] border border-[#2563EB]/25 transition-all cursor-pointer shadow-2xs shrink-0 whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-[#111C31] border border-slate-200/90 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 hover:border-blue-300 dark:hover:border-blue-700 shadow-2xs transition-all cursor-pointer group active:scale-95 shrink-0 whitespace-nowrap"
             title="Back to Main Dashboard"
           >
-            <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+            <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5 text-slate-500 dark:text-slate-400 group-hover:text-blue-600 dark:group-hover:text-blue-400" />
             <span>Back</span>
           </button>
+          <span className="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 truncate text-right">
+            {activeSectionTab === "study-materials" && "Placement Study Materials & Notes"}
+            {activeSectionTab === "bank" && "Question Bank"}
+            {activeSectionTab === "classrooms" && "Group Chat & Classrooms"}
+            {activeSectionTab === "mock-tests" && "Mock Test Library"}
+            {(activeSectionTab === "placement-tests" || activeSectionTab === "company-tests") && "Placement Tests"}
+            {activeSectionTab === "exams" && "Live Assessments"}
+            {activeSectionTab === "create" && "Create Assessment"}
+            {activeSectionTab === "kb" && "Knowledge Base"}
+            {activeSectionTab === "students" && "Student Directory"}
+            {activeSectionTab === "reports" && "Results & Gradebook"}
+            {activeSectionTab === "certificates" && "Certificates"}
+            {activeSectionTab === "forms" && "Registration Forms"}
+            {activeSectionTab === "custom-forms" && "AI Form Studio"}
+          </span>
         </div>
       )}
 
@@ -4000,7 +4016,7 @@ export default function TeacherDashboard() {
       {activeSectionTab === "study-materials" && (
       <section id="study-materials" className="scroll-mt-16 space-y-4 animate-fadeIn">
         <Suspense fallback={<div className="p-12 text-center text-xs text-slate-400">Loading study materials...</div>}>
-          <StudyMaterialContent />
+          <StudyMaterialContent embedded />
         </Suspense>
       </section>
       )}

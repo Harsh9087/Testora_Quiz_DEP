@@ -2423,7 +2423,7 @@ export default function DashboardLayout({
         </header>
 
         {/* Main Content Body */}
-        <main className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain p-3 sm:p-4 md:p-6 bg-[#F8FAFC] dark:bg-[#0B1120] bg-texture-dots">
+        <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain p-3 sm:p-4 md:p-6 bg-[#F8FAFC] dark:bg-[#0B1120] bg-texture-dots w-full max-w-full">
           {children}
         </main>
       </div>

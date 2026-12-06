@@ -90,7 +90,7 @@ export const CATEGORY_TABS = [
   { slug: "interview_career", name: "Interview, Resume & Career", icon: "Briefcase", badge: "CAREER", badge_color: "green" },
 ];
 
-export function StudyMaterialContent() {
+export function StudyMaterialContent({ embedded = false }: { embedded?: boolean }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const categoryParam = searchParams.get("category") || "all";
@@ -105,6 +105,7 @@ export function StudyMaterialContent() {
   const [userBalance, setUserBalance] = useState<number | null>(null);
   const [page, setPage] = useState<number>(1);
   const [totalNotes, setTotalNotes] = useState<number>(0);
+  const [libraryTotalNotes, setLibraryTotalNotes] = useState<number>(0);
   const [totalPages, setTotalPages] = useState<number>(1);
   const [bookmarkedOnly, setBookmarkedOnly] = useState<boolean>(false);
   const [shareNoteTarget, setShareNoteTarget] = useState<StudyMaterialItem | null>(null);
@@ -201,6 +202,14 @@ export function StudyMaterialContent() {
           // Put "all" at the front or match order
           const sorted = [...data].sort((a, b) => (a.slug === "all" ? -1 : b.slug === "all" ? 1 : 0));
           setCategoriesList(sorted);
+          const allEntry = sorted.find((c: any) => c.slug === "all");
+          const sumNonAll = sorted
+            .filter((c: any) => c.slug !== "all")
+            .reduce((acc: number, c: any) => acc + (Number(c.count) || 0), 0);
+          const overallCount = (allEntry && Number(allEntry.count) > 0 ? Number(allEntry.count) : 0) || sumNonAll;
+          if (overallCount > 0) {
+            setLibraryTotalNotes(overallCount);
+          }
         }
       }
     } catch {}
@@ -243,7 +252,11 @@ export function StudyMaterialContent() {
       if (res.ok) {
         const data = await res.json();
         setMaterials(Array.isArray(data?.items) ? data.items : Array.isArray(data) ? data : []);
-        setTotalNotes(typeof data?.total === "number" ? data.total : (Array.isArray(data) ? data.length : 0));
+        const fetchedTotal = typeof data?.total === "number" ? data.total : (Array.isArray(data) ? data.length : 0);
+        setTotalNotes(fetchedTotal);
+        if (selectedCategory === "all" && paidFilter === "all" && !bookmarkedOnly && !searchQuery.trim() && fetchedTotal > 0) {
+          setLibraryTotalNotes(fetchedTotal);
+        }
         setTotalPages(typeof data?.total_pages === "number" ? data.total_pages : 1);
       }
     } catch (err) {
@@ -519,56 +532,54 @@ export function StudyMaterialContent() {
   };
 
   return (
-    <div className="space-y-4 pb-12 animate-in fade-in duration-200">
-      {/* ═══════ COMPACT RETURN BAR TO DASHBOARD ═══════ */}
-      <div className="flex items-center justify-between gap-3 pt-1">
-        <button
-          type="button"
-          onClick={() => {
-            if (typeof window !== "undefined" && window.innerWidth < 768) {
-              window.dispatchEvent(new CustomEvent("open-sidebar-menu"));
-            } else {
+    <div className="space-y-4 pb-20 sm:pb-12 animate-in fade-in duration-200 max-w-full">
+      {/* ═══════ COMPACT RETURN BAR TO DASHBOARD (Standalone Route Only) ═══════ */}
+      {!embedded && (
+        <div className="flex items-center justify-between gap-3 pt-1">
+          <button
+            type="button"
+            onClick={() => {
               router.push(role === "teacher" ? "/dashboard/teacher" : "/dashboard/student");
-            }
-          }}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-[#111C31] border border-slate-200/90 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 hover:border-blue-300 dark:hover:border-blue-700 shadow-2xs transition-all cursor-pointer group active:scale-95"
-          title="Open Menu / Return to Dashboard"
-        >
-          <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5 text-slate-500 dark:text-slate-400 group-hover:text-blue-600 dark:group-hover:text-blue-400" />
-          <span>Back</span>
-        </button>
-        <span className="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400">
-          Placement Study Materials &amp; Notes
-        </span>
-      </div>
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-[#111C31] border border-slate-200/90 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 hover:border-blue-300 dark:hover:border-blue-700 shadow-2xs transition-all cursor-pointer group active:scale-95 shrink-0"
+            title="Return to Dashboard"
+          >
+            <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5 text-slate-500 dark:text-slate-400 group-hover:text-blue-600 dark:group-hover:text-blue-400" />
+            <span>Back</span>
+          </button>
+          <span className="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 truncate text-right">
+            Placement Study Materials &amp; Notes
+          </span>
+        </div>
+      )}
 
       {/* ═══════ HEADER BANNER ═══════ */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-r from-[#1E1B4B] via-[#2E1065] to-[#0F172A] border border-purple-500/25 p-5 sm:p-7 text-white shadow-xl">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-r from-[#1E1B4B] via-[#2E1065] to-[#0F172A] border border-purple-500/25 p-4 sm:p-7 text-white shadow-xl">
         <div className="absolute top-0 right-0 -mr-10 -mt-10 w-48 h-48 bg-purple-500/15 rounded-full blur-2xl pointer-events-none" />
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1.5 max-w-2xl">
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-black uppercase tracking-wider bg-purple-500/20 text-purple-300 border border-purple-400/30">
-                <Sparkles className="w-3 h-3 fill-purple-300" /> Premium Study Resources
+          <div className="space-y-2 max-w-2xl min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[10.5px] font-black uppercase tracking-wider bg-purple-500/20 text-purple-300 border border-purple-400/30 whitespace-nowrap">
+                <Sparkles className="w-3 h-3 fill-purple-300 shrink-0" /> Premium Study Resources
               </span>
-              <span className="text-[11px] text-purple-300/80 font-medium">
+              <span className="text-[11px] text-purple-300/85 font-medium whitespace-nowrap">
                 Verified Placement Kits
               </span>
             </div>
-            <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-white">
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-white leading-snug">
               Testora Quiz Learning Hub — Study Notes
             </h1>
             <p className="text-xs sm:text-sm text-purple-200/80 leading-relaxed">
               Curated placement preparation kits, aptitude &amp; reasoning handbooks, coding guides, JEE/NEET/GATE/CAT/UPSC notes in downloadable PDF and editable Word (.docx) formats.
             </p>
-            <div className="flex flex-wrap items-center gap-2 pt-1.5">
-              <a href="/dashboard/student?tab=mock-tests" className="px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-[11px] font-bold text-white transition-colors">
-                39 Approved Mock Tests
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <a href="/dashboard/student?tab=mock-tests" className="px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-[11px] font-bold text-white transition-colors whitespace-nowrap">
+                50+ Mock Tests
               </a>
-              <span className="px-2.5 py-1 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-[11px] font-bold text-emerald-200">
-                {totalNotes > 0 ? totalNotes : "110+"} Study Notes (PDF &amp; Word)
+              <span className="px-2.5 py-1 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-[11px] font-bold text-emerald-200 whitespace-nowrap">
+                {libraryTotalNotes > 0 ? libraryTotalNotes : totalNotes > 0 ? totalNotes : "110+"} Study Notes (PDF &amp; Word)
               </span>
-              <a href="/dashboard/student?tab=question-bank" className="px-2.5 py-1 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/30 text-[11px] font-bold text-indigo-200 transition-colors">
+              <a href="/dashboard/student?tab=question-bank" className="px-2.5 py-1 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/30 text-[11px] font-bold text-indigo-200 transition-colors whitespace-nowrap">
                 50 Sets · 2,500+ Question Bank Qs
               </a>
             </div>
@@ -583,28 +594,30 @@ export function StudyMaterialContent() {
                   setUploadError(null);
                   setShowUploadModal(true);
                 }}
-                className="px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black flex items-center justify-center gap-1.5 shadow-md cursor-pointer active:scale-95 transition-all"
+                className="px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black flex items-center justify-center gap-1.5 shadow-md cursor-pointer active:scale-95 transition-all whitespace-nowrap"
               >
                 <Plus className="w-4 h-4 stroke-[2.5]" />
                 <span>Upload Study Note</span>
               </button>
             )}
-            <div className="p-3 sm:p-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center font-black shadow-xs">
-                <Coins className="w-5 h-5 fill-slate-950" />
-              </div>
-              <div>
-                <span className="text-[10px] uppercase font-bold text-purple-200 tracking-wider block">
-                  Your Wallet Balance
-                </span>
-                <div className="text-base sm:text-lg font-black text-amber-300 leading-tight">
-                  {userBalance !== null ? `${userBalance.toLocaleString()} Credits` : "Loading..."}
+            <div className="p-3 sm:p-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 flex items-center justify-between gap-3 w-full sm:w-auto">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center font-black shadow-xs shrink-0">
+                  <Coins className="w-5 h-5 fill-slate-950" />
+                </div>
+                <div className="min-w-0">
+                  <span className="text-[10px] uppercase font-bold text-purple-200 tracking-wider block truncate">
+                    Your Wallet Balance
+                  </span>
+                  <div className="text-base sm:text-lg font-black text-amber-300 leading-tight truncate">
+                    {userBalance !== null ? `${userBalance.toLocaleString()} Credits` : "Loading..."}
+                  </div>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={openRechargeModal}
-                className="ml-1 px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
+                className="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95 shrink-0 whitespace-nowrap"
               >
                 + Recharge
               </button>
@@ -616,7 +629,7 @@ export function StudyMaterialContent() {
       {/* ═══════ SEARCH & CATEGORY FILTER BAR ═══════ */}
       <div className="space-y-3">
         {/* Category Pills */}
-        <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-1">
+        <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-1 px-0.5 max-w-full touch-pan-x">
           {categoriesList.map((tab) => {
             const isSelected = selectedCategory === tab.slug;
             const getIcon = () => {
@@ -638,9 +651,9 @@ export function StudyMaterialContent() {
                 key={tab.slug}
                 type="button"
                 onClick={() => handleCategorySelect(tab.slug)}
-                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                className={`flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                   isSelected
-                    ? "bg-purple-600 text-white shadow-md shadow-purple-600/25 scale-[1.02]"
+                    ? "bg-purple-600 text-white shadow-sm shadow-purple-600/25"
                     : "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800"
                 }`}
               >
@@ -670,7 +683,7 @@ export function StudyMaterialContent() {
         </div>
 
         {/* Search & Free/Paid Filter Controls */}
-        <div className="flex flex-col sm:flex-row items-center gap-2.5 justify-between">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 justify-between">
           <div className="relative w-full sm:max-w-md">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -690,11 +703,11 @@ export function StudyMaterialContent() {
             )}
           </div>
 
-          <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl shrink-0 self-end sm:self-auto">
+          <div className="grid grid-cols-2 sm:flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl shrink-0 w-full sm:w-auto">
             <button
               type="button"
               onClick={() => setPaidFilter("all")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center justify-center whitespace-nowrap ${
                 paidFilter === "all"
                   ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs"
                   : "text-slate-500 dark:text-slate-400 hover:text-slate-900"
@@ -705,7 +718,7 @@ export function StudyMaterialContent() {
             <button
               type="button"
               onClick={() => setPaidFilter("free")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center justify-center whitespace-nowrap ${
                 paidFilter === "free"
                   ? "bg-emerald-600 text-white shadow-2xs"
                   : "text-slate-500 dark:text-slate-400 hover:text-slate-900"
@@ -716,7 +729,7 @@ export function StudyMaterialContent() {
             <button
               type="button"
               onClick={() => setPaidFilter("paid")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center justify-center whitespace-nowrap ${
                 paidFilter === "paid"
                   ? "bg-purple-600 text-white shadow-2xs"
                   : "text-slate-500 dark:text-slate-400 hover:text-slate-900"
@@ -727,7 +740,7 @@ export function StudyMaterialContent() {
             <button
               type="button"
               onClick={() => setBookmarkedOnly(!bookmarkedOnly)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center gap-1 ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1 whitespace-nowrap ${
                 bookmarkedOnly
                   ? "bg-amber-500 text-white shadow-2xs"
                   : "text-slate-500 dark:text-slate-400 hover:text-slate-900"
