@@ -1340,56 +1340,6 @@ export default function DashboardLayout({
                     )}
                   </a>
 
-                  {/* My Verified Certificates (Student) */}
-                  <a
-                    href="/dashboard/student?tab=certificates"
-                    onClick={(e) => {
-                      closeSidebarMobile();
-                      if (pathname === "/dashboard/student") {
-                        e.preventDefault();
-                        window.dispatchEvent(new CustomEvent("switch-tab", { detail: "certificates" }));
-                        window.history.pushState(null, "", "/dashboard/student?tab=certificates");
-                        setCurrentTab("certificates");
-                      }
-                    }}
-                    className={`group relative w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                      sidebarCollapsed ? "md:justify-center md:px-0" : ""
-                    } ${
-                      pathname === "/dashboard/student" && currentTab === "certificates"
-                        ? "bg-blue-50/90 text-[#2563EB] dark:bg-blue-950/60 dark:text-[#60A5FA] border border-blue-200/80 dark:border-blue-900/60 font-bold shadow-xs"
-                        : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 border border-transparent"
-                    }`}
-                  >
-                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 ${
-                      pathname === "/dashboard/student" && currentTab === "certificates"
-                        ? "bg-amber-500 text-white shadow-xs shadow-amber-500/25"
-                        : "bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400"
-                    }`}>
-                      <Award className="h-4 w-4" />
-                    </div>
-                    <div className={`flex flex-col text-left flex-1 min-w-0 ${sidebarCollapsed ? "md:hidden" : ""}`}>
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
-                          My Certificates
-                        </span>
-                        <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 shrink-0">
-                          Verified
-                        </span>
-                      </div>
-                      <span className="text-[9.5px] text-slate-400 dark:text-slate-500 font-medium truncate">
-                        Passing &amp; Merit Credentials
-                      </span>
-                    </div>
-                    {!sidebarCollapsed && (
-                      <ChevronRight className="h-3.5 w-3.5 text-slate-300 dark:text-slate-600 group-hover:text-slate-500 dark:group-hover:text-slate-400 shrink-0 transition-transform group-hover:translate-x-0.5" />
-                    )}
-                    {sidebarCollapsed && (
-                      <span className="hidden md:block absolute left-full ml-3 px-2.5 py-1 bg-[#0F172A] text-white text-xs font-medium rounded-lg shadow-xl whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-all z-50">
-                        My Verified Certificates
-                      </span>
-                    )}
-                  </a>
-
                   {/* Company Placement Tests Section (TCS, Infosys, HCL, etc.) */}
                   <a
                     href="/dashboard/student?tab=company-tests"
@@ -1535,6 +1485,56 @@ export default function DashboardLayout({
                     {sidebarCollapsed && (
                       <span className="hidden md:block absolute left-full ml-3 px-2.5 py-1 bg-[#0F172A] text-white text-xs font-medium rounded-lg shadow-xl whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-all z-50">
                         Study Materials &amp; Notes
+                      </span>
+                    )}
+                  </a>
+
+                  {/* My Verified Certificates (Student) */}
+                  <a
+                    href="/dashboard/student?tab=certificates"
+                    onClick={(e) => {
+                      closeSidebarMobile();
+                      if (pathname === "/dashboard/student") {
+                        e.preventDefault();
+                        window.dispatchEvent(new CustomEvent("switch-tab", { detail: "certificates" }));
+                        window.history.pushState(null, "", "/dashboard/student?tab=certificates");
+                        setCurrentTab("certificates");
+                      }
+                    }}
+                    className={`group relative w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                      sidebarCollapsed ? "md:justify-center md:px-0" : ""
+                    } ${
+                      pathname === "/dashboard/student" && currentTab === "certificates"
+                        ? "bg-blue-50/90 text-[#2563EB] dark:bg-blue-950/60 dark:text-[#60A5FA] border border-blue-200/80 dark:border-blue-900/60 font-bold shadow-xs"
+                        : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 border border-transparent"
+                    }`}
+                  >
+                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 ${
+                      pathname === "/dashboard/student" && currentTab === "certificates"
+                        ? "bg-amber-500 text-white shadow-xs shadow-amber-500/25"
+                        : "bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400"
+                    }`}>
+                      <Award className="h-4 w-4" />
+                    </div>
+                    <div className={`flex flex-col text-left flex-1 min-w-0 ${sidebarCollapsed ? "md:hidden" : ""}`}>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
+                          My Certificates
+                        </span>
+                        <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 shrink-0">
+                          Verified
+                        </span>
+                      </div>
+                      <span className="text-[9.5px] text-slate-400 dark:text-slate-500 font-medium truncate">
+                        Passing &amp; Merit Credentials
+                      </span>
+                    </div>
+                    {!sidebarCollapsed && (
+                      <ChevronRight className="h-3.5 w-3.5 text-slate-300 dark:text-slate-600 group-hover:text-slate-500 dark:group-hover:text-slate-400 shrink-0 transition-transform group-hover:translate-x-0.5" />
+                    )}
+                    {sidebarCollapsed && (
+                      <span className="hidden md:block absolute left-full ml-3 px-2.5 py-1 bg-[#0F172A] text-white text-xs font-medium rounded-lg shadow-xl whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-all z-50">
+                        My Verified Certificates
                       </span>
                     )}
                   </a>
