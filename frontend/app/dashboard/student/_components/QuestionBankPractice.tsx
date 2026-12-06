@@ -97,8 +97,9 @@ export default function QuestionBankPractice() {
   const [loadingKeys, setLoadingKeys] = useState(false);
   const [keyTab, setKeyTab] = useState<"key" | "solutions">("key");
 
-  // Share Modal State
+  // Share & Download Dropdown State
   const [shareSetTarget, setShareSetTarget] = useState<QuestionBankSetSummary | null>(null);
+  const [openSetDownloadId, setOpenSetDownloadId] = useState<string | null>(null);
 
   // Mode 2: Individual Topic Drill State (paginated)
   const [items, setItems] = useState<PracticeQuestionItem[]>([]);
@@ -146,6 +147,20 @@ export default function QuestionBankPractice() {
   useEffect(() => {
     fetchSets();
   }, [activeToken, selectedSetCat, selectedSetDiff, setPage, setSearch]);
+
+  useEffect(() => {
+    if (!openSetDownloadId) return;
+    const onDoc = () => setOpenSetDownloadId(null);
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpenSetDownloadId(null);
+    };
+    document.addEventListener("click", onDoc);
+    window.addEventListener("keydown", onEsc);
+    return () => {
+      document.removeEventListener("click", onDoc);
+      window.removeEventListener("keydown", onEsc);
+    };
+  }, [openSetDownloadId]);
 
   useEffect(() => {
     setSetPage(1);
@@ -574,20 +589,42 @@ export default function QuestionBankPractice() {
                       >
                         <KeyRound className="w-3 h-3" /> Key
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => downloadSetDoc(s, "pdf")}
-                        className="flex-1 py-1.5 px-2 rounded-lg bg-emerald-600 text-white text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
-                      >
-                        <Download className="w-3 h-3" /> PDF
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => downloadSetDoc(s, "docx")}
-                        className="flex-1 py-1.5 px-2 rounded-lg border border-slate-300 dark:border-slate-700 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
-                      >
-                        <FileText className="w-3 h-3" /> Word
-                      </button>
+                      <div className="relative flex-1" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          onClick={() => setOpenSetDownloadId(openSetDownloadId === s.id ? null : s.id)}
+                          className="w-full py-1.5 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
+                          title="Download PDF or Word"
+                        >
+                          <Download className="w-3 h-3" /> <span>Download</span>
+                        </button>
+                        {openSetDownloadId === s.id && (
+                          <div className="absolute right-0 bottom-full mb-2 w-48 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-1.5 z-30 space-y-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenSetDownloadId(null);
+                                downloadSetDoc(s, "pdf");
+                              }}
+                              className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-left text-xs font-bold text-slate-800 dark:text-slate-100 cursor-pointer"
+                            >
+                              <Download className="w-3.5 h-3.5 text-emerald-600" />
+                              <span>PDF (.pdf)</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenSetDownloadId(null);
+                                downloadSetDoc(s, "docx");
+                              }}
+                              className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-950/50 text-left text-xs font-bold text-slate-800 dark:text-slate-100 cursor-pointer"
+                            >
+                              <FileText className="w-3.5 h-3.5 text-blue-600" />
+                              <span>Word (.docx)</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
                       {canShareToClassroom && (
                         <button
                           type="button"

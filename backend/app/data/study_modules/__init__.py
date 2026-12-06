@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List
 
+from app.data.study_deep import apply_deep_enrichment
 from app.data.study_modules.quant_aptitude import NOTES as QUANT_NOTES
 from app.data.study_modules.logical_reasoning import NOTES as LR_NOTES
 from app.data.study_modules.verbal_english import NOTES as VERBAL_NOTES
@@ -94,5 +95,5 @@ def get_all_study_notes() -> List[Dict[str, Any]]:
             raise ValueError(f"Duplicate study note slug/title detected: {slug} | {title}")
         seen_slugs.add(slug)
         seen_titles.add(title)
-        out.append(_enrich_note_baseline(raw))
+        out.append(_enrich_note_baseline(apply_deep_enrichment(raw)))
     return out

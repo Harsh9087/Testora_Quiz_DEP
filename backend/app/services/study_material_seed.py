@@ -99,10 +99,26 @@ def seed_initial_study_materials(db: Session) -> dict:
                 existing.docx_url = docx_url
                 existing.docx_size_mb = docx_mb
                 changed = True
-            if (existing.file_size_mb or 0) <= 0.01:
-                existing.file_size_mb = pdf_mb
-                changed = True
-            if not existing.exam_name and item.get("exam_name"):
+            if existing.created_by_id is None:
+                if abs((existing.file_size_mb or 0) - pdf_mb) >= 0.01:
+                    existing.file_size_mb = pdf_mb
+                    changed = True
+                if docx_url and abs((existing.docx_size_mb or 0) - docx_mb) >= 0.01:
+                    existing.docx_size_mb = docx_mb
+                    changed = True
+                if (existing.pages_count or 0) != int(item.get("page_count", 5)):
+                    existing.pages_count = int(item.get("page_count", 5))
+                    changed = True
+                if item.get("pdf_sha256") and existing.checksum_sha256 != item.get("pdf_sha256"):
+                    existing.checksum_sha256 = item.get("pdf_sha256")
+                    changed = True
+            else:
+                if (existing.file_size_mb or 0) <= 0.01:
+                    existing.file_size_mb = pdf_mb
+                    changed = True
+                if (existing.pages_count or 0) < item.get("page_count", 5):
+                    existing.pages_count = item.get("page_count", 5)
+                    changed = True
                 existing.exam_name = item.get("exam_name")
                 changed = True
             if not existing.company_name and item.get("company_name"):
