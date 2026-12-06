@@ -13,9 +13,6 @@ import {
   Edit2,
   Check,
   RefreshCw,
-  LogOut,
-  Sun,
-  Moon,
   ChevronDown,
   ChevronUp,
   ArrowLeft,
@@ -25,7 +22,6 @@ import {
   Download,
   Clock,
   Zap,
-  Sliders,
   CheckCircle2,
   LayoutDashboard
 } from "lucide-react";
@@ -34,7 +30,6 @@ import { downloadInvoicePdf } from "@/lib/invoiceDownload";
 import { useAuthStore } from "@/store/authStore";
 import { useToast } from "@/components/Toast";
 import CreditRechargeModal from "../_components/CreditRechargeModal";
-import PlatformSettingsAndGuide from "@/components/PlatformSettingsAndGuide";
 
 interface UserProfileData {
   id: string;
@@ -80,7 +75,7 @@ interface CreditLedgerRecord {
 
 export default function TeacherProfilePage() {
   const router = useRouter();
-  const { token, fullName, role, logout, updateFullName } = useAuthStore();
+  const { token, fullName, role, updateFullName } = useAuthStore();
   const { showToast } = useToast();
 
   const [loading, setLoading] = useState<boolean>(true);
@@ -100,11 +95,9 @@ export default function TeacherProfilePage() {
   const [expandWallet, setExpandWallet] = useState<boolean>(true);
   const [expandInvoices, setExpandInvoices] = useState<boolean>(false);
   const [expandLedger, setExpandLedger] = useState<boolean>(false);
-  const [expandSettings, setExpandSettings] = useState<boolean>(true);
 
   // Modals
   const [rechargeModalOpen, setRechargeModalOpen] = useState<boolean>(false);
-  const [themeMode, setThemeMode] = useState<"light" | "dark">("light");
 
   const getAvatarUrl = (url?: string | null) => {
     if (!url || url.trim() === "" || url.toLowerCase() === "none") return null;
@@ -190,29 +183,6 @@ export default function TeacherProfilePage() {
       showToast(err.message || "Failed to remove photo", "error");
     } finally {
       setSaving(false);
-    }
-  };
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const saved = (localStorage.getItem("theme_mode") || localStorage.getItem("theme")) as "light" | "dark" | null;
-      setThemeMode(saved === "dark" ? "dark" : "light");
-    }
-  }, []);
-
-  const toggleTheme = () => {
-    const nextMode = themeMode === "light" ? "dark" : "light";
-    setThemeMode(nextMode);
-    if (nextMode === "dark") {
-      document.documentElement.classList.add("dark");
-      document.documentElement.setAttribute("data-theme", "dark");
-      localStorage.setItem("theme", "dark");
-      localStorage.setItem("theme_mode", "dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-      document.documentElement.setAttribute("data-theme", "light");
-      localStorage.setItem("theme", "light");
-      localStorage.setItem("theme_mode", "light");
     }
   };
 
@@ -936,66 +906,6 @@ export default function TeacherProfilePage() {
                 </div>
               </>
             )}
-          </div>
-        )}
-      </div>
-
-      {/* ══════════════════════════════════════════════════════
-          BLOCK 5: ACCOUNT SETTINGS & PREFERENCES (Collapsible)
-         ══════════════════════════════════════════════════════ */}
-      <div className="bg-white dark:bg-[#111C31] border border-slate-200/90 dark:border-[#263449] rounded-2xl sm:rounded-3xl overflow-hidden shadow-xs transition-colors">
-        {/* Clickable Header Block */}
-        <div 
-          onClick={() => setExpandSettings(!expandSettings)}
-          className="flex items-center justify-between p-3.5 sm:p-4 cursor-pointer hover:bg-slate-50 dark:hover:bg-[#15233D]/60 transition-colors select-none"
-        >
-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-            <div className="h-9 w-9 rounded-xl bg-slate-500/15 text-slate-600 dark:text-slate-400 flex items-center justify-center shrink-0">
-              <Sliders className="h-5 w-5" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
-                Account Settings
-              </div>
-              <div className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                Theme appearance, platform settings, and sign out
-              </div>
-            </div>
-          </div>
-
-          <div>
-            {expandSettings ? (
-              <ChevronUp className="h-4 w-4 text-slate-400" />
-            ) : (
-              <ChevronDown className="h-4 w-4 text-slate-400" />
-            )}
-          </div>
-        </div>
-
-        {/* Expandable Body */}
-        {expandSettings && (
-          <div className="p-3.5 sm:p-5 pt-0 border-t border-slate-100 dark:border-[#263449] space-y-4 mt-1">
-            {/* Embedded Platform Feature Guides, Route Diagnostics & Preferences */}
-            <PlatformSettingsAndGuide
-              currentRole="teacher"
-              themeMode={themeMode}
-              onToggleTheme={toggleTheme}
-            />
-
-            {/* Sign Out Action */}
-            <div className="pt-1">
-              <button
-                type="button"
-                onClick={() => {
-                  logout();
-                  router.push("/login");
-                }}
-                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-red-300 dark:border-red-900/60 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20 text-xs font-bold transition-all cursor-pointer shadow-2xs active:scale-95"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                <span>Sign Out Account</span>
-              </button>
-            </div>
           </div>
         )}
       </div>
