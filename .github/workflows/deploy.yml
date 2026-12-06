@@ -8,6 +8,7 @@ on:
       - "backend/**"
       - "frontend/**"
       - "docker-compose.yml"
+      - ".github/workflows/deploy.yml"
   workflow_dispatch:
     inputs:
       commit_sha:
@@ -193,32 +194,14 @@ jobs:
 
           # Flush SQLite WAL into host quiz.db before replacing the backend container.
           if [ "$(docker inspect -f '{{.State.Running}}' testora_quiz_backend 2>/dev/null || echo false)" = "true" ]; then
-            docker exec testora_quiz_backend python3 -c '
-import sqlite3
-con = sqlite3.connect("/app/quiz.db", timeout=30.0)
-res = con.execute("PRAGMA wal_checkpoint(TRUNCATE);").fetchone()
-con.close()
-print("WAL_CHECKPOINT=", res)
-assert res[0] == 0, f"SQLite WAL busy during checkpoint: {res}"
-'
+            docker exec testora_quiz_backend python3 -c 'import sqlite3; con = sqlite3.connect("/app/quiz.db", timeout=30.0); res = con.execute("PRAGMA wal_checkpoint(TRUNCATE);").fetchone(); con.close(); print("WAL_CHECKPOINT=", res); assert res[0] == 0, f"SQLite WAL busy during checkpoint: {res}"'
           fi
 
           # Create SQLite-safe hot backup and verify integrity + back up persistent uploads before updating.
           mkdir -p /var/www/testora-quiz/backups
           BACKUP_STAMP="$(date -u +%Y%m%d_%H%M%S)"
           DB_BACKUP="/var/www/testora-quiz/backups/quiz_pre_${SHORT_SHA}_${BACKUP_STAMP}.db"
-          python3 - "$DB_BACKUP" <<'PYBACKUP'
-import sqlite3, sys
-dst_path = sys.argv[1]
-src = sqlite3.connect("backend/quiz.db", timeout=30.0)
-dst = sqlite3.connect(dst_path)
-src.backup(dst)
-chk = dst.execute("PRAGMA integrity_check;").fetchone()
-dst.close()
-src.close()
-print("DB_BACKUP_INTEGRITY=", dst_path, chk)
-assert chk and chk[0] == "ok", f"Backup integrity check failed: {chk}"
-PYBACKUP
+          python3 -c 'import sqlite3, sys; dst_path = sys.argv[1]; src = sqlite3.connect("backend/quiz.db", timeout=30.0); dst = sqlite3.connect(dst_path); src.backup(dst); chk = dst.execute("PRAGMA integrity_check;").fetchone(); dst.close(); src.close(); print("DB_BACKUP_INTEGRITY=", dst_path, chk); assert chk and chk[0] == "ok", f"Backup integrity check failed: {chk}"' "$DB_BACKUP"
           tar -czf "/var/www/testora-quiz/backups/uploads_pre_${SHORT_SHA}_${BACKUP_STAMP}.tar.gz" -C backend uploads
           ls -1t /var/www/testora-quiz/backups/quiz_pre_*.db 2>/dev/null | tail -n +11 | xargs -r rm -f
           ls -1t /var/www/testora-quiz/backups/uploads_pre_*.tar.gz 2>/dev/null | tail -n +11 | xargs -r rm -f
