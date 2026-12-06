@@ -1,14 +1,20 @@
 import os
 import hashlib
 import json
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Query
+import mimetypes
+from pathlib import Path
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Query, Request
 from fastapi.responses import FileResponse
+from jose import jwt
+from pydantic import BaseModel
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 from typing import List, Optional, Dict, Any
 from app.database import get_db
 from app.models.user import User
 from app.models.document import Document, DocumentChunk
-from app.models.question import Question
+from app.models.exam import Exam
+from app.models.question import Question, QuestionBankSet
 from app.models.institution import Subject
 from app.schemas.kb import (
     DocumentResponse, SearchQuery, SearchResultItem, QuestionResponse, 
@@ -17,7 +23,7 @@ from app.schemas.kb import (
 from app.services.rag_service import RAGService
 from app.services.ai_service import AIService
 from app.services.storage_service import storage_service
-from app.utils.security import RoleChecker, get_current_user
+from app.utils.security import RoleChecker, get_current_user, get_optional_current_user
 from app.utils.rate_limiter import rate_limit_dependency
 from app.config import settings
 
@@ -292,17 +298,58 @@ def generate_ai_questions(
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"AI Question Generation failed: {str(e)}")
 
+class PracticeAnswerCheck(BaseModel):
+    selected_answer: str
+
+
+def _can_manage_bank_question(
+    q: Question,
+    current_user: User,
+    workspace_id: str,
+    db: Session,
+) -> bool:
+    if current_user.role in ("super_admin", "inst_admin"):
+        return True
+    if q.is_public_practice and not q.created_by:
+        return False
+    if q.workspace_id == workspace_id or q.created_by == current_user.id:
+        return True
+    if q.exam_id:
+        ex = db.query(Exam).filter(Exam.id == q.exam_id).first()
+        if ex and (ex.workspace_id == workspace_id or ex.created_by == current_user.id):
+            return True
+    return False
+
+
 @router.get("/questions", response_model=List[QuestionResponse])
 def list_questions(
     db: Session = Depends(get_db),
+    current_workspace: Workspace = Depends(get_current_workspace),
+    current_user: User = Depends(teacher_required),
     subject_id: Optional[str] = None,
     difficulty: Optional[str] = None,
     is_approved: Optional[bool] = None
 ):
-    """Lists questions in the bank matching filters."""
+    """Lists questions authorized for the current teacher workspace (never cross-workspace leaks)."""
+    my_exam_ids = [
+        e.id
+        for e in db.query(Exam.id).filter(
+            Exam.is_deleted == False,
+            or_(Exam.workspace_id == current_workspace.id, Exam.created_by == current_user.id)
+        ).all()
+    ]
     query = db.query(Question).filter(Question.is_deleted == False)
+    if current_user.role != "super_admin":
+        access_clauses = [
+            Question.is_public_practice == True,
+            Question.workspace_id == current_workspace.id,
+            Question.created_by == current_user.id,
+        ]
+        if my_exam_ids:
+            access_clauses.append(Question.exam_id.in_(my_exam_ids))
+        query = query.filter(or_(*access_clauses))
+
     if subject_id:
-        from sqlalchemy import func
         query = query.filter(func.lower(Question.subject_id) == func.lower(subject_id.strip()))
     if difficulty:
         query = query.filter(Question.difficulty == difficulty)
@@ -310,64 +357,568 @@ def list_questions(
         query = query.filter(Question.is_approved == is_approved)
     return query.all()
 
+
 @router.get("/questions/bank")
 def list_bank_questions(
     subject_id: Optional[str] = None,
+    category: Optional[str] = None,
+    company_name: Optional[str] = None,
+    question_bank_set_id: Optional[str] = None,
     difficulty: Optional[str] = None,
+    question_type: Optional[str] = None,
+    scope: Optional[str] = Query(None, description="all | my_bank | curated"),
     search: Optional[str] = None,
     tags: Optional[str] = None,
+    skip: int = 0,
+    limit: Optional[int] = Query(None, ge=1, le=3000),
+    current_workspace: Workspace = Depends(get_current_workspace),
+    current_user: User = Depends(teacher_required),
     db: Session = Depends(get_db)
 ):
-    """Returns curated reusable Question Bank library."""
+    """
+    Returns authorized Question Bank items for Teachers / Admins:
+    - Shared curated practice bank (is_public_practice == True, exam_id is None)
+    - Teacher's own workspace bank questions (workspace_id / created_by / own exam bank)
+    Strictly prevents exposing private questions from other teachers or institutions.
+    """
+    my_exam_ids = [
+        e.id
+        for e in db.query(Exam.id).filter(
+            Exam.is_deleted == False,
+            or_(Exam.workspace_id == current_workspace.id, Exam.created_by == current_user.id)
+        ).all()
+    ]
+
     query = db.query(Question).filter(
         Question.is_deleted == False,
-        (Question.is_bank_question == True) | (Question.is_approved == True)
+        or_(Question.is_bank_question == True, Question.is_public_practice == True, Question.is_approved == True)
     )
+
+    my_clauses = [
+        Question.workspace_id == current_workspace.id,
+        Question.created_by == current_user.id,
+    ]
+    if my_exam_ids:
+        my_clauses.append(Question.exam_id.in_(my_exam_ids))
+
+    scope_val = (scope or "all").lower().strip()
+    if scope_val == "curated":
+        query = query.filter(Question.is_public_practice == True)
+    elif scope_val == "my_bank":
+        query = query.filter(or_(*my_clauses))
+    elif current_user.role != "super_admin":
+        query = query.filter(or_(Question.is_public_practice == True, *my_clauses))
+
     if subject_id:
         query = query.filter(Question.subject_id == subject_id)
-    if difficulty:
-        query = query.filter(Question.difficulty == difficulty)
-    if search:
-        from sqlalchemy import func
-        query = query.filter(func.lower(Question.question_text).contains(search.lower()))
+    if question_bank_set_id:
+        query = query.filter(Question.question_bank_set_id == question_bank_set_id)
+    if category and category.lower() != "all":
+        query = query.filter(func.lower(Question.category) == category.strip().lower())
+    if company_name and company_name.lower() != "all":
+        query = query.filter(func.lower(Question.company_name) == company_name.strip().lower())
+    if difficulty and difficulty.lower() != "all":
+        query = query.filter(func.lower(Question.difficulty) == difficulty.strip().lower())
+    if question_type and question_type.lower() != "all":
+        query = query.filter(func.lower(Question.question_type) == question_type.strip().lower())
+    if search and search.strip():
+        term = f"%{search.strip().lower()}%"
+        query = query.filter(
+            or_(
+                func.lower(Question.question_text).like(term),
+                func.lower(Question.topic).like(term),
+                func.lower(Question.category).like(term),
+                func.lower(Question.company_name).like(term),
+                func.lower(Question.tags).like(term),
+            )
+        )
     if tags:
         query = query.filter(Question.tags.contains(tags))
-        
-    questions = query.order_by(Question.created_at.desc()).all()
+
+    ordered_q = query.order_by(Question.created_at.desc())
+    if skip:
+        ordered_q = ordered_q.offset(skip)
+    if limit is not None:
+        ordered_q = ordered_q.limit(limit)
+    questions = ordered_q.all()
     return [
         {
             "id": q.id,
+            "question_bank_set_id": q.question_bank_set_id,
             "subject_id": q.subject_id,
-            "subject_name": q.subject.name if q.subject else "General",
+            "subject_name": q.subject.name if q.subject else (q.category or "General"),
+            "category": q.category or (q.subject.name if q.subject else "General"),
+            "company_name": q.company_name,
             "question_type": q.question_type,
             "question_text": q.question_text,
             "options_json": q.options_json,
             "correct_answer": q.correct_answer,
             "explanation": q.explanation,
+            "formula": q.formula,
             "difficulty": q.difficulty,
             "bloom_level": q.bloom_level,
             "topic": q.topic,
             "subtopic": q.subtopic,
             "is_approved": q.is_approved,
             "is_bank_question": q.is_bank_question,
+            "is_public_practice": bool(q.is_public_practice),
+            "can_manage": _can_manage_bank_question(q, current_user, current_workspace.id, db),
             "tags": q.tags,
             "created_at": q.created_at.isoformat() if q.created_at else ""
         }
         for q in questions
     ]
 
+
+@router.get("/questions/practice")
+def list_public_practice_questions(
+    category: Optional[str] = None,
+    company_name: Optional[str] = None,
+    question_bank_set_id: Optional[str] = None,
+    topic: Optional[str] = None,
+    difficulty: Optional[str] = None,
+    search: Optional[str] = None,
+    skip: int = 0,
+    limit: int = 100,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Published Student & Teacher Practice Question Bank.
+    Strictly isolated: exposes ONLY published curated practice questions
+    (is_public_practice == True, is_approved == True, exam_id IS NULL).
+    Never exposes answers inline — learners reveal solutions per question or via Answer Key.
+    """
+    base_filter = [
+        Question.is_deleted == False,
+        Question.is_public_practice == True,
+        Question.is_approved == True,
+        Question.exam_id.is_(None),
+    ]
+    categories = sorted({r[0] for r in db.query(Question.category).filter(*base_filter).distinct().all() if r[0]})
+    companies = sorted({r[0] for r in db.query(Question.company_name).filter(*base_filter).distinct().all() if r[0]})
+    topics = sorted({r[0] for r in db.query(Question.topic).filter(*base_filter).distinct().all() if r[0]})
+
+    query = db.query(Question).filter(*base_filter)
+    if question_bank_set_id:
+        query = query.filter(Question.question_bank_set_id == question_bank_set_id)
+    if category and category.lower() != "all":
+        query = query.filter(func.lower(Question.category) == category.strip().lower())
+    if company_name and company_name.lower() != "all":
+        query = query.filter(func.lower(Question.company_name) == company_name.strip().lower())
+    if topic and topic.lower() != "all":
+        query = query.filter(func.lower(Question.topic) == topic.strip().lower())
+    if difficulty and difficulty.lower() != "all":
+        query = query.filter(func.lower(Question.difficulty) == difficulty.strip().lower())
+    if search and search.strip():
+        term = f"%{search.strip().lower()}%"
+        query = query.filter(
+            or_(
+                func.lower(Question.question_text).like(term),
+                func.lower(Question.topic).like(term),
+                func.lower(Question.category).like(term),
+                func.lower(Question.company_name).like(term),
+            )
+        )
+
+    total = query.count()
+    items = query.order_by(Question.category.asc(), Question.created_at.desc()).offset(skip).limit(limit).all()
+
+    return {
+        "total": total,
+        "categories": categories,
+        "companies": companies,
+        "topics": topics,
+        "items": [
+            {
+                "id": q.id,
+                "question_bank_set_id": q.question_bank_set_id,
+                "category": q.category or (q.subject.name if q.subject else "General"),
+                "company_name": q.company_name,
+                "topic": q.topic or "General",
+                "difficulty": q.difficulty or "medium",
+                "question_type": q.question_type or "MCQ",
+                "question_text": q.question_text,
+                "options_json": q.options_json,
+                "tags": q.tags,
+            }
+            for q in items
+        ],
+    }
+
+
+STATIC_QB_DIR = Path(__file__).resolve().parent.parent / "static" / "question_banks"
+
+
+def _resolve_qb_disk_path(url: Optional[str]) -> Optional[Path]:
+    if not url:
+        return None
+    fname = os.path.basename(url.strip().split("?")[0])
+    if not fname or fname in (".", ".."):
+        return None
+    persist_dir = Path(settings.UPLOAD_DIR) / "question_banks"
+    persist_dir.mkdir(parents=True, exist_ok=True)
+    for d in (persist_dir, STATIC_QB_DIR):
+        p = (d / fname).resolve()
+        try:
+            p.relative_to(d.resolve())
+        except ValueError:
+            continue
+        if p.is_file():
+            return p
+    return None
+
+
+def _resolve_qb_user_from_request(request: Request, token: Optional[str], db: Session) -> Optional[User]:
+    auth_header = request.headers.get("Authorization") or ""
+    raw = None
+    if auth_header.startswith("Bearer "):
+        raw = auth_header.split(" ", 1)[1].strip()
+    elif token:
+        raw = token.strip()
+    elif request.cookies:
+        raw = request.cookies.get("token") or request.cookies.get("access_token") or request.cookies.get("auth_token")
+    if not raw:
+        return None
+    try:
+        payload = jwt.decode(raw, settings.SECRET_KEY, algorithms=["HS256"], options={"verify_exp": False})
+        uid = payload.get("sub")
+        if not uid or payload.get("type") != "access":
+            return None
+        return db.query(User).filter(User.id == uid, User.is_deleted == False).first()
+    except Exception:
+        return None
+
+
+@router.get("/question-bank-sets")
+def list_question_bank_sets(
+    category: Optional[str] = None,
+    exam_name: Optional[str] = None,
+    company_name: Optional[str] = None,
+    difficulty: Optional[str] = None,
+    search: Optional[str] = None,
+    page: int = Query(1, ge=1),
+    limit: int = Query(24, ge=1, le=100),
+    current_user: Optional[User] = Depends(get_optional_current_user),
+    db: Session = Depends(get_db),
+):
+    """Lists curated 50+ complete Question Bank Sets with counts, filters & PDF/DOCX metadata."""
+    is_admin = bool(current_user and current_user.role in ("super_admin", "inst_admin", "admin"))
+    q = db.query(QuestionBankSet).filter(QuestionBankSet.is_deleted == False)
+    if not is_admin:
+        q = q.filter(QuestionBankSet.is_published == True, QuestionBankSet.is_public_practice == True)
+
+    facet_rows = q.with_entities(
+        QuestionBankSet.category,
+        QuestionBankSet.category_display,
+        QuestionBankSet.exam_name,
+        QuestionBankSet.company_name,
+    ).all()
+    cat_map: Dict[str, str] = {}
+    exams = set()
+    companies = set()
+    for c, cd, ex, comp in facet_rows:
+        if c:
+            cat_map[c] = cd or c
+        if ex:
+            exams.add(ex)
+        if comp:
+            companies.add(comp)
+
+    if category and category.lower() != "all":
+        q = q.filter(or_(func.lower(QuestionBankSet.category) == category.strip().lower(), func.lower(QuestionBankSet.category_display) == category.strip().lower()))
+    if exam_name and exam_name.lower() != "all":
+        q = q.filter(func.lower(QuestionBankSet.exam_name).like(f"%{exam_name.strip().lower()}%"))
+    if company_name and company_name.lower() != "all":
+        q = q.filter(func.lower(QuestionBankSet.company_name).like(f"%{company_name.strip().lower()}%"))
+    if difficulty and difficulty.lower() != "all":
+        q = q.filter(func.lower(QuestionBankSet.difficulty) == difficulty.strip().lower())
+    if search and search.strip():
+        t = f"%{search.strip()}%"
+        q = q.filter(or_(
+            QuestionBankSet.title.ilike(t),
+            QuestionBankSet.description.ilike(t),
+            QuestionBankSet.category_display.ilike(t),
+            QuestionBankSet.topic.ilike(t),
+            QuestionBankSet.exam_name.ilike(t),
+            QuestionBankSet.company_name.ilike(t),
+        ))
+
+    total = q.count()
+    items = q.order_by(QuestionBankSet.display_order.asc()).offset((page - 1) * limit).limit(limit).all()
+
+    return {
+        "total": total,
+        "page": page,
+        "limit": limit,
+        "total_pages": max(1, (total + limit - 1) // limit),
+        "categories": [{"slug": k, "name": v} for k, v in sorted(cat_map.items(), key=lambda kv: kv[1])],
+        "exams": sorted(exams),
+        "companies": sorted(companies),
+        "items": [
+            {
+                "id": s.id,
+                "slug": s.slug,
+                "title": s.title,
+                "description": s.description,
+                "category": s.category,
+                "category_display": s.category_display,
+                "subcategory": s.subcategory,
+                "exam_name": s.exam_name,
+                "company_name": s.company_name,
+                "subject": s.subject,
+                "topic": s.topic,
+                "difficulty": s.difficulty,
+                "total_questions": s.total_questions,
+                "pages_count": s.pages_count,
+                "pdf_url": f"/api/v1/kb/question-bank-sets/{s.id}/file?format=pdf",
+                "docx_url": f"/api/v1/kb/question-bank-sets/{s.id}/file?format=docx",
+                "pdf_size_mb": s.pdf_size_mb,
+                "docx_size_mb": s.docx_size_mb,
+                "is_published": s.is_published,
+            }
+            for s in items
+        ],
+    }
+
+
+@router.get("/question-bank-sets/{set_id}")
+def get_question_bank_set_detail(
+    set_id: str,
+    include_solutions: bool = Query(False),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """
+    Returns one Question Bank Set and all its questions cleanly.
+    By default omits answer keys/solutions (`include_solutions=False`) so students practice without inline hints!
+    Pass `include_solutions=true` ONLY for explicit Solution/Answer-Key modal or Teacher paper import.
+    """
+    qb_set = db.query(QuestionBankSet).filter(
+        or_(QuestionBankSet.id == set_id, QuestionBankSet.slug == set_id),
+        QuestionBankSet.is_deleted == False,
+    ).first()
+    if not qb_set:
+        raise HTTPException(status_code=404, detail="Question bank set not found.")
+    is_admin = current_user.role in ("super_admin", "inst_admin", "admin")
+    if (not qb_set.is_published or not qb_set.is_public_practice) and not is_admin:
+        raise HTTPException(status_code=403, detail="This Question Bank set is not published.")
+
+    qs = (
+        db.query(Question)
+        .filter(
+            Question.question_bank_set_id == qb_set.id,
+            Question.is_deleted == False,
+            Question.is_public_practice == True,
+            Question.exam_id.is_(None),
+        )
+        .order_by(Question.created_at.asc(), Question.id.asc())
+        .all()
+    )
+    refs = []
+    if qb_set.references_json:
+        try:
+            refs = json.loads(qb_set.references_json)
+        except Exception:
+            refs = []
+
+    serialized_qs = []
+    for idx_q, q in enumerate(qs, start=1):
+        entry: Dict[str, Any] = {
+            "id": q.id,
+            "number": idx_q,
+            "question_type": q.question_type or "MCQ",
+            "question_text": q.question_text,
+            "options_json": q.options_json,
+            "topic": q.topic or qb_set.topic,
+            "difficulty": q.difficulty or "medium",
+        }
+        if include_solutions:
+            entry["correct_answer"] = q.correct_answer
+            entry["explanation"] = q.explanation
+            entry["formula"] = q.formula
+            entry["reference"] = q.reference_text
+        serialized_qs.append(entry)
+
+    return {
+        "set": {
+            "id": qb_set.id,
+            "slug": qb_set.slug,
+            "title": qb_set.title,
+            "description": qb_set.description,
+            "category": qb_set.category,
+            "category_display": qb_set.category_display,
+            "subcategory": qb_set.subcategory,
+            "exam_name": qb_set.exam_name,
+            "company_name": qb_set.company_name,
+            "subject": qb_set.subject,
+            "topic": qb_set.topic,
+            "difficulty": qb_set.difficulty,
+            "total_questions": len(serialized_qs),
+            "pages_count": qb_set.pages_count,
+            "pdf_url": f"/api/v1/kb/question-bank-sets/{qb_set.id}/file?format=pdf",
+            "docx_url": f"/api/v1/kb/question-bank-sets/{qb_set.id}/file?format=docx",
+            "pdf_size_mb": qb_set.pdf_size_mb,
+            "docx_size_mb": qb_set.docx_size_mb,
+            "references": refs,
+        },
+        "questions": serialized_qs,
+    }
+
+
+@router.get("/question-bank-sets/{set_id}/solutions")
+def get_question_bank_set_solutions(
+    set_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Returns separate Answer Key table & Detailed Solutions exclusively for published public practice sets."""
+    detail = get_question_bank_set_detail(set_id=set_id, include_solutions=True, current_user=current_user, db=db)
+    qs = detail["questions"]
+    return {
+        "set_id": detail["set"]["id"],
+        "title": detail["set"]["title"],
+        "answer_key": [
+            {
+                "question_id": q["id"],
+                "number": q["number"],
+                "correct_answer": q["correct_answer"],
+                "topic": q["topic"],
+                "difficulty": q["difficulty"],
+            }
+            for q in qs
+        ],
+        "solutions": [
+            {
+                "question_id": q["id"],
+                "number": q["number"],
+                "correct_answer": q["correct_answer"],
+                "explanation": q["explanation"],
+                "formula": q.get("formula"),
+                "reference": q.get("reference"),
+            }
+            for q in qs
+        ],
+    }
+
+
+@router.get("/question-bank-sets/{set_id}/file")
+def download_question_bank_set_file(
+    set_id: str,
+    request: Request,
+    format: str = Query("pdf"),
+    download: bool = Query(False),
+    token: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+):
+    """Streams or downloads a complete Question Bank Set PDF or Word DOCX document cleanly."""
+    qb_set = db.query(QuestionBankSet).filter(
+        or_(QuestionBankSet.id == set_id, QuestionBankSet.slug == set_id),
+        QuestionBankSet.is_deleted == False,
+    ).first()
+    if not qb_set:
+        raise HTTPException(status_code=404, detail="Question bank set not found.")
+    user = _resolve_qb_user_from_request(request, token, db)
+    if not user:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    is_admin = user.role in ("super_admin", "inst_admin", "admin")
+    if (not qb_set.is_published or not qb_set.is_public_practice) and not is_admin:
+        raise HTTPException(status_code=403, detail="Question bank set is unpublished.")
+
+    want_docx = format.strip().lower() in ("docx", "word", "doc")
+    chosen_url = qb_set.docx_url if want_docx else qb_set.pdf_url
+    disk_path = _resolve_qb_disk_path(chosen_url)
+    if not disk_path:
+        raise HTTPException(status_code=404, detail="Question bank document not found on storage.")
+
+    media_type, _ = mimetypes.guess_type(str(disk_path))
+    if want_docx or disk_path.suffix.lower() == ".docx":
+        media_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        disposition = "attachment"
+    else:
+        disposition = "attachment" if download else "inline"
+    safe_name = "".join(c for c in qb_set.title if c.isalnum() or c in (" ", "-", "_")).strip() or qb_set.slug
+    return FileResponse(
+        path=str(disk_path),
+        media_type=media_type or "application/pdf",
+        headers={"Content-Disposition": f'{disposition}; filename="{safe_name}{disk_path.suffix}"'},
+    )
+
+
+@router.post("/question-bank-sets/{set_id}/publish")
+def toggle_question_bank_set_publish(
+    set_id: str,
+    is_published: bool = Query(...),
+    current_user: User = Depends(teacher_required),
+    db: Session = Depends(get_db),
+):
+    if current_user.role not in ("super_admin", "inst_admin", "admin"):
+        raise HTTPException(status_code=403, detail="Only administrators can publish or archive system Question Bank sets.")
+    qb_set = db.query(QuestionBankSet).filter(QuestionBankSet.id == set_id, QuestionBankSet.is_deleted == False).first()
+    if not qb_set:
+        raise HTTPException(status_code=404, detail="Question bank set not found.")
+    qb_set.is_published = bool(is_published)
+    db.commit()
+    return {"success": True, "id": qb_set.id, "is_published": qb_set.is_published}
+
+
+@router.post("/questions/practice/{question_id}/check")
+def check_public_practice_answer(
+    question_id: str,
+    payload: PracticeAnswerCheck,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Verifies a student's selected answer against a published practice question and
+    returns the verified correct answer and step-by-step explanation.
+    """
+    q = db.query(Question).filter(
+        Question.id == question_id,
+        Question.is_deleted == False,
+        Question.is_public_practice == True,
+        Question.is_approved == True,
+        Question.exam_id.is_(None),
+    ).first()
+    if not q:
+        raise HTTPException(status_code=404, detail="Published practice question not found.")
+
+    selected = (payload.selected_answer or "").strip()
+    correct = (q.correct_answer or "").strip()
+    is_correct = selected.lower() == correct.lower()
+
+    if not is_correct and q.options_json:
+        try:
+            opts = json.loads(q.options_json)
+            if isinstance(opts, list) and len(correct) == 1 and correct.upper() in ("A", "B", "C", "D", "E"):
+                idx = ord(correct.upper()) - 65
+                if 0 <= idx < len(opts):
+                    is_correct = selected.lower() == str(opts[idx]).strip().lower()
+        except Exception:
+            pass
+
+    return {
+        "question_id": q.id,
+        "is_correct": is_correct,
+        "correct_answer": q.correct_answer,
+        "explanation": q.explanation or "Verified answer key from Testora Quiz practice bank.",
+    }
+
+
 @router.post("/questions/bank")
 def create_bank_question(
     question_in: QuestionCreate,
     tags: Optional[str] = None,
+    current_workspace: Workspace = Depends(get_current_workspace),
     current_user: User = Depends(teacher_required),
     db: Session = Depends(get_db)
 ):
     from app.models.institution import get_or_create_subject
-    get_or_create_subject(db, question_in.subject_id)
-    
+    subj_name = question_in.subject_id or question_in.category or "General"
+    subj_obj = get_or_create_subject(db, subj_name)
+
     q = Question(
-        subject_id=question_in.subject_id,
+        subject_id=subj_obj.id,
         question_type=question_in.question_type,
         question_text=question_in.question_text,
         options_json=question_in.options_json,
@@ -377,82 +928,111 @@ def create_bank_question(
         bloom_level=question_in.bloom_level or "applying",
         topic=question_in.topic or "General",
         subtopic=question_in.subtopic,
+        category=question_in.category or subj_name,
+        company_name=question_in.company_name,
         is_approved=True,
         is_bank_question=True,
-        tags=tags or "custom,bank"
+        is_public_practice=False,
+        workspace_id=current_workspace.id,
+        created_by=current_user.id,
+        tags=tags or question_in.tags or "custom,bank"
     )
     db.add(q)
     db.commit()
     db.refresh(q)
     return {"message": "Question added to bank successfully", "id": q.id}
 
+
 @router.post("/questions/{question_id}/save-to-bank")
 def save_question_to_bank(
     question_id: str,
+    current_workspace: Workspace = Depends(get_current_workspace),
     current_user: User = Depends(teacher_required),
     db: Session = Depends(get_db)
 ):
-    """Marks an exam question as a persistent bank question."""
-    q = db.query(Question).filter(Question.id == question_id).first()
+    """Marks an authorized exam question as a persistent workspace bank question."""
+    q = db.query(Question).filter(Question.id == question_id, Question.is_deleted == False).first()
     if not q:
         raise HTTPException(status_code=404, detail="Question not found")
+    if not _can_manage_bank_question(q, current_user, current_workspace.id, db):
+        raise HTTPException(status_code=403, detail="Not authorized to modify this question.")
     q.is_bank_question = True
     q.is_approved = True
+    if not q.workspace_id:
+        q.workspace_id = current_workspace.id
+    if not q.created_by:
+        q.created_by = current_user.id
     db.commit()
     return {"message": "Question saved to Question Bank", "id": q.id}
+
 
 @router.put("/questions/{question_id}", response_model=QuestionResponse)
 def update_question(
     question_id: str,
     question_in: QuestionCreate,
+    current_workspace: Workspace = Depends(get_current_workspace),
     current_user: User = Depends(teacher_required),
     db: Session = Depends(get_db)
 ):
-    """Updates question fields manually."""
-    q = db.query(Question).filter(Question.id == question_id).first()
+    """Updates authorized question fields manually."""
+    q = db.query(Question).filter(Question.id == question_id, Question.is_deleted == False).first()
     if not q:
         raise HTTPException(status_code=404, detail="Question not found")
-        
+    if not _can_manage_bank_question(q, current_user, current_workspace.id, db):
+        raise HTTPException(status_code=403, detail="You can only edit questions owned by your workspace.")
+
     q.question_text = question_in.question_text
     q.options_json = question_in.options_json
     q.correct_answer = question_in.correct_answer
     q.explanation = question_in.explanation
     q.difficulty = question_in.difficulty
-    q.bloom_level = question_in.bloom_level
-    q.estimated_time_seconds = question_in.estimated_time_seconds
+    q.bloom_level = question_in.bloom_level or q.bloom_level
+    q.estimated_time_seconds = question_in.estimated_time_seconds or q.estimated_time_seconds
     q.topic = question_in.topic
     q.subtopic = question_in.subtopic
-    
+    if question_in.category is not None:
+        q.category = question_in.category
+    if question_in.company_name is not None:
+        q.company_name = question_in.company_name
+
     db.add(q)
     db.commit()
     db.refresh(q)
     return q
 
+
 @router.post("/questions/{question_id}/approve")
 def approve_question(
     question_id: str,
+    current_workspace: Workspace = Depends(get_current_workspace),
     current_user: User = Depends(teacher_required),
     db: Session = Depends(get_db)
 ):
-    """Approves a generated question for test builders."""
-    q = db.query(Question).filter(Question.id == question_id).first()
+    """Approves an authorized question for test builders."""
+    q = db.query(Question).filter(Question.id == question_id, Question.is_deleted == False).first()
     if not q:
         raise HTTPException(status_code=404, detail="Question not found")
+    if not _can_manage_bank_question(q, current_user, current_workspace.id, db):
+        raise HTTPException(status_code=403, detail="Not authorized to approve this question.")
     q.is_approved = True
     db.add(q)
     db.commit()
     return {"message": "Question approved."}
 
+
 @router.delete("/questions/{question_id}")
 def delete_question(
     question_id: str,
+    current_workspace: Workspace = Depends(get_current_workspace),
     current_user: User = Depends(teacher_required),
     db: Session = Depends(get_db)
 ):
-    """Soft deletes a question."""
-    q = db.query(Question).filter(Question.id == question_id).first()
+    """Soft deletes an authorized question."""
+    q = db.query(Question).filter(Question.id == question_id, Question.is_deleted == False).first()
     if not q:
         raise HTTPException(status_code=404, detail="Question not found")
+    if not _can_manage_bank_question(q, current_user, current_workspace.id, db):
+        raise HTTPException(status_code=403, detail="You can only delete questions owned by your workspace.")
     q.delete()
     db.commit()
     return {"message": "Question deleted."}

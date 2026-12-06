@@ -51,7 +51,14 @@ import {
   Cloud,
   FolderOpen,
   LayoutDashboard,
-  Globe
+  Globe,
+  Calculator,
+  Brain,
+  Terminal,
+  Cpu,
+  Briefcase,
+  MessageSquare,
+  Megaphone
 } from "lucide-react";
 import CreditRechargeModal from "./teacher/_components/CreditRechargeModal";
 import NotificationHistoryModal from "./_components/NotificationHistoryModal";
@@ -126,6 +133,8 @@ export default function DashboardLayout({
     studentDirectory: number | null;
     registrationForms: number | null;
     liveProctoring: number | null;
+    classroomUnread: number | null;
+    classroomsCount: number | null;
   }>({
     assessments: null,
     questionBank: null,
@@ -133,6 +142,8 @@ export default function DashboardLayout({
     studentDirectory: null,
     registrationForms: null,
     liveProctoring: null,
+    classroomUnread: null,
+    classroomsCount: null,
   });
 
   const [currentStudyCategory, setCurrentStudyCategory] = useState<string>("all");
@@ -211,6 +222,24 @@ export default function DashboardLayout({
     if (slug === "company_notes" || iconName === "Building2") {
       return <Building2 className="h-4 w-4" />;
     }
+    if (slug === "quantitative_aptitude" || iconName === "Calculator") {
+      return <Calculator className="h-4 w-4" />;
+    }
+    if (slug === "logical_reasoning" || iconName === "Brain") {
+      return <Brain className="h-4 w-4" />;
+    }
+    if (slug === "verbal_ability") {
+      return <BookOpen className="h-4 w-4" />;
+    }
+    if (slug === "programming_fundamentals" || iconName === "Terminal") {
+      return <Terminal className="h-4 w-4" />;
+    }
+    if (slug === "technical_subjects" || iconName === "Cpu") {
+      return <Cpu className="h-4 w-4" />;
+    }
+    if (slug === "placement_preparation" || iconName === "Briefcase") {
+      return <Briefcase className="h-4 w-4" />;
+    }
     if (slug === "dsa" || iconName === "Code2") {
       return <Code2 className="h-4 w-4" />;
     }
@@ -230,12 +259,13 @@ export default function DashboardLayout({
     const activeToken = token || (typeof window !== "undefined" ? localStorage.getItem("token") : null);
     if (!activeToken) return;
     try {
-      const [examsRes, docsRes, bankRes, dirsRes, formsRes] = await Promise.all([
+      const [examsRes, docsRes, practiceCountRes, dirsRes, formsRes, clsRes] = await Promise.all([
         apiFetch("/exams/", { token: activeToken }).catch(() => null),
         apiFetch("/kb/documents", { token: activeToken }).catch(() => null),
-        apiFetch("/kb/questions/bank", { token: activeToken }).catch(() => null),
+        apiFetch("/kb/questions/practice?limit=1", { token: activeToken }).catch(() => null),
         fetchStudentDirectories(activeToken).catch(() => []),
         apiFetch("/registration-forms", { token: activeToken }).catch(() => null),
+        apiFetch("/classrooms/", { token: activeToken }).catch(() => null),
       ]);
 
       let examsCount = 0;
@@ -263,9 +293,17 @@ export default function DashboardLayout({
       }
 
       let bankCount = 0;
-      if (bankRes && bankRes.ok) {
-        const bankData = await bankRes.json().catch(() => []);
-        if (Array.isArray(bankData)) bankCount = bankData.length;
+      if (practiceCountRes && practiceCountRes.ok) {
+        const pd = await practiceCountRes.json().catch(() => ({}));
+        if (typeof pd?.total === "number") bankCount = pd.total;
+      }
+
+      let classroomUnread = 0;
+      let classroomsCount = 0;
+      if (clsRes && clsRes.ok) {
+        const cd = await clsRes.json().catch(() => ({}));
+        if (typeof cd?.total_unread === "number") classroomUnread = cd.total_unread;
+        if (typeof cd?.total === "number") classroomsCount = cd.total;
       }
 
       let studentsCount = 0;
@@ -289,6 +327,8 @@ export default function DashboardLayout({
         studentDirectory: studentsCount,
         registrationForms: formsCount,
         liveProctoring: liveCount,
+        classroomUnread,
+        classroomsCount,
       });
     } catch (err) {
       console.warn("Sidebar stats fetch notice:", err);
@@ -1183,6 +1223,70 @@ export default function DashboardLayout({
                       </span>
                     )}
                   </button>
+                  {/* COMMUNITY & CLASSROOM (Teacher) */}
+                  <div className={`pt-2 pb-1 px-2 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ${sidebarCollapsed ? "md:hidden" : ""}`}>
+                    Community &amp; Classroom
+                  </div>
+                  <Link
+                    href="/dashboard/classrooms"
+                    onClick={closeSidebarMobile}
+                    className={`group relative w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                      sidebarCollapsed ? "md:justify-center md:px-0" : ""
+                    } ${
+                      pathname === "/dashboard/classrooms"
+                        ? "bg-blue-50/80 dark:bg-blue-950/40 text-[#2563EB] dark:text-[#60A5FA] font-bold border-l-4 border-[#2563EB] shadow-2xs"
+                        : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                    }`}
+                  >
+                    <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                      <Users className="h-4 w-4" />
+                    </div>
+                    <span className={`truncate text-left flex-1 ${sidebarCollapsed ? "md:hidden" : ""}`}>
+                      My Classrooms
+                    </span>
+                    {!sidebarCollapsed && sidebarStats.classroomUnread !== null && sidebarStats.classroomUnread > 0 && (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-600 text-white shrink-0">
+                        {sidebarStats.classroomUnread}
+                      </span>
+                    )}
+                    {!sidebarCollapsed && <ChevronRight className="h-3.5 w-3.5 text-slate-300 shrink-0" />}
+                  </Link>
+                  <Link
+                    href="/dashboard/classrooms?view=chats"
+                    onClick={closeSidebarMobile}
+                    className={`group relative w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                      sidebarCollapsed ? "md:justify-center md:px-0" : ""
+                    } text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60`}
+                  >
+                    <div className="w-8 h-8 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                      <MessageSquare className="h-4 w-4" />
+                    </div>
+                    <span className={`truncate text-left flex-1 ${sidebarCollapsed ? "md:hidden" : ""}`}>Group Chats</span>
+                  </Link>
+                  <Link
+                    href="/dashboard/classrooms?view=announcements"
+                    onClick={closeSidebarMobile}
+                    className={`group relative w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                      sidebarCollapsed ? "md:justify-center md:px-0" : ""
+                    } text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60`}
+                  >
+                    <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                      <Megaphone className="h-4 w-4" />
+                    </div>
+                    <span className={`truncate text-left flex-1 ${sidebarCollapsed ? "md:hidden" : ""}`}>Announcements</span>
+                  </Link>
+                  <Link
+                    href="/dashboard/classrooms?view=assignments"
+                    onClick={closeSidebarMobile}
+                    className={`group relative w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                      sidebarCollapsed ? "md:justify-center md:px-0" : ""
+                    } text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60`}
+                  >
+                    <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                      <ClipboardList className="h-4 w-4" />
+                    </div>
+                    <span className={`truncate text-left flex-1 ${sidebarCollapsed ? "md:hidden" : ""}`}>Assignments</span>
+                  </Link>
                 </>
               ) : (
                 <div className="space-y-1">
@@ -1210,7 +1314,7 @@ export default function DashboardLayout({
                     }`}
                   >
                     <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 ${
-                      pathname === "/dashboard/student" && currentTab !== "company-tests" && currentTab !== "mock-tests" && currentTab !== "certificates"
+                      pathname === "/dashboard/student" && currentTab !== "company-tests" && currentTab !== "mock-tests" && currentTab !== "certificates" && currentTab !== "question-bank" && currentTab !== "study-materials"
                         ? "bg-blue-600 text-white shadow-xs shadow-blue-500/25"
                         : "bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400"
                     }`}>
@@ -1383,6 +1487,121 @@ export default function DashboardLayout({
                       </span>
                     )}
                   </a>
+
+                  {/* Question Bank Practice (Student) */}
+                  <a
+                    href="/dashboard/student?tab=question-bank"
+                    onClick={(e) => {
+                      closeSidebarMobile();
+                      if (pathname === "/dashboard/student") {
+                        e.preventDefault();
+                        window.dispatchEvent(new CustomEvent("switch-tab", { detail: "question-bank" }));
+                        window.history.pushState(null, "", "/dashboard/student?tab=question-bank");
+                        setCurrentTab("question-bank");
+                      }
+                    }}
+                    className={`group relative w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                      sidebarCollapsed ? "md:justify-center md:px-0" : ""
+                    } ${
+                      pathname === "/dashboard/student" && currentTab === "question-bank"
+                        ? "bg-indigo-50/90 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/60 font-bold shadow-xs"
+                        : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 border border-transparent"
+                    }`}
+                  >
+                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 ${
+                      pathname === "/dashboard/student" && currentTab === "question-bank"
+                        ? "bg-indigo-600 text-white shadow-xs shadow-indigo-500/25"
+                        : "bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400"
+                    }`}>
+                      <Database className="h-4 w-4" />
+                    </div>
+                    <div className={`flex flex-col text-left flex-1 min-w-0 ${sidebarCollapsed ? "md:hidden" : ""}`}>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
+                          Question Bank
+                        </span>
+                        <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 shrink-0">
+                          Practice
+                        </span>
+                      </div>
+                      <span className="text-[9.5px] text-slate-400 dark:text-slate-500 font-medium truncate">
+                        Topic-Wise Q&amp;A + Explanations
+                      </span>
+                    </div>
+                    {!sidebarCollapsed && (
+                      <ChevronRight className="h-3.5 w-3.5 text-slate-300 dark:text-slate-600 group-hover:text-slate-500 dark:group-hover:text-slate-400 shrink-0 transition-transform group-hover:translate-x-0.5" />
+                    )}
+                    {sidebarCollapsed && (
+                      <span className="hidden md:block absolute left-full ml-3 px-2.5 py-1 bg-[#0F172A] text-white text-xs font-medium rounded-lg shadow-xl whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-all z-50">
+                        Question Bank Practice
+                      </span>
+                    )}
+                  </a>
+                  {/* Community & Classroom (Student) */}
+                  <div className={`pt-2 pb-1 px-2 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ${sidebarCollapsed ? "md:hidden" : ""}`}>
+                    Community &amp; Classroom
+                  </div>
+                  <Link
+                    href="/dashboard/classrooms"
+                    onClick={closeSidebarMobile}
+                    className={`group relative w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                      sidebarCollapsed ? "md:justify-center md:px-0" : ""
+                    } ${
+                      pathname === "/dashboard/classrooms"
+                        ? "bg-blue-50/90 text-[#2563EB] dark:bg-blue-950/60 dark:text-[#60A5FA] border border-blue-200/80 dark:border-blue-900/60 font-bold shadow-xs"
+                        : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 border border-transparent"
+                    }`}
+                  >
+                    <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                      <Users className="h-4 w-4" />
+                    </div>
+                    <div className={`flex flex-col text-left flex-1 min-w-0 ${sidebarCollapsed ? "md:hidden" : ""}`}>
+                      <span className="text-xs font-bold truncate">My Classrooms</span>
+                      <span className="text-[9.5px] text-slate-400 truncate">Groups, Notes &amp; Doubts</span>
+                    </div>
+                    {!sidebarCollapsed && sidebarStats.classroomUnread !== null && sidebarStats.classroomUnread > 0 && (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-600 text-white shrink-0">
+                        {sidebarStats.classroomUnread}
+                      </span>
+                    )}
+                    {!sidebarCollapsed && <ChevronRight className="h-3.5 w-3.5 text-slate-300 shrink-0" />}
+                  </Link>
+                  <Link
+                    href="/dashboard/classrooms?view=chats"
+                    onClick={closeSidebarMobile}
+                    className={`group relative w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                      sidebarCollapsed ? "md:justify-center md:px-0" : ""
+                    } text-slate-700 dark:text-slate-300 hover:bg-slate-100/70 dark:hover:bg-slate-800/60`}
+                  >
+                    <div className="w-8 h-8 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                      <MessageSquare className="h-4 w-4" />
+                    </div>
+                    <span className={`truncate text-left flex-1 text-xs font-bold ${sidebarCollapsed ? "md:hidden" : ""}`}>Group Chats</span>
+                  </Link>
+                  <Link
+                    href="/dashboard/classrooms?view=announcements"
+                    onClick={closeSidebarMobile}
+                    className={`group relative w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                      sidebarCollapsed ? "md:justify-center md:px-0" : ""
+                    } text-slate-700 dark:text-slate-300 hover:bg-slate-100/70 dark:hover:bg-slate-800/60`}
+                  >
+                    <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                      <Megaphone className="h-4 w-4" />
+                    </div>
+                    <span className={`truncate text-left flex-1 text-xs font-bold ${sidebarCollapsed ? "md:hidden" : ""}`}>Announcements</span>
+                  </Link>
+                  <Link
+                    href="/dashboard/classrooms?view=assignments"
+                    onClick={closeSidebarMobile}
+                    className={`group relative w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                      sidebarCollapsed ? "md:justify-center md:px-0" : ""
+                    } text-slate-700 dark:text-slate-300 hover:bg-slate-100/70 dark:hover:bg-slate-800/60`}
+                  >
+                    <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                      <ClipboardList className="h-4 w-4" />
+                    </div>
+                    <span className={`truncate text-left flex-1 text-xs font-bold ${sidebarCollapsed ? "md:hidden" : ""}`}>My Assignments</span>
+                  </Link>
                 </div>
               )}
             </div>
@@ -2206,6 +2425,70 @@ export default function DashboardLayout({
                     </button>
                   </div>
                   </div>
+                  {/* COMMUNITY & CLASSROOM (Teacher) */}
+                  <div className={`pt-2 pb-1 px-2 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ${sidebarCollapsed ? "md:hidden" : ""}`}>
+                    Community &amp; Classroom
+                  </div>
+                  <Link
+                    href="/dashboard/classrooms"
+                    onClick={closeSidebarMobile}
+                    className={`group relative w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                      sidebarCollapsed ? "md:justify-center md:px-0" : ""
+                    } ${
+                      pathname === "/dashboard/classrooms"
+                        ? "bg-blue-50/80 dark:bg-blue-950/40 text-[#2563EB] dark:text-[#60A5FA] font-bold border-l-4 border-[#2563EB] shadow-2xs"
+                        : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                    }`}
+                  >
+                    <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                      <Users className="h-4 w-4" />
+                    </div>
+                    <span className={`truncate text-left flex-1 ${sidebarCollapsed ? "md:hidden" : ""}`}>
+                      My Classrooms
+                    </span>
+                    {!sidebarCollapsed && sidebarStats.classroomUnread !== null && sidebarStats.classroomUnread > 0 && (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-600 text-white shrink-0">
+                        {sidebarStats.classroomUnread}
+                      </span>
+                    )}
+                    {!sidebarCollapsed && <ChevronRight className="h-3.5 w-3.5 text-slate-300 shrink-0" />}
+                  </Link>
+                  <Link
+                    href="/dashboard/classrooms?view=chats"
+                    onClick={closeSidebarMobile}
+                    className={`group relative w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                      sidebarCollapsed ? "md:justify-center md:px-0" : ""
+                    } text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60`}
+                  >
+                    <div className="w-8 h-8 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                      <MessageSquare className="h-4 w-4" />
+                    </div>
+                    <span className={`truncate text-left flex-1 ${sidebarCollapsed ? "md:hidden" : ""}`}>Group Chats</span>
+                  </Link>
+                  <Link
+                    href="/dashboard/classrooms?view=announcements"
+                    onClick={closeSidebarMobile}
+                    className={`group relative w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                      sidebarCollapsed ? "md:justify-center md:px-0" : ""
+                    } text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60`}
+                  >
+                    <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                      <Megaphone className="h-4 w-4" />
+                    </div>
+                    <span className={`truncate text-left flex-1 ${sidebarCollapsed ? "md:hidden" : ""}`}>Announcements</span>
+                  </Link>
+                  <Link
+                    href="/dashboard/classrooms?view=assignments"
+                    onClick={closeSidebarMobile}
+                    className={`group relative w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                      sidebarCollapsed ? "md:justify-center md:px-0" : ""
+                    } text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60`}
+                  >
+                    <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                      <ClipboardList className="h-4 w-4" />
+                    </div>
+                    <span className={`truncate text-left flex-1 ${sidebarCollapsed ? "md:hidden" : ""}`}>Assignments</span>
+                  </Link>
                 </>
               )}
             </div>

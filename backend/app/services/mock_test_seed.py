@@ -1,5 +1,6 @@
 import json
 import logging
+from pathlib import Path
 from sqlalchemy.orm import Session
 from app.models.mock_test import MockTest, MockTestCategory, MockTestType
 from app.utils.timezone import now_utc
@@ -79,7 +80,9 @@ INITIAL_CATEGORIES = [
             "Infosys DSE",
             "HCLTech First Careers",
             "Wipro Elite",
-            "Accenture Digital"
+            "Accenture Digital",
+            "Capgemini Exceller",
+            "Cognizant GenC"
         ],
         "display_order": 5
     }
@@ -4770,7 +4773,7 @@ def seed_initial_mock_tests(db: Session):
         default_flm = type_map.get("full-length-mock")
         default_sw = type_map.get("subject-wise")
         for existing_t in db.query(MockTest).all():
-            if not existing_t.test_type or existing_t.test_type == "Full-Length Mock Test":
+            if not existing_t.test_type:
                 if "Fundamentals" in existing_t.title or "Physics" in existing_t.title:
                     existing_t.test_type = "Subject-Wise Test"
                     if default_sw:
@@ -4918,13 +4921,183 @@ def seed_initial_mock_tests(db: Session):
                     existing_c.credit_cost = c_credit
                     existing_c.is_free = False
                 existing_c.target_section = "placement_tests"
+                if existing_c.visibility_target in (None, "", "students_only"):
+                    existing_c.visibility_target = "all"
                 if not existing_c.category_id and corp_cat_id:
                     existing_c.category_id = corp_cat_id
                 if not existing_c.test_type_id and flm_type_id:
                     existing_c.test_type_id = flm_type_id
+
+        # 5. Idempotently seed & publish all 39 approved placement mock tests (1,114 questions)
+        sync_approved_placement_mock_tests(db, corp_cat_id=corp_cat_id, type_map=type_map)
 
         db.commit()
         logger.info("Successfully verified and seeded mock tests catalogue.")
     except Exception as e:
         logger.error(f"Error seeding mock tests: {e}")
         db.rollback()
+
+
+def _validate_approved_package(pkg: dict) -> bool:
+    questions = pkg.get("questions") or []
+    if not pkg.get("title") or not questions:
+        return False
+    for q in questions:
+        if not str(q.get("question", "")).strip():
+            return False
+        ca = str(q.get("correct_answer", "") or "").strip()
+        cas = q.get("correct_answers") or []
+        if not ca and not cas:
+            return False
+        if not str(q.get("explanation", "")).strip():
+            return False
+    return True
+
+
+def sync_approved_placement_mock_tests(
+    db: Session,
+    corp_cat_id: str | None = None,
+    type_map: dict | None = None,
+) -> dict:
+    """
+    Idempotently syncs the 39 approved placement mock tests (1,114 questions) into mock_tests.
+    - Preserves any existing records, attempts, purchases, and custom pricing.
+    - Promotes existing draft records matching the 39 approved titles to published + visibility_target='all'.
+    - Inserts only genuinely missing approved tests with validated questions, answers, and explanations.
+    """
+    data_file = Path(__file__).resolve().parent.parent / "data" / "approved_mock_tests.json"
+    if not data_file.exists():
+        logger.warning(f"Approved mock tests bundle not found at {data_file}")
+        return {"created": 0, "updated": 0, "skipped_invalid": 0}
+
+    with open(data_file, "r", encoding="utf-8") as fh:
+        packages = json.load(fh)
+
+    if not corp_cat_id:
+        corp_cat = db.query(MockTestCategory).filter(
+            MockTestCategory.slug == "corporate-placement",
+            MockTestCategory.is_deleted == False,
+        ).first()
+        corp_cat_id = corp_cat.id if corp_cat else None
+
+    if not type_map:
+        type_map = {
+            t.slug: t
+            for t in db.query(MockTestType).filter(MockTestType.is_deleted == False).all()
+        }
+
+    sec_type = type_map.get("sectional-test") or type_map.get("full-length-mock")
+    sec_type_id = sec_type.id if sec_type else None
+
+    created_count = 0
+    updated_count = 0
+    skipped_invalid = 0
+
+    for idx, pkg in enumerate(packages):
+        if not _validate_approved_package(pkg):
+            skipped_invalid += 1
+            logger.error(f"Skipping invalid approved mock test package: {pkg.get('title')}")
+            continue
+
+        title = str(pkg["title"]).strip()
+        company_slug = str(pkg.get("company_slug") or "").lower().strip()
+        questions = pkg["questions"]
+        q_count = len(questions)
+        marks_per_q = float(pkg.get("marks_per_question") or 1.0)
+        total_marks = float(pkg.get("total_marks") or (q_count * marks_per_q))
+        pass_pct = int(pkg.get("pass_percentage") or 50)
+        passing_marks = float(pkg.get("passing_marks") or round(total_marks * (pass_pct / 100.0), 2))
+        pkg_credit = int(pkg.get("credit_cost") or 0)
+        pkg_price = int(pkg.get("price_inr") or 0)
+        is_free = (pkg_credit <= 0 and pkg_price <= 0) if pkg.get("is_free") is None else bool(pkg.get("is_free"))
+
+        existing = db.query(MockTest).filter(
+            MockTest.title == title,
+            MockTest.is_deleted == False,
+        ).first()
+
+        if existing:
+            changed = False
+            if existing.status != "published":
+                existing.status = "published"
+                changed = True
+            if not existing.is_active:
+                existing.is_active = True
+                changed = True
+            if existing.visibility_target != "all":
+                existing.visibility_target = "all"
+                changed = True
+            if existing.target_section != "placement_tests":
+                existing.target_section = "placement_tests"
+                changed = True
+            if not existing.category_id and corp_cat_id:
+                existing.category_id = corp_cat_id
+                changed = True
+            if not existing.test_type_id and sec_type_id:
+                existing.test_type_id = sec_type_id
+                changed = True
+            if not existing.questions_json or (existing.total_questions or 0) == 0:
+                existing.questions_json = json.dumps(questions, ensure_ascii=False)
+                existing.total_questions = q_count
+                existing.total_marks = total_marks
+                changed = True
+            if changed:
+                existing.updated_at = now_utc()
+                updated_count += 1
+        else:
+            new_test = MockTest(
+                category_id=corp_cat_id,
+                category=pkg.get("category") or "Corporate Placement Tests",
+                subcategory=pkg.get("subcategory") or pkg.get("company_name"),
+                test_type_id=sec_type_id,
+                test_type=pkg.get("test_type") or "Sectional Test",
+                class_level=pkg.get("class_level") or "Engineering / Graduate",
+                subject=pkg.get("subject") or pkg.get("topic") or "Placement Preparation",
+                exam_type=pkg.get("exam_type") or f"{pkg.get('company_name', 'Corporate')} Placement Exam",
+                engineering_branch=pkg.get("engineering_branch") or "All Branches",
+                chapter=pkg.get("chapter"),
+                topic=pkg.get("topic"),
+                section_name=pkg.get("section_name"),
+                company_name=pkg.get("company_name") or company_slug.title(),
+                company_slug=company_slug,
+                company_logo=pkg.get("company_logo"),
+                description=pkg.get("description"),
+                title=title,
+                difficulty=pkg.get("difficulty") or "Medium",
+                language=pkg.get("language") or "English",
+                difficulty_distribution_json=json.dumps({"Easy": 30.0, "Medium": 50.0, "Hard": 20.0}),
+                visibility_target="all",
+                target_section="placement_tests",
+                status="published",
+                price_inr=pkg_price,
+                price_paise=max(0, pkg_price * 100),
+                credit_cost=pkg_credit,
+                is_free=is_free,
+                duration_minutes=int(pkg.get("duration_minutes") or max(15, q_count)),
+                total_questions=q_count,
+                total_marks=total_marks,
+                marks_per_question=marks_per_q,
+                negative_marking=float(pkg.get("negative_marking") or 0.0),
+                passing_marks=passing_marks,
+                pass_percentage=pass_pct,
+                attempt_limit=int(pkg.get("attempt_limit") or 0),
+                instructions=pkg.get("instructions") or (
+                    f"1. {pkg.get('company_name', 'Placement')} Sectional Mock Test. "
+                    f"2. Contains {q_count} verified questions. "
+                    f"3. Detailed solutions unlock automatically upon submission."
+                ),
+                questions_json=json.dumps(questions, ensure_ascii=False),
+                display_order=20 + idx,
+                is_active=bool(pkg.get("is_active", True)),
+                attempts_count=0,
+                created_at=now_utc(),
+                updated_at=now_utc(),
+            )
+            db.add(new_test)
+            created_count += 1
+
+    db.flush()
+    logger.info(
+        f"Approved placement mock tests sync: created={created_count}, updated={updated_count}, skipped_invalid={skipped_invalid}"
+    )
+    return {"created": created_count, "updated": updated_count, "skipped_invalid": skipped_invalid}

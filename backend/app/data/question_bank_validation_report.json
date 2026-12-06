@@ -1,0 +1,50 @@
+{
+  "total_sets": 50,
+  "total_questions": 2500,
+  "unique_normalized_prompts": 2500,
+  "duplicate_count": 0,
+  "error_count": 0,
+  "total_pdf_files": 50,
+  "total_docx_files": 50,
+  "total_pdf_mb": 2.65,
+  "total_docx_mb": 2.77,
+  "min_pages_per_pdf": 13,
+  "verification_methods": {
+    "python_arithmetic_assert": 745,
+    "subject_editorial_review": 1700,
+    "python_exec_verified": 30,
+    "sqlite_exec_verified": 25
+  },
+  "category_sets": {
+    "Quantitative Aptitude": 5,
+    "Logical Reasoning": 4,
+    "Verbal Ability and English": 3,
+    "Programming and Coding": 5,
+    "Computer Science and IT": 5,
+    "Company-wise Placement": 8,
+    "CAT & MBA Entrance": 3,
+    "GATE": 3,
+    "JEE Main and Advanced": 3,
+    "NEET UG": 3,
+    "UGC NET and SET": 2,
+    "Banking and SSC": 2,
+    "UPSC and MPSC": 2,
+    "Interview Preparation": 2
+  },
+  "category_questions": {
+    "Quantitative Aptitude": 250,
+    "Logical Reasoning": 200,
+    "Verbal Ability and English": 150,
+    "Programming and Coding": 250,
+    "Computer Science and IT": 250,
+    "Company-wise Placement": 400,
+    "CAT & MBA Entrance": 150,
+    "GATE": 150,
+    "JEE Main and Advanced": 150,
+    "NEET UG": 150,
+    "UGC NET and SET": 100,
+    "Banking and SSC": 100,
+    "UPSC and MPSC": 100,
+    "Interview Preparation": 100
+  }
+}

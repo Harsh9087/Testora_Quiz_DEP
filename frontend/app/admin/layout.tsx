@@ -59,6 +59,7 @@ const navItems: NavItem[] = [
   { name: "Free Credit Requests", href: "/admin/credit-requests", icon: Sparkles },
   { name: "Certificates", href: "/admin/certificates", icon: Award },
   { name: "Study Materials", href: "/admin/study-materials", icon: BookOpen },
+  { name: "Classrooms", href: "/admin/classrooms", icon: Users },
   { name: "Feedback", href: "/admin/feedback", icon: MessageSquare },
   { name: "Support", href: "/admin/support", icon: LifeBuoy },
   { name: "Showcase", href: "/admin/showcase", icon: DollarSign },

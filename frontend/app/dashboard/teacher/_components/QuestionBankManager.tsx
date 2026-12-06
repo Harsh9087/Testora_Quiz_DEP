@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { BookOpen, Plus, RefreshCw, X, ChevronDown, Layers } from "lucide-react";
+import { BookOpen, Plus, RefreshCw, X, ChevronDown, Trash2, CheckCircle2, Building2 } from "lucide-react";
 import { apiFetch } from "../../../../lib/api";
 import { useAuthStore } from "../../../../store/authStore";
 import { useToast } from "../../../../components/Toast";
@@ -11,17 +11,24 @@ export default function QuestionBankManager() {
   const { token } = useAuthStore();
   const { showToast } = useToast();
 
-  const [isExpanded, setIsExpanded] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(true);
   const [bankQuestions, setBankQuestions] = useState<any[]>([]);
   const [loadingBank, setLoadingBank] = useState(false);
   const [bankSearch, setBankSearch] = useState("");
   const [bankDifficulty, setBankDifficulty] = useState("");
+  const [bankCategory, setBankCategory] = useState("all");
+  const [bankScope, setBankScope] = useState("all");
   const [showAddBankModal, setShowAddBankModal] = useState(false);
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
 
   // Form states for creating bank question
   const [newBankText, setNewBankText] = useState("");
   const [newBankType, setNewBankType] = useState("MCQ");
   const [newBankDiff, setNewBankDiff] = useState("medium");
+  const [newBankCategory, setNewBankCategory] = useState("Quantitative Aptitude");
+  const [newBankCompany, setNewBankCompany] = useState("");
+  const [newBankTopic, setNewBankTopic] = useState("");
+  const [newBankExplanation, setNewBankExplanation] = useState("");
   const [newBankOptions, setNewBankOptions] = useState(["", "", "", ""]);
   const [newBankCorrect, setNewBankCorrect] = useState("");
 
@@ -31,8 +38,11 @@ export default function QuestionBankManager() {
     try {
       let url = "/kb/questions/bank";
       const params = new URLSearchParams();
-      if (bankSearch) params.append("search", bankSearch);
+      params.append("limit", "120");
+      if (bankSearch.trim()) params.append("search", bankSearch.trim());
       if (bankDifficulty) params.append("difficulty", bankDifficulty);
+      if (bankCategory && bankCategory !== "all") params.append("category", bankCategory);
+      if (bankScope && bankScope !== "all") params.append("scope", bankScope);
       if (params.toString()) url += `?${params.toString()}`;
 
       const res = await apiFetch(url, { token });
@@ -61,7 +71,7 @@ export default function QuestionBankManager() {
     if (token) {
       fetchBankQuestions();
     }
-  }, [token]);
+  }, [token, bankDifficulty, bankCategory, bankScope]);
 
   const handleCreateBankQuestion = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,6 +80,11 @@ export default function QuestionBankManager() {
         question_text: newBankText,
         question_type: newBankType,
         difficulty: newBankDiff,
+        category: newBankCategory,
+        subject_id: newBankCategory,
+        company_name: newBankCompany.trim() || null,
+        topic: newBankTopic.trim() || "General",
+        explanation: newBankExplanation.trim() || null,
         correct_answer: newBankCorrect,
       };
       if (newBankType === "MCQ") {
@@ -87,13 +102,37 @@ export default function QuestionBankManager() {
         setShowAddBankModal(false);
         setNewBankText("");
         setNewBankCorrect("");
+        setNewBankTopic("");
+        setNewBankCompany("");
+        setNewBankExplanation("");
         setNewBankOptions(["", "", "", ""]);
         fetchBankQuestions();
+        window.dispatchEvent(new CustomEvent("refresh-sidebar-stats"));
       } else {
         showToast("Failed to add question to bank", "error");
       }
     } catch {
       showToast("Network error while adding question", "error");
+    }
+  };
+
+  const handleConfirmDeleteQuestion = async () => {
+    if (!deleteTargetId || !token) return;
+    try {
+      const res = await apiFetch(`/kb/questions/${deleteTargetId}`, {
+        token,
+        method: "DELETE",
+      });
+      if (res.ok) {
+        showToast("Question removed from Question Bank", "success");
+        setDeleteTargetId(null);
+        fetchBankQuestions();
+        window.dispatchEvent(new CustomEvent("refresh-sidebar-stats"));
+      } else {
+        showToast("You can only delete questions in your workspace.", "error");
+      }
+    } catch {
+      showToast("Network error deleting question", "error");
     }
   };
 
@@ -148,37 +187,61 @@ export default function QuestionBankManager() {
         <div className="p-5 pt-0 space-y-5 border-t border-[#E2E8F0] dark:border-[#263449] animate-in fade-in slide-in-from-top-2 duration-200">
           
           {/* Filter Bar */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 pt-3 sm:pt-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 pt-3 sm:pt-4">
             <input
               type="text"
               value={bankSearch}
               onChange={(e) => setBankSearch(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && fetchBankQuestions()}
-              placeholder="Search question text..."
-              className="w-full bg-[#F8FAFC] dark:bg-[#17243A] border border-[#E2E8F0] dark:border-[#263449] rounded-xl px-3 py-2 text-xs text-[#111827] dark:text-[#F1F5F9] focus:outline-none focus:ring-1 focus:ring-blue-600"
+              placeholder="Search question, topic, company..."
+              className="w-full lg:col-span-2 bg-[#F8FAFC] dark:bg-[#17243A] border border-[#E2E8F0] dark:border-[#263449] rounded-xl px-3 py-2 text-xs text-[#111827] dark:text-[#F1F5F9] focus:outline-none focus:ring-1 focus:ring-blue-600"
             />
 
             <select
-              value={bankDifficulty}
-              onChange={(e) => {
-                setBankDifficulty(e.target.value);
-                fetchBankQuestions();
-              }}
+              value={bankCategory}
+              onChange={(e) => setBankCategory(e.target.value)}
               className="w-full bg-[#F8FAFC] dark:bg-[#17243A] border border-[#E2E8F0] dark:border-[#263449] rounded-xl px-3 py-2 text-xs text-[#111827] dark:text-[#F1F5F9] focus:outline-none focus:ring-1 focus:ring-blue-600"
             >
-              <option value="">All Difficulties</option>
-              <option value="easy">Easy</option>
-              <option value="medium">Medium</option>
-              <option value="hard">Hard</option>
+              <option value="all">All Categories</option>
+              <option value="Quantitative Aptitude">Quantitative Aptitude</option>
+              <option value="Logical Reasoning">Logical Reasoning</option>
+              <option value="Verbal Ability">Verbal Ability</option>
+              <option value="Programming Fundamentals">Programming Fundamentals</option>
+              <option value="Technical Subjects">Technical Subjects</option>
+              <option value="DSA & Problem Solving">DSA &amp; Problem Solving</option>
             </select>
 
-            <button
-              onClick={() => fetchBankQuestions(true)}
-              className="px-4 py-2 bg-[#F1F5F9] dark:bg-[#17243A] hover:bg-[#E2E8F0] dark:hover:bg-[#263449] text-[#111827] dark:text-[#F1F5F9] rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer"
+            <select
+              value={bankScope}
+              onChange={(e) => setBankScope(e.target.value)}
+              className="w-full bg-[#F8FAFC] dark:bg-[#17243A] border border-[#E2E8F0] dark:border-[#263449] rounded-xl px-3 py-2 text-xs text-[#111827] dark:text-[#F1F5F9] focus:outline-none focus:ring-1 focus:ring-blue-600"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loadingBank ? "animate-spin" : ""}`} />
-              <span>Filter Library</span>
-            </button>
+              <option value="all">All Authorized</option>
+              <option value="curated">Curated Library</option>
+              <option value="my_bank">My Workspace Bank</option>
+            </select>
+
+            <div className="flex items-center gap-2">
+              <select
+                value={bankDifficulty}
+                onChange={(e) => setBankDifficulty(e.target.value)}
+                className="w-full bg-[#F8FAFC] dark:bg-[#17243A] border border-[#E2E8F0] dark:border-[#263449] rounded-xl px-3 py-2 text-xs text-[#111827] dark:text-[#F1F5F9] focus:outline-none focus:ring-1 focus:ring-blue-600"
+              >
+                <option value="">All Levels</option>
+                <option value="easy">Easy</option>
+                <option value="medium">Medium</option>
+                <option value="hard">Hard</option>
+              </select>
+
+              <button
+                type="button"
+                onClick={() => fetchBankQuestions(true)}
+                className="px-3 py-2 bg-[#F1F5F9] dark:bg-[#17243A] hover:bg-[#E2E8F0] dark:hover:bg-[#263449] text-[#111827] dark:text-[#F1F5F9] rounded-xl text-xs font-semibold transition-all flex items-center justify-center shrink-0 cursor-pointer"
+                title="Refresh Question Bank"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${loadingBank ? "animate-spin" : ""}`} />
+              </button>
+            </div>
           </div>
 
           {/* Question List Cards */}
@@ -203,20 +266,44 @@ export default function QuestionBankManager() {
                       <div className="space-y-1 flex-1">
                         <div className="flex items-center gap-2 flex-wrap text-[10px] font-semibold uppercase tracking-wider">
                           <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400">
-                            {q.subject_name || "General"}
+                            {q.category || q.subject_name || "General"}
                           </span>
+                          {q.company_name && (
+                            <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-300 inline-flex items-center gap-1">
+                              <Building2 className="w-3 h-3" /> {q.company_name}
+                            </span>
+                          )}
                           <span className="px-2 py-0.5 rounded bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400">
                             {q.difficulty || "medium"}
                           </span>
                           <span className="px-2 py-0.5 rounded bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400">
                             {q.question_type}
                           </span>
+                          {q.is_public_practice ? (
+                            <span className="px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300">
+                              Curated
+                            </span>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300">
+                              My Workspace
+                            </span>
+                          )}
                           {q.topic && <span className="text-[#64748B] dark:text-[#A3B1C6] font-normal">Topic: {q.topic}</span>}
                         </div>
                         <h3 className="text-sm font-semibold text-[#111827] dark:text-[#F1F5F9] pt-1">
                           <MathText text={`${idx + 1}. ${q.question_text}`} />
                         </h3>
                       </div>
+                      {q.can_manage && (
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTargetId(q.id)}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer shrink-0"
+                          title="Delete custom question"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
                     </div>
 
                     {/* Options list if MCQ */}
@@ -237,6 +324,19 @@ export default function QuestionBankManager() {
                         ))}
                       </div>
                     )}
+
+                    {/* Verified Answer & Explanation */}
+                    <div className="rounded-lg bg-[#F8FAFC] dark:bg-[#17243A]/70 border border-[#E2E8F0] dark:border-[#263449] px-3 py-2 text-[11px] space-y-0.5">
+                      <div className="font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        <span>Answer: {q.correct_answer}</span>
+                      </div>
+                      {q.explanation && (
+                        <p className="text-[#64748B] dark:text-[#A3B1C6] leading-relaxed">
+                          <MathText text={q.explanation} />
+                        </p>
+                      )}
+                    </div>
                   </div>
                 );
               })
@@ -326,6 +426,44 @@ export default function QuestionBankManager() {
                 </div>
               )}
 
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-2">
+                <div>
+                  <label className="block font-semibold mb-1 text-[#111827] dark:text-[#F1F5F9]">Category</label>
+                  <select
+                    value={newBankCategory}
+                    onChange={(e) => setNewBankCategory(e.target.value)}
+                    className="w-full bg-[#F8FAFC] dark:bg-[#17243A] border border-[#E2E8F0] dark:border-[#263449] rounded-lg p-2 text-xs text-[#111827] dark:text-[#F1F5F9]"
+                  >
+                    <option value="Quantitative Aptitude">Quantitative Aptitude</option>
+                    <option value="Logical Reasoning">Logical Reasoning</option>
+                    <option value="Verbal Ability">Verbal Ability</option>
+                    <option value="Programming Fundamentals">Programming Fundamentals</option>
+                    <option value="Technical Subjects">Technical Subjects</option>
+                    <option value="DSA & Problem Solving">DSA &amp; Problem Solving</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1 text-[#111827] dark:text-[#F1F5F9]">Topic</label>
+                  <input
+                    type="text"
+                    value={newBankTopic}
+                    onChange={(e) => setNewBankTopic(e.target.value)}
+                    placeholder="e.g. Time & Work, SQL"
+                    className="w-full bg-[#F8FAFC] dark:bg-[#17243A] border border-[#E2E8F0] dark:border-[#263449] rounded-lg p-2 text-xs text-[#111827] dark:text-[#F1F5F9]"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1 text-[#111827] dark:text-[#F1F5F9]">Company (Optional)</label>
+                  <input
+                    type="text"
+                    value={newBankCompany}
+                    onChange={(e) => setNewBankCompany(e.target.value)}
+                    placeholder="e.g. TCS, Infosys"
+                    className="w-full bg-[#F8FAFC] dark:bg-[#17243A] border border-[#E2E8F0] dark:border-[#263449] rounded-lg p-2 text-xs text-[#111827] dark:text-[#F1F5F9]"
+                  />
+                </div>
+              </div>
+
               <div>
                 <label className="block font-semibold mb-1 text-[#111827] dark:text-[#F1F5F9]">Correct Answer</label>
                 <input
@@ -335,6 +473,17 @@ export default function QuestionBankManager() {
                   onChange={(e) => setNewBankCorrect(e.target.value)}
                   placeholder="e.g. Option text or A/B/C/D"
                   className="w-full bg-[#F8FAFC] dark:bg-[#17243A] border border-[#E2E8F0] dark:border-[#263449] rounded-lg p-2 text-xs text-[#111827] dark:text-[#F1F5F9] focus:outline-none focus:ring-1 focus:ring-blue-600"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold mb-1 text-[#111827] dark:text-[#F1F5F9]">Explanation / Solution (Optional)</label>
+                <textarea
+                  rows={2}
+                  value={newBankExplanation}
+                  onChange={(e) => setNewBankExplanation(e.target.value)}
+                  placeholder="Step-by-step rationale shown after grading or practice..."
+                  className="w-full bg-[#F8FAFC] dark:bg-[#17243A] border border-[#E2E8F0] dark:border-[#263449] rounded-lg p-2 text-xs text-[#111827] dark:text-[#F1F5F9]"
                 />
               </div>
 
@@ -351,6 +500,39 @@ export default function QuestionBankManager() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {/* Delete Confirmation Modal */}
+      {deleteTargetId && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+          onClick={() => setDeleteTargetId(null)}
+        >
+          <div
+            className="bg-white dark:bg-[#111C31] border border-[#E2E8F0] dark:border-[#263449] rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-sm font-bold text-[#111827] dark:text-[#F1F5F9]">Delete Question?</h3>
+            <p className="text-xs text-[#64748B] dark:text-[#A3B1C6]">
+              Remove this question from your workspace Question Bank?
+            </p>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDeleteTargetId(null)}
+                className="px-4 py-2 rounded-xl border border-[#E2E8F0] dark:border-[#263449] text-xs font-semibold text-[#64748B] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDeleteQuestion}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
+              >
+                Yes, Delete
+              </button>
+            </div>
           </div>
         </div>
       )}

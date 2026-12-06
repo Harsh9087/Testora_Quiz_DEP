@@ -598,10 +598,11 @@ def list_mock_tests(
     """
     test_count = db.query(MockTest).filter(MockTest.is_deleted == False).count()
     corp_cnt = db.query(MockTest).filter(
-        MockTest.company_slug.in_(["tcs", "infosys", "hcl", "wipro", "accenture"]),
-        MockTest.is_deleted == False
+        MockTest.company_slug.in_(["tcs", "infosys", "hcl", "wipro", "accenture", "capgemini", "cognizant"]),
+        MockTest.is_deleted == False,
+        MockTest.status == "published"
     ).count()
-    if test_count < 11 or corp_cnt < 6:
+    if test_count < 50 or corp_cnt < 45:
         seed_initial_mock_tests(db)
 
     query = db.query(MockTest).filter(

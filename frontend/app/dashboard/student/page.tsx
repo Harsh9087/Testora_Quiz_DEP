@@ -16,6 +16,7 @@ import MathText from "../../../components/MathText";
 import FeaturedHighYieldTests from "../../../components/FeaturedHighYieldTests";
 import CompanyPlacementTests from "./_components/CompanyPlacementTests";
 import MockTestLibrary from "./_components/MockTestLibrary";
+import QuestionBankPractice from "./_components/QuestionBankPractice";
 import { StudyMaterialContent } from "../study-material/_components/StudyMaterialContent";
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, RadarChart, PolarGrid, PolarAngleAxis, Radar } from "recharts";
 import { useRouter } from "next/navigation";
@@ -35,7 +36,7 @@ export default function StudentDashboard() {
   const [leaderboard, setLeaderboard] = useState<any[]>([]);
   
   // UI States
-  const [activePortalTab, setActivePortalTab] = useState<"assigned" | "company-tests" | "mock-tests" | "submissions" | "progress" | "certificates" | "study-materials">("assigned");
+  const [activePortalTab, setActivePortalTab] = useState<"assigned" | "company-tests" | "mock-tests" | "question-bank" | "submissions" | "progress" | "certificates" | "study-materials">("assigned");
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [activeViewTab, setActiveViewTab] = useState<"questions" | "topics" | "leaderboard">("questions");
@@ -160,6 +161,8 @@ export default function StudentDashboard() {
           setActivePortalTab("company-tests");
         } else if (tabParam === "mock-tests") {
           setActivePortalTab("mock-tests");
+        } else if (tabParam === "question-bank") {
+          setActivePortalTab("question-bank");
         } else if (tabParam === "study-materials" || tabParam === "study-material") {
           setActivePortalTab("study-materials");
         } else if (tabParam === "submissions") {
@@ -183,6 +186,8 @@ export default function StudentDashboard() {
           setActivePortalTab("company-tests");
         } else if (e.detail === "mock-tests") {
           setActivePortalTab("mock-tests");
+        } else if (e.detail === "question-bank") {
+          setActivePortalTab("question-bank");
         } else if (e.detail === "certificates") {
           setActivePortalTab("certificates");
         } else if (e.detail === "study-materials" || e.detail === "study-material") {
@@ -1095,6 +1100,13 @@ export default function StudentDashboard() {
           <Suspense fallback={<div className="p-12 text-center text-xs text-slate-400">Loading study materials...</div>}>
             <StudyMaterialContent />
           </Suspense>
+        </div>
+      )}
+
+      {/* ═══════ SECTION: CURATED QUESTION BANK PRACTICE ═══════ */}
+      {activePortalTab === "question-bank" && (
+        <div data-tour="student-question-bank-panel">
+          <QuestionBankPractice />
         </div>
       )}
 

@@ -29,11 +29,13 @@ import {
   Layers,
   BookOpen,
   BarChart3,
-  Info
+  Info,
+  Share2
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useAuthStore } from "@/store/authStore";
 import MockTestTakingModal from "./MockTestTakingModal";
+import { ShareToClassroomModal } from "../../classrooms/_components/ShareToClassroomModal";
 
 interface MockTestItem {
   id: string;
@@ -188,11 +190,14 @@ const getMockTestTheme = (test: MockTestItem): MockTestTheme => {
 };
 
 export default function MockTestLibrary() {
-  const { token, fullName } = useAuthStore();
+  const { token, role, fullName } = useAuthStore();
   const [tests, setTests] = useState<MockTestItem[]>([]);
   const [assignedTests, setAssignedTests] = useState<MockTestItem[]>([]);
   const [testTypes, setTestTypes] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [shareMockTarget, setShareMockTarget] = useState<MockTestItem | null>(null);
+  const canShareToClassroom = role === "teacher" || role === "super_admin" || role === "inst_admin" || role === "admin";
+  const [startError, setStartError] = useState<string | null>(null);
 
   // Filters & Search
   const [searchQuery, setSearchQuery] = useState("");
@@ -246,20 +251,27 @@ export default function MockTestLibrary() {
   // Start Free Test Action
   const handleStartTest = async (test: MockTestItem) => {
     try {
+      setStartError(null);
       setStartingTestId(test.id);
       setTakingTestMode("exam");
 
-      // Call start-free endpoint if not already unlocked
-      if (!test.is_unlocked && (test.is_free || test.price_inr === 0)) {
-        await apiFetch(`/mock-tests/${test.id}/start-free`, {
+      // Call start-free endpoint if test is free and not already unlocked
+      if (!test.is_unlocked && test.is_free) {
+        const res = await apiFetch(`/mock-tests/${test.id}/start-free`, {
           method: "POST",
           token
         });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          setStartError(err.detail || "Could not prepare this mock test. Please try again.");
+          return;
+        }
+        setTests((prev) => prev.map((t) => (t.id === test.id ? { ...t, is_unlocked: true } : t)));
       }
 
-      setActiveTest(test);
+      setActiveTest({ ...test, is_unlocked: true });
     } catch (e: any) {
-      alert("Failed to start test: " + (e.message || "Network error"));
+      setStartError("Failed to start test: " + (e?.message || "Network error"));
     } finally {
       setStartingTestId(null);
     }
@@ -292,18 +304,16 @@ export default function MockTestLibrary() {
     return count;
   }, [selectedTestType, selectedMarksRange, selectedClass, selectedSubject, selectedDifficulty]);
 
-  // Pure Mock Test Library papers (strictly excluding corporate placement tests)
-  const libraryTests = useMemo(() => {
-    return tests.filter((t) => {
-      if (t.target_section === "mock_test_library" || t.target_section === "both") return true;
-      if (t.target_section === "placement_tests") return false;
-      const isPlacement =
-        t.exam_type === "Corporate Placement" ||
-        (t.category && t.category.toLowerCase().includes("corporate")) ||
-        ["tcs", "infosys", "hcl", "wipro", "accenture"].includes(t.company_slug?.toLowerCase());
-      return !isPlacement;
-    });
-  }, [tests]);
+  const isPlacementTest = (t: MockTestItem) =>
+    t.target_section === "placement_tests" ||
+    t.exam_type === "Corporate Placement" ||
+    (t.category && t.category.toLowerCase().includes("corporate")) ||
+    ["tcs", "infosys", "hcl", "wipro", "accenture", "capgemini", "cognizant"].includes(
+      (t.company_slug || "").toLowerCase()
+    );
+
+  // Unified Mock Test Library catalog (includes Academic/National AND Corporate Placement tests)
+  const libraryTests = useMemo(() => tests, [tests]);
 
   // Dynamic Compact Statistics (Section 2)
   const stats = useMemo(() => {
@@ -317,11 +327,21 @@ export default function MockTestLibrary() {
     return { available, attempted, completed, avgScore };
   }, [libraryTests]);
 
-  // Dynamic Category Navigation Pills (Section 2: Class 11, Class 12, JEE, Engineering, General Aptitude, Competitive)
+  // Dynamic Category Navigation Pills (Section 2: All, Placement, Academic, Class 11/12, JEE, Engineering)
   // Empty categories are automatically hidden
   const categoryPills = useMemo(() => {
     const list = [
       { id: "all", label: "All Tests", count: libraryTests.length },
+      {
+        id: "corporate-placement",
+        label: "Company Placement",
+        count: libraryTests.filter((t) => isPlacementTest(t)).length,
+      },
+      {
+        id: "academic-national",
+        label: "Academic & Entrance",
+        count: libraryTests.filter((t) => !isPlacementTest(t)).length,
+      },
       {
         id: "class-11",
         label: "Class 11",
@@ -354,20 +374,14 @@ export default function MockTestLibrary() {
       },
       {
         id: "general-aptitude",
-        label: "General Aptitude",
+        label: "Aptitude & Reasoning",
         count: libraryTests.filter(
           (t) =>
             t.category?.toLowerCase().includes("aptitude") ||
             t.subject?.toLowerCase().includes("aptitude") ||
-            t.title.toLowerCase().includes("aptitude")
-        ).length,
-      },
-      {
-        id: "competitive",
-        label: "Competitive Exams",
-        count: libraryTests.filter(
-          (t) =>
-            t.category?.toLowerCase().includes("competitive")
+            t.subject?.toLowerCase().includes("reasoning") ||
+            t.title.toLowerCase().includes("aptitude") ||
+            t.title.toLowerCase().includes("reasoning")
         ).length,
       },
     ];
@@ -378,7 +392,11 @@ export default function MockTestLibrary() {
   const filteredTests = useMemo(() => {
     return libraryTests.filter((t) => {
       // Category Navigation Shortcut Pills
-      if (activeCategoryPill === "class-11") {
+      if (activeCategoryPill === "corporate-placement") {
+        if (!isPlacementTest(t)) return false;
+      } else if (activeCategoryPill === "academic-national") {
+        if (isPlacementTest(t)) return false;
+      } else if (activeCategoryPill === "class-11") {
         if (!t.class_level?.includes("11") && !t.title.toLowerCase().includes("class 11")) return false;
       } else if (activeCategoryPill === "class-12") {
         if (!t.class_level?.includes("12") && !t.title.toLowerCase().includes("class 12")) return false;
@@ -393,12 +411,12 @@ export default function MockTestLibrary() {
         if (!inCat && !inCls) return false;
       } else if (activeCategoryPill === "general-aptitude") {
         const inCat = t.category?.toLowerCase().includes("aptitude");
-        const inSubj = t.subject?.toLowerCase().includes("aptitude");
-        const inTitle = t.title.toLowerCase().includes("aptitude");
+        const inSubj = (t.subject || "").toLowerCase().includes("aptitude") || (t.subject || "").toLowerCase().includes("reasoning");
+        const inTitle = t.title.toLowerCase().includes("aptitude") || t.title.toLowerCase().includes("reasoning");
         if (!inCat && !inSubj && !inTitle) return false;
       } else if (activeCategoryPill === "competitive") {
         const inCat = t.category?.toLowerCase().includes("competitive") || t.category?.toLowerCase().includes("corporate");
-        const isCorp = ["tcs", "infosys", "hcl", "wipro", "accenture"].includes(t.company_slug?.toLowerCase());
+        const isCorp = ["tcs", "infosys", "hcl", "wipro", "accenture", "capgemini", "cognizant"].includes(t.company_slug?.toLowerCase());
         if (!inCat && !isCorp) return false;
       }
 
@@ -645,6 +663,14 @@ export default function MockTestLibrary() {
       </div>
 
       {/* ═══════ 2. DYNAMIC CATEGORY NAVIGATION (SECTION 2: HIDE EMPTY) ═══════ */}
+      {startError && (
+        <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 px-4 py-3 flex items-center justify-between gap-3 text-xs text-rose-700 dark:text-rose-300">
+          <span className="font-semibold">{startError}</span>
+          <button type="button" onClick={() => setStartError(null)} className="text-rose-500 cursor-pointer p-1">
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
       <div id="mock-tests-category-filters" className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none text-xs">
         {categoryPills.map((pill) => (
           <button
@@ -992,7 +1018,8 @@ export default function MockTestLibrary() {
                 </div>
 
                 {/* Card Action Button Section */}
-                <div className="p-4 sm:p-5 pt-0">
+                <div className="p-4 sm:p-5 pt-0 flex items-center gap-2">
+                  <div className="flex-1">
                   {isCompleted ? (
                     <div className="flex items-center gap-2">
                       <button
@@ -1020,7 +1047,7 @@ export default function MockTestLibrary() {
                     </div>
                   ) : !test.is_free && ((test.credit_cost || 0) > 0 || (test.price_inr || 0) > 0) && !test.is_unlocked ? (
                     <a
-                      href="/dashboard/student?tab=company-tests"
+                      href={role === "teacher" ? "/dashboard/teacher?tab=placement-tests" : "/dashboard/student?tab=company-tests"}
                       className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 via-amber-600 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white text-xs font-extrabold transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer text-center"
                     >
                       <Coins className="w-4 h-4 text-amber-200 fill-amber-300" />
@@ -1037,12 +1064,31 @@ export default function MockTestLibrary() {
                       <span>{startingTestId === test.id ? "Preparing Test..." : "Start Assessment Now →"}</span>
                     </button>
                   )}
+                  </div>
+                  {canShareToClassroom && (
+                    <button
+                      type="button"
+                      onClick={() => setShareMockTarget(test)}
+                      title="Share Mock Test to Classroom"
+                      className="py-2.5 px-2.5 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 cursor-pointer shrink-0"
+                    >
+                      <Share2 className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
               </div>
             );
           })}
         </div>
       )}
+
+      <ShareToClassroomModal
+        open={Boolean(shareMockTarget)}
+        onClose={() => setShareMockTarget(null)}
+        resourceType="mock_test"
+        resourceId={shareMockTarget?.id || ""}
+        resourceTitle={shareMockTarget?.title || ""}
+      />
 
       {/* ═══════ PRE-TEST DETAILS & INSTRUCTIONS DIALOG (SECTION 3) ═══════ */}
       {syllabusTest && (

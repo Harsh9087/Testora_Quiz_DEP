@@ -1,36 +1,105 @@
 %PDF-1.4
+%“Œ‹ž ReportLab Generated PDF document (opensource)
 1 0 obj
-<< /Type /Catalog /Pages 2 0 R >>
+<<
+/F1 2 0 R /F2 3 0 R /F3 4 0 R /F4 6 0 R
+>>
 endobj
 2 0 obj
-<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+<<
+/BaseFont /Helvetica /Encoding /WinAnsiEncoding /Name /F1 /Subtype /Type1 /Type /Font
+>>
 endobj
 3 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+<<
+/BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding /Name /F2 /Subtype /Type1 /Type /Font
+>>
 endobj
 4 0 obj
-<< /Length 85 >>
-stream
-BT
-/F1 20 Tf
-70 700 Td
-(TestoraQuiz Verified Academic Study Material & Notes) Tj
-ET
-endstream
+<<
+/BaseFont /Helvetica-BoldOblique /Encoding /WinAnsiEncoding /Name /F3 /Subtype /Type1 /Type /Font
+>>
 endobj
 5 0 obj
-<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+<<
+/Contents 11 0 R /MediaBox [ 0 0 595.2756 841.8898 ] /Parent 10 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 /Trans <<
+
+>> 
+  /Type /Page
+>>
+endobj
+6 0 obj
+<<
+/BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding /Name /F4 /Subtype /Type1 /Type /Font
+>>
+endobj
+7 0 obj
+<<
+/Contents 12 0 R /MediaBox [ 0 0 595.2756 841.8898 ] /Parent 10 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 /Trans <<
+
+>> 
+  /Type /Page
+>>
+endobj
+8 0 obj
+<<
+/PageMode /UseNone /Pages 10 0 R /Type /Catalog
+>>
+endobj
+9 0 obj
+<<
+/Author (Testora Quiz Academic Editorial Team) /CreationDate (D:20261205224208+05'00') /Creator (\(unspecified\)) /Keywords () /ModDate (D:20261205224208+05'00') /Producer (ReportLab PDF Library - \(opensource\)) 
+  /Subject (\(unspecified\)) /Title (Top 100 LeetCode Patterns with Step-by-Step Solutions) /Trapped /False
+>>
+endobj
+10 0 obj
+<<
+/Count 2 /Kids [ 5 0 R 7 0 R ] /Type /Pages
+>>
+endobj
+11 0 obj
+<<
+/Filter [ /ASCII85Decode /FlateDecode ] /Length 2054
+>>
+stream
+Gau0D>uTK;'Rf.Ggo!'d-H>VcGIBS#>A1VV-'5L)h.7[]UEjSkbEZW]Sc/)*jZ&8p&e^QG#(eC/3p1s^HNaE`^Ie5_8cW0.iUDL#Z!]NqiYW.6:Z6PCnGT#K$1pW!Gh$lQ%P?]:?oY;&RMHaCj-jBVEhZn`ea>%E9[!,\YQD^c49sb=TJL,h&sC+#_106c'r)Xo'T2#A+1rU6_)(:JE?2@g"sUe?l/W!V^V]IVI;E]f^^/[6pZ[>3Be7"ar$tlsf/!KS,KLh%%75Hg5pDWV4"eoKoFjqE`V6G6SC#9t^kNm?,_PV?#A1O0S82gsZS\.O)f9RC:AFF%)TYWl2-a&5q!c4RY^F(\Q4pXOnR-TjGm"qU55Yjk`:k'[\NG@iH@,pLo@)#-5/(h&e4_Nqc^M,R@-e"Rj7NdRZY:'$%0F]R_[K6PH=.:@OQkTm/_VQ$1c,5219aA;[VJu/nU+Rq*$H2^TbU6\APBcL,6iRr'U*5@[p2YTr@I8?c[,G/6&9cO@="eTm=8&1-n`qq1#F4LDqML0bnnn-=(lkcbL;b!3&Z*80#')^[A2Om=sTKaWngk,lC?6AEJ']8m:aV!S77RH,XrWF^f-c9iTq>cMVf-Qe0*o8lkc7R`,-<F[fZE#>aoplbh8B@_4X?1n=$7Sc="GdN2?uW*Ke39RbolW$Y]0,8c4;>Fb-D7GhY/X6=;+l4jl)OkZaFX@"a)f$*6>nbB=]<m[/uAa2'!Q4TKCpX?4H#B\*d7:a[=S9QU[iTM97[/i2Dp<GWl?m+7Dn5.#X8ZW/1&Fs'),DT5u6+[Z9U4LA%1_r<P`qD!t3_GUQ`CA3-K7ncZ'*>QY.,=^F-%1MClepA%L'-S$hepr,mdYMHA?C$=U,C!@$m:0r]*j((j#QB*60`4b>"@ce2<eq!HTju"%]*#,A[u15YQ6CpV(^B(ilZrB4\Qm`gZ+A1LFn<g/l@uN?:[/o*&?I44"?akO0aY('R7J`r.mFZH+U=eLGln&u%iY>SK>7&L^[N8K>HV0Z3RAoR3XPD\nl1XSrglo_]tZOb7kgGgb_jYJ?R'T\Lj%<iHQHpW-T:,^4Cfr/X#(bJ=X5=Cf4k`W2lMID/.n'FT_cb?YT0sr;!fqa]7fuM'[(_*1l``C@T5aq(PsE4kmX\[ebN;rF>fJE**!H71/J$#jGA=IB*uQo(S]l0-#o\Hd^W?K#@t8TAm+GfThJM:HGR7!4c3]Or@o'%T+n$@+YU!tP]R+bqG5&0R>FW-UiHP/9!FlDTj<"1a@<j/!I.E3ko%`\DS`bjlC-#EUGrf_TcESZ.hm$I.$mIY=gDaB:39Hm_)Kd.`_n($/[1FHkpYG[N>$P$O3R8PSna=jZ<Kl`*D_RR\TU7_;P?M$,8`5*o4oCg2-[A&FTG<?s$tFVrOkdbAUlBY780sf\L_3e`<^hakSrg&Qq<UHXVNFXJ(U![d)HP`C[PGZaJ/>M)Z6ngFroCbi)YkdYG5HEcW\G)eC7+XY[p6.*L<3SG8<*ZV&PR\Sm,>::[V_!7m).VGh]M5#Fi4d*e/Q-'0+.?Qq%\Q3SGAjrhgc/mb>=8f/qV'0*U*WUn&,UIV![g^.N`_R=:"&@?Aa]_"CAO:u*4YPst9A!P9n2Z@KKdGnpfhm:0k<c:`<HQA'k['Z#4FGGd6ZWuBk3Cbb#R/dq+)GG"0*cY/%'k0kq:gRYf4"NP_S^AgajMc:M`.434sLtPnHm?AhLT&*;^[bX`+6Zag+$-Q>D-L8jW^fi'f`i.T2g)b#'Sj8gr[:Q$#T"*T"m^dmB4J`YUiuNVeqHTY/.$7eXY$Sn^&/>iDK\GjOa/[eSN-S&V2MFMaA5#m;j;:q$;_#2)l=@^p<mc$[JA-?62i2=X?.a2b+ERE@3YDTS^b9&'S&E&@P9CM$J^VP7s).SQhF)1akZYA'NkZAecJ_R/l:`plZ)st\P-PBpSf<u&]m.s_e?,mI\s[5:+SB]OMs,3?qO;/>,@Un[.3-o;B)=0$Gn.8`N>W]f-JH)^Rh<i9LP4Nh*\;<``1Qp!ce!fgr5L7n'eD"I(C+pK5G&WImJ~>endstream
+endobj
+12 0 obj
+<<
+/Filter [ /ASCII85Decode /FlateDecode ] /Length 1346
+>>
+stream
+Gau`R>Ar7S'RnB33)>+RfrQT!OqkbOd^0%4ma<Wjp0d'7O_L;S6n0JDf\Q8YG::Y;]d0_B'c>q4Z?Z7!LEAr.`';t)(DX`T&\PiP5U.,jJ24uLoHV!fS_TiZ/HamlPI,[3i]Nr,#)"9R%jN2'9>Z&VB'ooNDYAaH0T+<bU&g*Rb&DG+_+7\+%>X7=IY&Nj9\8d?G/D+'nFkuG:>qtqGGV7r7[HcIk%?CE*Cd71Z3PF]8:EPg7m7_#m<-05r4Dr2LF#SL1.Y?$]Wml$R\^FL6rCr:lA>9`rur'Wo..JfML`^K7%"i8L^=\*FoQ@8pX^1cR)6HMYNf$<""6rt@0^2WA2&fVO>%2ZScYSk/URsR-HQHe$oIVNhD5\@+-M`E:pf`nJdr"3F1@BJ$LU1^?=e[kgSUuI>AtK#2fmr^"WCs[ECbU!_q1QMb/+_0;%KrR:l>:pD/\0YLukie)#Ep>^lg&A/FuT<O?<uY!OBt`"4XYVcl`#nb;1tc&-HEM"O(2[o,_Rqp9u5^LjNe*N=n<CBfCGSdl<8*H3hli`_!;X>N!5u]0QJoW,X+6KGlLhH&M=UF9N0_M#uC_.tq^M\6OjL%o<<b)K(8m[mH)9/V+:oECaLNi"X(FEn5$<%O2N8Bq5Fq[Yb6%KNKCYIetDc*dP?:-l@^fo<!5sQV!hsBB8AIPihMF/>?G+7-ANg)s+;+mb3Q&W/%gu(Cu?!L6iZ>TFS4s43$j,6A]WA!M$j1*oc\"H=5X=*8W41,VS7,>g8(OAGKk_%eOZ@^G]p\GS)Jj6*lKX./K)#45TqmZh?KGS'kS@I+UhpU`D+.NT_5L=Lom:j,ht_e*!ZU52dVl"N-NA%O2!A9:/%Lb_B'+;"d0lp`S-Xi/+&Go)_^j.=(:"D[W7HWY*u)WOQ*KNSp[9J6#mQ]WTHN%pqhr*:/qR[!;4[,6\Gb")YWec&TWriAcO`KNm[)'.)a3LaDb_$#V&\E0FZe3<NuhdRlU'A:YJ9KtBqgdTo>>l+TG&=F-TY#0V"Vp/BY(%Yh$pfTP^M#NJ_V?m1TaONG=nr9k[r:O)Z#3tBi0VSJ]8rno5I<B!Z<-)QhUgh42"%]*D;R!,#(YIZ,5oc,XqO0P'@s-L\L4CK%Xf,+o2?hO@Lbg<jtqgf,]c@Fq@N$n)W[\g4>[N9&8*A=rQn9@6IVK+T4VRuNX\Zn$$dafQfJaZ/s\RR1fcP6?d@O!&`.h4'!?9)G[;ES?ILmf:NitTg;]Fj`[_Lm8F40kcdU;p@nTihSd*eZF8_u7;RKAF23e_U*K$<qS,";Dp=)!Dn206gXZHdEILQTK)m&_?fQ`P!adFaR!T%UDR::At96n_BE~>endstream
 endobj
 xref
-0 6
+0 13
 0000000000 65535 f 
-0000000010 00000 n 
-0000000060 00000 n 
-0000000117 00000 n 
-0000000234 00000 n 
-0000000370 00000 n 
+0000000061 00000 n 
+0000000122 00000 n 
+0000000229 00000 n 
+0000000341 00000 n 
+0000000460 00000 n 
+0000000665 00000 n 
+0000000780 00000 n 
+0000000985 00000 n 
+0000001054 00000 n 
+0000001397 00000 n 
+0000001463 00000 n 
+0000003609 00000 n 
 trailer
-<< /Size 6 /Root 1 0 R >>
+<<
+/ID 
+[<ec7eb8d694992d218a53db4eb880088b><ec7eb8d694992d218a53db4eb880088b>]
+% ReportLab generated PDF document -- digest (opensource)
+
+/Info 9 0 R
+/Root 8 0 R
+/Size 13
+>>
 startxref
-449
+5047
 %%EOF

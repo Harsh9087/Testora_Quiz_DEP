@@ -5,7 +5,7 @@ import os
 from sqlalchemy.orm import Session
 from app.config import settings
 from app.database import engine, Base, get_db
-from app.api import auth, students, kb, exams, attempts, reports, notifications, institutions, academic, assessment_groups, workspaces, student_directories, payments, registration_forms, custom_forms, admin, preferences, support, institutional_requests, pricing_plans, feedback, mock_tests, certificates, study_materials, showcase
+from app.api import auth, students, kb, exams, attempts, reports, notifications, institutions, academic, assessment_groups, workspaces, student_directories, payments, registration_forms, custom_forms, admin, preferences, support, institutional_requests, pricing_plans, feedback, mock_tests, certificates, study_materials, showcase, classrooms
 from app.services.stats_service import compute_live_platform_stats
 
 import app.models
@@ -250,13 +250,23 @@ async def lifespan(app: FastAPI):
         Base.metadata.create_all(bind=engine)
         # Automatic column synchronization for PostgreSQL and SQLite
         with engine.connect() as conn:
-            try:
-                if engine.dialect.name == "postgresql":
+            if engine.dialect.name == "postgresql":
+                try:
                     conn.execute(text("ALTER TABLE mock_tests ADD COLUMN IF NOT EXISTS target_section VARCHAR(50) DEFAULT 'mock_test_library'"))
                     conn.execute(text("ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS onboarding_state TEXT"))
                     conn.commit()
-            except Exception:
-                pass
+                    for table_name, table in Base.metadata.tables.items():
+                        res = conn.execute(text("SELECT column_name FROM information_schema.columns WHERE table_name = :t"), {"t": table_name})
+                        db_cols = {row[0] for row in res.fetchall()}
+                        if not db_cols:
+                            continue
+                        for col in table.columns:
+                            if col.name not in db_cols:
+                                col_type = col.type.compile(engine.dialect)
+                                conn.execute(text(f"ALTER TABLE {table_name} ADD COLUMN IF NOT EXISTS {col.name} {col_type}"))
+                                conn.commit()
+                except Exception:
+                    pass
             for table_name, table in Base.metadata.tables.items():
                 try:
                     res = conn.execute(text(f"PRAGMA table_info({table_name})"))
@@ -268,7 +278,9 @@ async def lifespan(app: FastAPI):
                             col_type = col.type.compile(engine.dialect)
                             default_clause = ""
                             if col.default is not None and hasattr(col.default, "arg"):
-                                if isinstance(col.default.arg, (int, float)):
+                                if isinstance(col.default.arg, bool):
+                                    default_clause = f" DEFAULT {1 if col.default.arg else 0}"
+                                elif isinstance(col.default.arg, (int, float)):
                                     default_clause = f" DEFAULT {col.default.arg}"
                                 elif isinstance(col.default.arg, str):
                                     default_clause = f" DEFAULT '{col.default.arg}'"
@@ -282,14 +294,20 @@ async def lifespan(app: FastAPI):
 
     try:
         from app.services.mock_test_seed import seed_initial_mock_tests, seed_mock_test_categories
+        from app.services.study_material_seed import seed_initial_study_materials
+        from app.services.question_bank_seed import seed_curated_question_bank
+        from app.services.question_bank_set_seed import seed_question_bank_sets
         _seed_db = SessionLocal()
         try:
             seed_mock_test_categories(_seed_db)
             seed_initial_mock_tests(_seed_db)
+            seed_initial_study_materials(_seed_db)
+            seed_curated_question_bank(_seed_db)
+            seed_question_bank_sets(_seed_db)
         finally:
             _seed_db.close()
     except Exception as e:
-        print(f"[Lifespan] Mock test seed notice: {e}")
+        print(f"[Lifespan] Seed notice: {e}")
 
     if settings.ENVIRONMENT != "production":
         try:
@@ -405,6 +423,7 @@ app.include_router(certificates.router, prefix="/api")
 app.include_router(study_materials.router, prefix=settings.API_V1_STR)
 app.include_router(study_materials.router, prefix="/api")
 app.include_router(showcase.router, prefix=settings.API_V1_STR)
+app.include_router(classrooms.router, prefix=settings.API_V1_STR)
 
 # Static files for avatars and uploads
 from fastapi.staticfiles import StaticFiles
@@ -412,6 +431,7 @@ static_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 os.makedirs(os.path.join(static_dir, "avatars"), exist_ok=True)
 os.makedirs(os.path.join(static_dir, "feedback_screenshots"), exist_ok=True)
 os.makedirs(os.path.join(static_dir, "study_materials"), exist_ok=True)
+os.makedirs(os.path.join(static_dir, "question_banks"), exist_ok=True)
 os.makedirs(os.path.join(static_dir, "showcase_logos"), exist_ok=True)
 app.mount("/static", StaticFiles(directory=static_dir), name="static")
 

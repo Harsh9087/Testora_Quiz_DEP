@@ -3,7 +3,7 @@ from app.models.base import TimeStampedModel
 from app.models.institution import Institution, Department, Course, Subject, Semester, Division, AcademicYear
 from app.models.user import User, Student
 from app.models.document import Document, DocumentChunk
-from app.models.question import Question
+from app.models.question import Question, QuestionBankSet
 from app.models.exam import Exam, ExamCredential, ExamSubmission, ProctoringLog, AuditLog
 from app.models.notification import Notification
 from app.models.academic import AcademicSession, Cohort, StudentCohortMembership, SubjectOffering, StudentSubjectEnrollment
@@ -23,7 +23,18 @@ from app.models.pricing_plan import PricingPlan
 from app.models.feedback import FeedbackSubmission
 from app.models.mock_test import MockTest, MockTestPurchase, MockTestCategory, MockTestType
 from app.models.certificate import CertificateConfig, SavedCertificateTemplate, IssuedCertificate
-from app.models.study_material import StudyMaterial, StudyMaterialUnlock
+from app.models.study_material import StudyMaterial, StudyMaterialUnlock, StudyMaterialBookmark
+from app.models.classroom import (
+    Classroom,
+    ClassroomMember,
+    ClassroomAnnouncement,
+    ClassroomResource,
+    ClassroomAssignment,
+    ClassroomAssignmentSubmission,
+    ClassroomMessage,
+    ClassroomMessageReaction,
+    ClassroomMessageReport,
+)
 
 __all__ = [
     "Base",
@@ -33,6 +44,16 @@ __all__ = [
     "IssuedCertificate",
     "StudyMaterial",
     "StudyMaterialUnlock",
+    "StudyMaterialBookmark",
+    "Classroom",
+    "ClassroomMember",
+    "ClassroomAnnouncement",
+    "ClassroomResource",
+    "ClassroomAssignment",
+    "ClassroomAssignmentSubmission",
+    "ClassroomMessage",
+    "ClassroomMessageReaction",
+    "ClassroomMessageReport",
     "MockTest",
     "MockTestPurchase",
     "MockTestCategory",
@@ -61,6 +82,7 @@ __all__ = [
     "Document",
     "DocumentChunk",
     "Question",
+    "QuestionBankSet",
     "Exam",
     "ExamCredential",
     "ExamSubmission",

@@ -50,6 +50,19 @@ interface AdminMaterial {
 }
 
 const CATEGORY_OPTIONS = [
+  { slug: "quantitative_aptitude", name: "Quantitative Aptitude" },
+  { slug: "logical_reasoning", name: "Logical Reasoning" },
+  { slug: "verbal_ability", name: "Verbal Ability & English" },
+  { slug: "programming_coding", name: "Programming & Coding" },
+  { slug: "cs_it_subjects", name: "Computer Science & IT" },
+  { slug: "company_placement", name: "Company Placement Prep" },
+  { slug: "cat_mba", name: "CAT & MBA Entrance" },
+  { slug: "gate_prep", name: "GATE Preparation" },
+  { slug: "jee_prep", name: "JEE Main & Advanced" },
+  { slug: "neet_ug", name: "NEET UG Preparation" },
+  { slug: "ugc_net", name: "UGC NET & SET" },
+  { slug: "govt_exams", name: "UPSC, MPSC, SSC & Banking" },
+  { slug: "interview_career", name: "Interview, Resume & Career" },
   { slug: "company_notes", name: "Company Notes (TCS, Wipro & More)" },
   { slug: "dsa", name: "DSA & Problem Solving" },
   { slug: "web_development", name: "Web Development" },

@@ -36,6 +36,9 @@ class QuestionCreate(BaseModel):
     topic: Optional[str] = None
     subtopic: Optional[str] = None
     subject_id: Optional[str] = None
+    category: Optional[str] = None
+    company_name: Optional[str] = None
+    tags: Optional[str] = None
     citation_chunk_id: Optional[str] = None
     confidence_score: Optional[str] = "1.0"
 
@@ -51,7 +54,11 @@ class QuestionResponse(BaseModel):
     estimated_time_seconds: int
     topic: Optional[str]
     subtopic: Optional[str]
+    category: Optional[str] = None
+    company_name: Optional[str] = None
     is_approved: bool
+    is_bank_question: Optional[bool] = False
+    is_public_practice: Optional[bool] = False
     version: int
     confidence_score: str
 

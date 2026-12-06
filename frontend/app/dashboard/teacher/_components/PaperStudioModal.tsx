@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { 
   X, Sparkles, Printer, FileText, Save, StopCircle, Trash2, Check, 
-  RefreshCw, Plus, CheckCircle, Play, CreditCard
+  RefreshCw, Plus, CheckCircle, Play, CreditCard, Database
 } from "lucide-react";
 import { API_V1, apiFetch } from "../../../../lib/api";
 import { useAuthStore } from "../../../../store/authStore";
@@ -44,6 +44,80 @@ export default function PaperStudioModal({
   const [isSavingPaper, setIsSavingPaper] = useState(false);
   const [isAuditing, setIsAuditing] = useState(false);
   const [auditModalData, setAuditModalData] = useState<any | null>(null);
+  const [showBankPicker, setShowBankPicker] = useState(false);
+  const [bankQuestions, setBankQuestions] = useState<any[]>([]);
+  const [bankLoading, setBankLoading] = useState(false);
+  const [bankSearch, setBankSearch] = useState("");
+  const [bankCategory, setBankCategory] = useState("all");
+  const [selectedBankIds, setSelectedBankIds] = useState<Record<string, boolean>>({});
+
+  const openBankPickerModal = async () => {
+    setShowBankPicker(true);
+    setBankLoading(true);
+    try {
+      const res = await apiFetch("/kb/questions/bank?limit=150", { token });
+      const data = await res.json();
+      if (res.ok && Array.isArray(data)) {
+        setBankQuestions(data);
+      } else if (res.ok && Array.isArray(data?.questions)) {
+        setBankQuestions(data.questions);
+      } else {
+        setBankQuestions([]);
+      }
+    } catch {
+      showToast("Failed to load Question Bank.", "error");
+    } finally {
+      setBankLoading(false);
+    }
+  };
+
+  const toggleBankSelect = (id: string) => {
+    setSelectedBankIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const handleInsertSelectedFromBank = () => {
+    const picked = bankQuestions.filter((q) => selectedBankIds[q.id]);
+    if (picked.length === 0) {
+      showToast("Select at least one question to import.", "error");
+      return;
+    }
+    const existingPrompts = new Set(
+      editedQuestions.map((q) => String(q.question_text || "").trim().toLowerCase())
+    );
+    const mapped = picked
+      .filter((q) => !existingPrompts.has(String(q.question_text || "").trim().toLowerCase()))
+      .map((q) => {
+        let parsedOpts: string[] = [];
+        if (Array.isArray(q.options)) {
+          parsedOpts = q.options;
+        } else if (typeof q.options_json === "string" && q.options_json.trim()) {
+          try {
+            const tmp = JSON.parse(q.options_json);
+            if (Array.isArray(tmp)) parsedOpts = tmp;
+          } catch {}
+        }
+        return {
+          id: q.id || `bank_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          question_text: q.question_text,
+          question_type: (q.question_type || "mcq").toLowerCase(),
+          options: parsedOpts,
+          correct_answer: q.correct_answer || "",
+          marks: q.marks || 1,
+          difficulty: q.difficulty || "medium",
+          topic: q.topic || q.category || "General",
+          explanation: q.explanation || "",
+        };
+      });
+    if (mapped.length === 0) {
+      showToast("All selected questions are already in this paper.", "info");
+      return;
+    }
+    setEditedQuestions([...editedQuestions, ...mapped]);
+    setIsEditingPaper(true);
+    setShowBankPicker(false);
+    setSelectedBankIds({});
+    showToast(`Imported ${mapped.length} question(s) from Question Bank. Click "Save Question Paper" to persist.`, "success");
+  };
 
   const handleRerollQuestion = async (idx: number) => {
     setRerollingIdx(idx);
@@ -192,8 +266,16 @@ export default function PaperStudioModal({
         <div className="overflow-y-auto flex-1 space-y-4 pr-1">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-semibold text-[#716D67] dark:text-[#A8A29E]">
             <span>{editedQuestions.length} Examination Questions</span>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <span>Total: {editedQuestions.reduce((acc, q) => acc + (parseFloat(q.marks) || 0), 0)} Marks</span>
+              <button
+                type="button"
+                onClick={openBankPickerModal}
+                className="text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1"
+              >
+                <Database className="h-3.5 w-3.5" />
+                <span>Import from Question Bank</span>
+              </button>
               <button
                 type="button"
                 onClick={handleAddCustomQuestion}
@@ -587,6 +669,138 @@ export default function PaperStudioModal({
             >
               Close Audit Report
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Question Bank Picker Modal */}
+      {showBankPicker && (
+        <div className="fixed inset-0 z-[130] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+          <div className="w-full max-w-2xl bg-white dark:bg-[#1E1C1A] border border-[#E5E0D8] dark:border-[#292524] rounded-2xl p-5 shadow-2xl max-h-[85vh] flex flex-col gap-3">
+            <div className="flex items-center justify-between border-b border-[#E5E0D8] dark:border-[#292524] pb-3">
+              <div>
+                <h3 className="font-bold text-sm text-[#242321] dark:text-[#F5F5F4] flex items-center gap-1.5">
+                  <Database className="h-4 w-4 text-blue-600" />
+                  <span>Import from Question Bank</span>
+                </h3>
+                <p className="text-[11px] text-[#716D67] dark:text-[#A8A29E]">
+                  Pick approved questions from your workspace or curated placement pool.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowBankPicker(false)}
+                className="p-1.5 rounded-lg border border-[#E5E0D8] dark:border-[#292524] hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                placeholder="Search question prompt, topic, company..."
+                value={bankSearch}
+                onChange={(e) => setBankSearch(e.target.value)}
+                className="flex-1 min-w-[180px] text-xs px-3 py-2 rounded-lg border border-[#E5E0D8] dark:border-[#292524] bg-[#F7F4EF] dark:bg-[#141312] text-[#242321] dark:text-[#F5F5F4] outline-none"
+              />
+              <select
+                value={bankCategory}
+                onChange={(e) => setBankCategory(e.target.value)}
+                className="text-xs px-2.5 py-2 rounded-lg border border-[#E5E0D8] dark:border-[#292524] bg-[#F7F4EF] dark:bg-[#141312] text-[#242321] dark:text-[#F5F5F4]"
+              >
+                <option value="all">All Categories</option>
+                <option value="quantitative_aptitude">Quantitative Aptitude</option>
+                <option value="logical_reasoning">Logical Reasoning</option>
+                <option value="verbal_ability">Verbal Ability</option>
+                <option value="programming_fundamentals">Programming Fundamentals</option>
+                <option value="technical_subjects">Technical Subjects</option>
+                <option value="dsa">DSA &amp; Problem Solving</option>
+              </select>
+            </div>
+
+            <div className="flex-1 overflow-y-auto space-y-2 pr-1">
+              {bankLoading ? (
+                <div className="p-8 text-center text-xs text-[#716D67]">Loading Question Bank...</div>
+              ) : (
+                bankQuestions
+                  .filter((q) => bankCategory === "all" || q.category === bankCategory)
+                  .filter((q) => {
+                    if (!bankSearch.trim()) return true;
+                    const s = bankSearch.toLowerCase();
+                    return (
+                      String(q.question_text || "").toLowerCase().includes(s) ||
+                      String(q.topic || "").toLowerCase().includes(s) ||
+                      String(q.company_name || "").toLowerCase().includes(s)
+                    );
+                  })
+                  .map((q) => {
+                    const checked = !!selectedBankIds[q.id];
+                    return (
+                      <label
+                        key={q.id}
+                        className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors ${
+                          checked
+                            ? "border-blue-500 bg-blue-50/70 dark:bg-blue-950/30"
+                            : "border-[#E5E0D8] dark:border-[#292524] bg-[#F7F4EF] dark:bg-[#141312]"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleBankSelect(q.id)}
+                          className="mt-1 rounded"
+                        />
+                        <div className="flex-1 min-w-0 space-y-1">
+                          <p className="text-xs font-medium text-[#242321] dark:text-[#F5F5F4] line-clamp-2">
+                            {q.question_text}
+                          </p>
+                          <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                            <span className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-semibold">
+                              {q.difficulty || "medium"}
+                            </span>
+                            {q.topic && (
+                              <span className="px-1.5 py-0.5 rounded bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300 font-semibold">
+                                {q.topic}
+                              </span>
+                            )}
+                            {q.company_name && (
+                              <span className="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 font-semibold">
+                                {q.company_name}
+                              </span>
+                            )}
+                            <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
+                              {q.marks || 1} mark
+                            </span>
+                          </div>
+                        </div>
+                      </label>
+                    );
+                  })
+              )}
+            </div>
+
+            <div className="flex items-center justify-between pt-2 border-t border-[#E5E0D8] dark:border-[#292524]">
+              <span className="text-xs text-[#716D67] dark:text-[#A8A29E]">
+                {Object.values(selectedBankIds).filter(Boolean).length} selected
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowBankPicker(false)}
+                  className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-[#E5E0D8] dark:border-[#292524]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleInsertSelectedFromBank}
+                  className="px-4 py-1.5 text-xs font-bold rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white"
+                >
+                  Insert Selected into Paper
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
