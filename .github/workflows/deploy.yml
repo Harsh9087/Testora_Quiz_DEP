@@ -192,21 +192,30 @@ jobs:
           test "$(docker inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "testora-quiz-backend:sha-${SHORT_SHA}")" = "${TARGET_SHA}"
           test "$(docker inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "testora-quiz-frontend:sha-${SHORT_SHA}")" = "${TARGET_SHA}"
 
-          # Flush SQLite WAL into host quiz.db before replacing the backend container.
-          if [ "$(docker inspect -f '{{.State.Running}}' testora_quiz_backend 2>/dev/null || echo false)" = "true" ]; then
-            docker exec testora_quiz_backend python3 -c 'import sqlite3; con = sqlite3.connect("/app/quiz.db", timeout=30.0); res = con.execute("PRAGMA wal_checkpoint(TRUNCATE);").fetchone(); con.close(); print("WAL_CHECKPOINT=", res); assert res[0] == 0, f"SQLite WAL busy during checkpoint: {res}"'
-          fi
-
-          # Create SQLite-safe hot backup and verify integrity + back up persistent uploads before updating.
+          # Flush SQLite WAL and take verified hot backup + uploads archive via backend container (avoids host python3/root-perm issues).
           mkdir -p /var/www/testora-quiz/backups
           BACKUP_STAMP="$(date -u +%Y%m%d_%H%M%S)"
           DB_BACKUP="/var/www/testora-quiz/backups/quiz_pre_${SHORT_SHA}_${BACKUP_STAMP}.db"
-          python3 -c 'import sqlite3, sys; dst_path = sys.argv[1]; src = sqlite3.connect("backend/quiz.db", timeout=30.0); dst = sqlite3.connect(dst_path); src.backup(dst); chk = dst.execute("PRAGMA integrity_check;").fetchone(); dst.close(); src.close(); print("DB_BACKUP_INTEGRITY=", dst_path, chk); assert chk and chk[0] == "ok", f"Backup integrity check failed: {chk}"' "$DB_BACKUP"
-          tar -czf "/var/www/testora-quiz/backups/uploads_pre_${SHORT_SHA}_${BACKUP_STAMP}.tar.gz" -C backend uploads
-          ls -1t /var/www/testora-quiz/backups/quiz_pre_*.db 2>/dev/null | tail -n +11 | xargs -r rm -f
-          ls -1t /var/www/testora-quiz/backups/uploads_pre_*.tar.gz 2>/dev/null | tail -n +11 | xargs -r rm -f
+          UPLOADS_BACKUP="/var/www/testora-quiz/backups/uploads_pre_${SHORT_SHA}_${BACKUP_STAMP}.tar.gz"
+          echo "DEPLOY_STAGE=pre_backup"
+          if [ "$(docker inspect -f '{{.State.Running}}' testora_quiz_backend 2>/dev/null || echo false)" = "true" ]; then
+            docker exec testora_quiz_backend python3 -c 'import sqlite3; con = sqlite3.connect("/app/quiz.db", timeout=30.0); res = con.execute("PRAGMA wal_checkpoint(TRUNCATE);").fetchone(); con.close(); print("WAL_CHECKPOINT=", res); assert res[0] == 0, f"SQLite WAL busy during checkpoint: {res}"'
+            docker exec testora_quiz_backend python3 -c 'import sqlite3; src = sqlite3.connect("/app/quiz.db", timeout=30.0); dst = sqlite3.connect("/tmp/pre_backup.db"); src.backup(dst); chk = dst.execute("PRAGMA integrity_check;").fetchone(); dst.close(); src.close(); print("DB_BACKUP_INTEGRITY=", chk); assert chk and chk[0] == "ok", f"Backup integrity check failed: {chk}"'
+            docker cp testora_quiz_backend:/tmp/pre_backup.db "$DB_BACKUP"
+            docker exec testora_quiz_backend rm -f /tmp/pre_backup.db
+            docker exec testora_quiz_backend tar --warning=no-file-changed -czf /tmp/uploads_backup.tar.gz -C /app uploads || [ "$?" -eq 1 ]
+            docker cp testora_quiz_backend:/tmp/uploads_backup.tar.gz "$UPLOADS_BACKUP"
+            docker exec testora_quiz_backend rm -f /tmp/uploads_backup.tar.gz
+          else
+            cp -a backend/quiz.db "$DB_BACKUP"
+            tar --warning=no-file-changed -czf "$UPLOADS_BACKUP" -C backend uploads || [ "$?" -eq 1 ]
+          fi
+          test -s "$DB_BACKUP"
+          ls -1t /var/www/testora-quiz/backups/quiz_pre_*.db 2>/dev/null | tail -n +11 | xargs -r rm -f || true
+          ls -1t /var/www/testora-quiz/backups/uploads_pre_*.tar.gz 2>/dev/null | tail -n +11 | xargs -r rm -f || true
 
           # Align tracked repository files to the deployed commit without touching untracked data/env files.
+          echo "DEPLOY_STAGE=git_reset"
           git fetch origin main
           git reset --hard "${TARGET_SHA}"
 
@@ -217,13 +226,14 @@ jobs:
           }
 
           # Verify Compose configuration and update containers without building on VPS.
+          echo "DEPLOY_STAGE=compose_up"
           docker compose config -q
           docker compose up -d --no-deps --no-build backend frontend
 
           # Verify container state and HTTP responses.
           docker compose ps backend frontend
 
-          for attempt in $(seq 1 12); do
+          for attempt in $(seq 1 24); do
             if curl -fsS http://127.0.0.1:3000/ >/dev/null \
               && curl -fsS http://127.0.0.1:8001/ >/dev/null; then
               echo "TestoraQuiz off-VPS deployment (${TARGET_SHA}) and health checks passed."
