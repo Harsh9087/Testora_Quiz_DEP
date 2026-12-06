@@ -221,15 +221,27 @@ export default function MockTestLibrary() {
   const fetchTests = async () => {
     try {
       setLoading(true);
-      const [res, typesRes, assignedRes] = await Promise.all([
+      const isTeacherOrAdmin = role === "teacher" || role === "super_admin" || role === "inst_admin" || role === "admin";
+      const [res, teacherRes, typesRes, assignedRes] = await Promise.all([
         apiFetch("/mock-tests", { token }).catch(() => null),
+        isTeacherOrAdmin && token ? apiFetch("/mock-tests/teacher-library", { token }).catch(() => null) : Promise.resolve(null),
         apiFetch("/mock-tests/types", { token }).catch(() => null),
         token ? apiFetch("/mock-tests/student/assigned", { token }).catch(() => null) : null,
       ]);
+      const mergedMap = new Map<string, MockTestItem>();
       if (res && res.ok) {
         const data = await res.json();
-        setTests(data);
+        if (Array.isArray(data)) data.forEach((item: MockTestItem) => mergedMap.set(item.id, item));
       }
+      if (teacherRes && teacherRes.ok) {
+        const tLib = await teacherRes.json();
+        if (Array.isArray(tLib)) {
+          tLib.forEach((item: MockTestItem) => {
+            if (!mergedMap.has(item.id)) mergedMap.set(item.id, item);
+          });
+        }
+      }
+      setTests(Array.from(mergedMap.values()));
       if (typesRes && typesRes.ok) {
         const tData = await typesRes.json();
         setTestTypes(tData);
@@ -246,7 +258,7 @@ export default function MockTestLibrary() {
 
   useEffect(() => {
     fetchTests();
-  }, [token]);
+  }, [token, role]);
 
   // Start Free Test Action
   const handleStartTest = async (test: MockTestItem) => {
@@ -453,7 +465,7 @@ export default function MockTestLibrary() {
 
       return true;
     });
-  }, [tests, activeCategoryPill, selectedClass, selectedSubject, selectedDifficulty, selectedDuration, searchQuery]);
+  }, [libraryTests, activeCategoryPill, selectedTestType, selectedMarksRange, selectedClass, selectedSubject, selectedDifficulty, selectedDuration, searchQuery]);
 
   return (
     <div className="space-y-5 animate-fadeIn pb-12">

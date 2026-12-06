@@ -1537,6 +1537,55 @@ export default function DashboardLayout({
                       </span>
                     )}
                   </a>
+                  {/* Study Materials (Student) */}
+                  <a
+                    href="/dashboard/student?tab=study-materials"
+                    onClick={(e) => {
+                      closeSidebarMobile();
+                      if (pathname === "/dashboard/student") {
+                        e.preventDefault();
+                        window.dispatchEvent(new CustomEvent("switch-tab", { detail: "study-materials" }));
+                        window.history.pushState(null, "", "/dashboard/student?tab=study-materials");
+                        setCurrentTab("study-materials");
+                      }
+                    }}
+                    className={`group relative w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                      sidebarCollapsed ? "md:justify-center md:px-0" : ""
+                    } ${
+                      pathname === "/dashboard/student" && currentTab === "study-materials"
+                        ? "bg-purple-50/90 text-purple-800 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200/80 dark:border-purple-800/60 font-bold shadow-xs"
+                        : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 border border-transparent"
+                    }`}
+                  >
+                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 ${
+                      pathname === "/dashboard/student" && currentTab === "study-materials"
+                        ? "bg-purple-600 text-white shadow-xs shadow-purple-500/25"
+                        : "bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400"
+                    }`}>
+                      <BookOpen className="h-4 w-4" />
+                    </div>
+                    <div className={`flex flex-col text-left flex-1 min-w-0 ${sidebarCollapsed ? "md:hidden" : ""}`}>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
+                          Study Materials
+                        </span>
+                        <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-purple-100 text-purple-800 dark:bg-purple-950/80 dark:text-purple-300 shrink-0">
+                          Notes
+                        </span>
+                      </div>
+                      <span className="text-[9.5px] text-slate-400 dark:text-slate-500 font-medium truncate">
+                        PDF &amp; Word Notes Hub
+                      </span>
+                    </div>
+                    {!sidebarCollapsed && (
+                      <ChevronRight className="h-3.5 w-3.5 text-slate-300 dark:text-slate-600 group-hover:text-slate-500 dark:group-hover:text-slate-400 shrink-0 transition-transform group-hover:translate-x-0.5" />
+                    )}
+                    {sidebarCollapsed && (
+                      <span className="hidden md:block absolute left-full ml-3 px-2.5 py-1 bg-[#0F172A] text-white text-xs font-medium rounded-lg shadow-xl whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-all z-50">
+                        Study Materials &amp; Notes
+                      </span>
+                    )}
+                  </a>
                   {/* Community & Classroom (Student) */}
                   <div className={`pt-2 pb-1 px-2 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ${sidebarCollapsed ? "md:hidden" : ""}`}>
                     Community &amp; Classroom
@@ -1678,6 +1727,38 @@ export default function DashboardLayout({
                   {sidebarCollapsed && (
                     <span className="hidden md:block absolute left-full ml-3 px-2.5 py-1 bg-[#0F172A] text-white text-xs font-medium rounded-lg shadow-xl whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-all z-50">
                       Placement Mock Test
+                    </span>
+                  )}
+                </button>
+
+                {/* Study Materials (Teacher) */}
+                <button
+                  onClick={() => navToTab("study-materials")}
+                  className={`group relative w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                    sidebarCollapsed ? "md:justify-center md:px-0" : ""
+                  } ${
+                    isTabActive("study-materials")
+                      ? "bg-purple-50/80 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 font-bold border-l-4 border-purple-600 shadow-2xs"
+                      : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                  }`}
+                >
+                  <div className="w-8 h-8 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 transition-transform group-hover:scale-105">
+                    <BookOpen className="h-4 w-4" />
+                  </div>
+                  <span className={`truncate text-left flex-1 ${sidebarCollapsed ? "md:hidden" : ""}`}>
+                    Study Materials
+                  </span>
+                  {!sidebarCollapsed && (
+                    <span className="px-1.5 py-0.2 rounded text-[10px] font-extrabold bg-purple-100 text-purple-800 dark:bg-purple-950/80 dark:text-purple-300 shrink-0">
+                      PDF/DOCX
+                    </span>
+                  )}
+                  {!sidebarCollapsed && (
+                    <ChevronRight className="h-3.5 w-3.5 text-slate-300 dark:text-slate-600 group-hover:text-slate-500 dark:group-hover:text-slate-400 shrink-0 transition-transform group-hover:translate-x-0.5" />
+                  )}
+                  {sidebarCollapsed && (
+                    <span className="hidden md:block absolute left-full ml-3 px-2.5 py-1 bg-[#0F172A] text-white text-xs font-medium rounded-lg shadow-xl whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-all z-50">
+                      Study Materials &amp; Notes
                     </span>
                   )}
                 </button>

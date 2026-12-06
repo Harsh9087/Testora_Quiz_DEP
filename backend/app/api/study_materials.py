@@ -101,7 +101,7 @@ def normalize_file_url(url: Optional[str], material_id: Optional[str] = None, fm
         return url
     return url
 
-# Predefined standard category mappings across all 13+ learning & placement domains
+# Predefined standard category mappings aligned with seeded manifest slugs + aliases
 STANDARD_CATEGORIES = [
     {"slug": "quantitative_aptitude", "name": "Quantitative Aptitude", "icon": "Calculator", "badge": "CORE", "badge_color": "blue"},
     {"slug": "logical_reasoning", "name": "Logical Reasoning", "icon": "Brain", "badge": "CORE", "badge_color": "purple"},
@@ -118,6 +118,19 @@ STANDARD_CATEGORIES = [
     {"slug": "interview_career", "name": "Interview, Resume & Career", "icon": "Briefcase", "badge": "CAREER", "badge_color": "green"},
     {"slug": "all", "name": "All Study Materials", "icon": "FolderOpen", "badge": "FREE", "badge_color": "green"},
 ]
+
+CATEGORY_SLUG_ALIASES = {
+    "cs_it": ["cs_it", "cs_it_subjects"],
+    "cs_it_subjects": ["cs_it", "cs_it_subjects"],
+    "company_notes": ["company_notes", "company_placement"],
+    "company_placement": ["company_notes", "company_placement"],
+    "neet_prep": ["neet_prep", "neet_ug"],
+    "neet_ug": ["neet_prep", "neet_ug"],
+}
+
+
+def _expand_category_slugs(category: str) -> List[str]:
+    return CATEGORY_SLUG_ALIASES.get(category, [category])
 
 # Pydantic Schemas
 class StudyMaterialCreate(BaseModel):
@@ -240,8 +253,11 @@ def get_categories(db: Session = Depends(get_db)):
     for cat in STANDARD_CATEGORIES:
         if cat["slug"] == "all":
             continue
+        slugs = _expand_category_slugs(cat["slug"])
+        for alias in slugs:
+            existing_slugs.add(alias)
         count = db.query(StudyMaterial).filter(
-            StudyMaterial.category == cat["slug"],
+            StudyMaterial.category.in_(slugs),
             StudyMaterial.is_published == True,
             StudyMaterial.is_deleted == False
         ).count()
@@ -343,7 +359,7 @@ def get_study_materials_catalog(
     difficulties = sorted({r[3] for r in facet_rows if r[3]})
 
     if category and category != "all":
-        query = query.filter(StudyMaterial.category == category)
+        query = query.filter(StudyMaterial.category.in_(_expand_category_slugs(category)))
     if exam_name and exam_name.lower() != "all":
         query = query.filter(func.lower(StudyMaterial.exam_name).like(f"%{exam_name.strip().lower()}%"))
     if company_name and company_name.lower() != "all":
@@ -424,7 +440,7 @@ def list_study_materials(
         query = query.filter(StudyMaterial.is_published == True)
 
     if category and category != "all":
-        query = query.filter(StudyMaterial.category == category)
+        query = query.filter(StudyMaterial.category.in_(_expand_category_slugs(category)))
     if is_paid is not None:
         query = query.filter(StudyMaterial.is_paid == is_paid)
     if search:

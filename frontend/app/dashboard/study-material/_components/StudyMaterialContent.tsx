@@ -77,14 +77,17 @@ export const CATEGORY_TABS = [
   { slug: "all", name: "All Study Materials", icon: "FolderOpen", badge: "FREE", badge_color: "green" },
   { slug: "quantitative_aptitude", name: "Quantitative Aptitude", icon: "Calculator", badge: "CORE", badge_color: "blue" },
   { slug: "logical_reasoning", name: "Logical Reasoning", icon: "Brain", badge: "CORE", badge_color: "purple" },
-  { slug: "verbal_ability", name: "Verbal Ability", icon: "BookOpen", badge: "CORE", badge_color: "green" },
-  { slug: "programming_fundamentals", name: "Programming Fundamentals", icon: "Terminal", badge: "CORE", badge_color: "blue" },
-  { slug: "technical_subjects", name: "Technical Subjects (DBMS, OS, CN)", icon: "Cpu", badge: "TECH", badge_color: "indigo" },
-  { slug: "placement_preparation", name: "Placement Preparation", icon: "Briefcase", badge: "GUIDE", badge_color: "amber" },
-  { slug: "company_notes", name: "Company Notes (TCS, Wipro & More)", icon: "Building2", badge: null, badge_color: null },
-  { slug: "dsa", name: "DSA & Problem Solving", icon: "Code2", badge: "HOT", badge_color: "amber" },
-  { slug: "web_development", name: "Web Development", icon: "Monitor", badge: null, badge_color: null },
-  { slug: "cloud_computing", name: "Cloud Computing", icon: "Cloud", badge: null, badge_color: null },
+  { slug: "verbal_ability", name: "Verbal Ability & English", icon: "BookOpen", badge: "CORE", badge_color: "green" },
+  { slug: "programming_coding", name: "Programming & Coding", icon: "Terminal", badge: "CORE", badge_color: "blue" },
+  { slug: "cs_it", name: "Computer Science & IT", icon: "Cpu", badge: "TECH", badge_color: "indigo" },
+  { slug: "company_notes", name: "Company Placement Prep", icon: "Building2", badge: "HOT", badge_color: "purple" },
+  { slug: "cat_mba", name: "CAT & MBA Entrance", icon: "Award", badge: "MBA", badge_color: "amber" },
+  { slug: "gate_prep", name: "GATE Preparation", icon: "Cpu", badge: "ENG", badge_color: "indigo" },
+  { slug: "jee_prep", name: "JEE Main & Advanced", icon: "Sparkles", badge: "JEE", badge_color: "blue" },
+  { slug: "neet_prep", name: "NEET UG Preparation", icon: "BookOpen", badge: "MED", badge_color: "green" },
+  { slug: "ugc_net", name: "UGC NET & SET", icon: "Award", badge: "NET", badge_color: "purple" },
+  { slug: "govt_exams", name: "UPSC, MPSC, SSC & Banking", icon: "Briefcase", badge: "GOVT", badge_color: "amber" },
+  { slug: "interview_career", name: "Interview, Resume & Career", icon: "Briefcase", badge: "CAREER", badge_color: "green" },
 ];
 
 export function StudyMaterialContent() {
@@ -264,7 +267,8 @@ export function StudyMaterialContent() {
     } else {
       newParams.set("category", slug);
     }
-    router.replace(`/dashboard/study-material${newParams.toString() ? `?${newParams.toString()}` : ""}`);
+    const basePath = typeof window !== "undefined" ? window.location.pathname : "/dashboard/study-material";
+    router.replace(`${basePath}${newParams.toString() ? `?${newParams.toString()}` : ""}`);
   };
 
   // Handle Unlocking

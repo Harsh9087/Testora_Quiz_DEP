@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, Suspense } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuthStore } from "../../../store/authStore";
@@ -40,6 +40,7 @@ import CertificateStudioModal from "./_components/CertificateStudioModal";
 import CertificateManagementDrawer from "./_components/CertificateManagementDrawer";
 import TeacherMockTestLibrary from "./_components/TeacherMockTestLibrary";
 import CompanyPlacementTests from "../student/_components/CompanyPlacementTests";
+import { StudyMaterialContent } from "../study-material/_components/StudyMaterialContent";
 import { fetchStudentDirectories } from "@/lib/api/studentDirectories";
 import { StudentDirectory } from "@/types/studentDirectory";
 
@@ -1379,6 +1380,20 @@ export default function TeacherDashboard() {
                 </div>
                 <span className="text-[9px] xs:text-[10px] sm:text-[11px] font-medium text-slate-800 dark:text-slate-200 group-hover:text-red-600 dark:group-hover:text-red-400 text-center leading-[1.15] max-w-[52px] xs:max-w-[60px] sm:max-w-[70px]">
                   Question<br />Bank
+                </span>
+              </button>
+
+              {/* 7B. Study Materials & Notes */}
+              <button
+                type="button"
+                onClick={() => switchSectionTab("study-materials")}
+                className="flex flex-col items-center gap-1 sm:gap-1.5 shrink-0 group cursor-pointer focus:outline-none min-w-[50px] xs:min-w-[58px] sm:min-w-[68px] text-center"
+              >
+                <div className="w-7 h-7 xs:w-8 xs:h-8 sm:w-[36px] sm:h-[36px] rounded-full bg-[#7C3AED] flex items-center justify-center shadow-xs group-hover:scale-105 group-hover:shadow-md active:scale-95 transition-all duration-200">
+                  <BookOpen className="w-3.5 h-3.5 xs:w-4 xs:h-4 sm:w-[17px] sm:h-[17px] text-white stroke-[2.2]" />
+                </div>
+                <span className="text-[9px] xs:text-[10px] sm:text-[11px] font-medium text-slate-800 dark:text-slate-200 group-hover:text-purple-600 dark:group-hover:text-purple-400 text-center leading-[1.15] max-w-[52px] xs:max-w-[60px] sm:max-w-[70px]">
+                  Study<br />Materials
                 </span>
               </button>
 
@@ -3963,6 +3978,15 @@ export default function TeacherDashboard() {
       {activeSectionTab === "mock-tests" && (
       <section id="mock-tests" data-tour="teacher-mock-tests-panel" className="scroll-mt-16 space-y-4">
         <TeacherMockTestLibrary />
+      </section>
+      )}
+
+      {/* ═══════ SECTION: STUDY MATERIALS & NOTES HUB ═══════ */}
+      {activeSectionTab === "study-materials" && (
+      <section id="study-materials" className="scroll-mt-16 space-y-4 animate-fadeIn">
+        <Suspense fallback={<div className="p-12 text-center text-xs text-slate-400">Loading study materials...</div>}>
+          <StudyMaterialContent />
+        </Suspense>
       </section>
       )}
 

@@ -152,7 +152,7 @@ const getTestCreditCost = (test: MockTestItem): number => {
 };
 
 export default function CompanyPlacementTests() {
-  const { token, fullName } = useAuthStore();
+  const { token, role, fullName } = useAuthStore();
   const [tests, setTests] = useState<MockTestItem[]>([]);
   const [companies, setCompanies] = useState<CompanyFilter[]>([]);
   const [loading, setLoading] = useState(true);
@@ -206,15 +206,27 @@ export default function CompanyPlacementTests() {
   const fetchTests = async () => {
     try {
       setLoading(true);
-      const [testsRes, compsRes] = await Promise.all([
+      const isTeacherOrAdmin = role === "teacher" || role === "super_admin" || role === "inst_admin" || role === "admin";
+      const [testsRes, teacherRes, compsRes] = await Promise.all([
         apiFetch("/mock-tests", { token }),
+        isTeacherOrAdmin && token ? apiFetch("/mock-tests/teacher-library", { token }).catch(() => null) : Promise.resolve(null),
         apiFetch("/mock-tests/companies", { token })
       ]);
 
+      const merged = new Map<string, MockTestItem>();
       if (testsRes.ok) {
         const testsData = await testsRes.json();
-        setTests(Array.isArray(testsData) ? testsData : []);
+        if (Array.isArray(testsData)) testsData.forEach((t: MockTestItem) => merged.set(t.id, t));
       }
+      if (teacherRes && teacherRes.ok) {
+        const tData = await teacherRes.json();
+        if (Array.isArray(tData)) {
+          tData.forEach((t: MockTestItem) => {
+            if (!merged.has(t.id)) merged.set(t.id, t);
+          });
+        }
+      }
+      setTests(Array.from(merged.values()));
       if (compsRes.ok) {
         const compsData = await compsRes.json();
         setCompanies(Array.isArray(compsData) ? compsData : []);
@@ -252,7 +264,7 @@ export default function CompanyPlacementTests() {
     };
     window.addEventListener("credits-updated", handleCreditsUpdated);
     return () => window.removeEventListener("credits-updated", handleCreditsUpdated);
-  }, [token]);
+  }, [token, role]);
 
   // Handle Free Test Start
   const handleStartFree = async (test: MockTestItem) => {

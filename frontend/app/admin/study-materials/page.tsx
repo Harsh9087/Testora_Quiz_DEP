@@ -36,6 +36,8 @@ interface AdminMaterial {
   category: string;
   category_display: string;
   file_url: string;
+  docx_url?: string | null;
+  docx_size_mb?: number;
   file_type: string;
   file_size_mb: number;
   pages_count: number;
@@ -54,16 +56,15 @@ const CATEGORY_OPTIONS = [
   { slug: "logical_reasoning", name: "Logical Reasoning" },
   { slug: "verbal_ability", name: "Verbal Ability & English" },
   { slug: "programming_coding", name: "Programming & Coding" },
-  { slug: "cs_it_subjects", name: "Computer Science & IT" },
-  { slug: "company_placement", name: "Company Placement Prep" },
+  { slug: "cs_it", name: "Computer Science & IT" },
+  { slug: "company_notes", name: "Company Placement Prep" },
   { slug: "cat_mba", name: "CAT & MBA Entrance" },
   { slug: "gate_prep", name: "GATE Preparation" },
   { slug: "jee_prep", name: "JEE Main & Advanced" },
-  { slug: "neet_ug", name: "NEET UG Preparation" },
+  { slug: "neet_prep", name: "NEET UG Preparation" },
   { slug: "ugc_net", name: "UGC NET & SET" },
   { slug: "govt_exams", name: "UPSC, MPSC, SSC & Banking" },
   { slug: "interview_career", name: "Interview, Resume & Career" },
-  { slug: "company_notes", name: "Company Notes (TCS, Wipro & More)" },
   { slug: "dsa", name: "DSA & Problem Solving" },
   { slug: "web_development", name: "Web Development" },
   { slug: "cloud_computing", name: "Cloud Computing" },
@@ -334,6 +335,9 @@ export default function AdminStudyMaterialsPage() {
         </div>
 
         <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
+          <span className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold">
+            {materials.length} Notes Loaded
+          </span>
           <Link
             href="/dashboard/study-material"
             target="_blank"
@@ -501,6 +505,17 @@ export default function AdminStudyMaterialsPage() {
                     </td>
 
                     <td className="py-3 px-4 text-right space-x-1">
+                      {mat.docx_url && (
+                        <a
+                          href={mat.docx_url.startsWith("http") ? mat.docx_url : `${getApiBase()}${mat.docx_url.startsWith("/") ? "" : "/"}${mat.docx_url}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="p-1.5 inline-flex items-center rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 cursor-pointer"
+                          title="Download Word DOCX"
+                        >
+                          <FileText className="w-3.5 h-3.5" />
+                        </a>
+                      )}
                       {mat.file_url && (
                         <a
                           href={mat.file_url.startsWith("http") ? mat.file_url : `${getApiBase()}${mat.file_url.startsWith("/") ? "" : "/"}${mat.file_url}`}
