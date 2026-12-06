@@ -1380,7 +1380,7 @@ export default function TeacherDashboard() {
                   <Database className="w-3.5 h-3.5 xs:w-4 xs:h-4 sm:w-[17px] sm:h-[17px] text-white stroke-[2.2]" />
                 </div>
                 <span className="text-[9px] xs:text-[10px] sm:text-[11px] font-medium text-slate-800 dark:text-slate-200 group-hover:text-red-600 dark:group-hover:text-red-400 text-center leading-[1.15] max-w-[52px] xs:max-w-[60px] sm:max-w-[70px]">
-                  Question<br />Bank
+                  Practice<br />Sets
                 </span>
               </button>
 
@@ -2059,7 +2059,7 @@ export default function TeacherDashboard() {
           </button>
           <span className="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 truncate text-right">
             {activeSectionTab === "study-materials" && "Placement Study Materials & Notes"}
-            {activeSectionTab === "bank" && "Question Bank"}
+            {activeSectionTab === "bank" && "Practice Sets"}
             {activeSectionTab === "classrooms" && "Group Chat & Classrooms"}
             {activeSectionTab === "mock-tests" && "Mock Test Library"}
             {(activeSectionTab === "placement-tests" || activeSectionTab === "company-tests") && "Placement Tests"}

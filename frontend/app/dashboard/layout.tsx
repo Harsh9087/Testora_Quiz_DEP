@@ -718,7 +718,7 @@ export default function DashboardLayout({
       let leafLabel = "Main Dashboard";
       if (currentTab === "exams") leafLabel = "Assessments";
       else if (currentTab === "create") leafLabel = "Create Quiz";
-      else if (currentTab === "bank") leafLabel = "Question Bank";
+      else if (currentTab === "bank") leafLabel = "Practice Sets";
       else if (currentTab === "kb") leafLabel = "Knowledge Base";
       else if (currentTab === "students") leafLabel = "Student Directory";
       else if (currentTab === "forms") leafLabel = "Forms & Registrations";
@@ -993,38 +993,6 @@ export default function DashboardLayout({
                     )}
                   </button>
 
-                  {/* Question Bank */}
-                  <button 
-                    onClick={() => navToTab("bank")}
-                    className={`group relative w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                      sidebarCollapsed ? "md:justify-center md:px-0" : ""
-                    } ${
-                      isTabActive("bank")
-                        ? "bg-blue-50/80 dark:bg-blue-950/40 text-[#2563EB] dark:text-[#60A5FA] font-bold border-l-4 border-[#2563EB] shadow-2xs"
-                        : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/60"
-                    }`}
-                  >
-                    <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 transition-transform group-hover:scale-105">
-                      <Database className="h-4 w-4" />
-                    </div>
-                    <span className={`truncate text-left flex-1 ${sidebarCollapsed ? "md:hidden" : ""}`}>
-                      Question Bank
-                    </span>
-                    {!sidebarCollapsed && sidebarStats.questionBank !== null && (
-                      <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-600 dark:bg-amber-950/80 dark:text-amber-300 shrink-0">
-                        {sidebarStats.questionBank}
-                      </span>
-                    )}
-                    {!sidebarCollapsed && (
-                      <ChevronRight className="h-3.5 w-3.5 text-slate-300 dark:text-slate-600 group-hover:text-slate-500 dark:group-hover:text-slate-400 shrink-0 transition-transform group-hover:translate-x-0.5" />
-                    )}
-                    {sidebarCollapsed && (
-                      <span className="hidden md:block absolute left-full ml-3 px-2.5 py-1 bg-[#0F172A] text-white text-xs font-medium rounded-lg shadow-xl whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-all z-50">
-                        Question Bank {sidebarStats.questionBank !== null ? `(${sidebarStats.questionBank})` : ""}
-                      </span>
-                    )}
-                  </button>
-
                   {/* Knowledge Base */}
                   <button 
                     onClick={() => navToTab("kb")}
@@ -1144,6 +1112,38 @@ export default function DashboardLayout({
                     {sidebarCollapsed && (
                       <span className="hidden md:block absolute left-full ml-3 px-2.5 py-1 bg-[#0F172A] text-white text-xs font-medium rounded-lg shadow-xl whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-all z-50">
                         AI Form Builder
+                      </span>
+                    )}
+                  </button>
+
+                  {/* Practice Sets */}
+                  <button
+                    onClick={() => navToTab("bank")}
+                    className={`group relative w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                      sidebarCollapsed ? "md:justify-center md:px-0" : ""
+                    } ${
+                      isTabActive("bank")
+                        ? "bg-blue-50/80 dark:bg-blue-950/40 text-[#2563EB] dark:text-[#60A5FA] font-bold border-l-4 border-[#2563EB] shadow-2xs"
+                        : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                    }`}
+                  >
+                    <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 transition-transform group-hover:scale-105">
+                      <Database className="h-4 w-4" />
+                    </div>
+                    <span className={`truncate text-left flex-1 ${sidebarCollapsed ? "md:hidden" : ""}`}>
+                      Practice Sets
+                    </span>
+                    {!sidebarCollapsed && sidebarStats.questionBank !== null && (
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-600 dark:bg-amber-950/80 dark:text-amber-300 shrink-0">
+                        {sidebarStats.questionBank}
+                      </span>
+                    )}
+                    {!sidebarCollapsed && (
+                      <ChevronRight className="h-3.5 w-3.5 text-slate-300 dark:text-slate-600 group-hover:text-slate-500 dark:group-hover:text-slate-400 shrink-0 transition-transform group-hover:translate-x-0.5" />
+                    )}
+                    {sidebarCollapsed && (
+                      <span className="hidden md:block absolute left-full ml-3 px-2.5 py-1 bg-[#0F172A] text-white text-xs font-medium rounded-lg shadow-xl whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-all z-50">
+                        Practice Sets {sidebarStats.questionBank !== null ? `(${sidebarStats.questionBank})` : ""}
                       </span>
                     )}
                   </button>
