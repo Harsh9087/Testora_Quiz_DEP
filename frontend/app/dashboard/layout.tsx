@@ -1115,9 +1115,9 @@ export default function DashboardLayout({
                       </span>
                     )}
                   </button>
-                  {/* COMMUNITY & CLASSROOM (Teacher) */}
+                  {/* CHAT & DISCUSSION GROUPS (Teacher) */}
                   <div className={`pt-2 pb-1 px-2 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ${sidebarCollapsed ? "md:hidden" : ""}`}>
-                    Community &amp; Classroom
+                    Chat &amp; Discussion Groups
                   </div>
                   <Link
                     href="/dashboard/classrooms"
@@ -1478,9 +1478,9 @@ export default function DashboardLayout({
                       </span>
                     )}
                   </a>
-                  {/* Community & Classroom (Student) */}
+                  {/* Chat & Discussion Groups (Student) */}
                   <div className={`pt-2 pb-1 px-2 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ${sidebarCollapsed ? "md:hidden" : ""}`}>
-                    Community &amp; Classroom
+                    Chat &amp; Discussion Groups
                   </div>
                   <Link
                     href="/dashboard/classrooms"
@@ -2319,9 +2319,9 @@ export default function DashboardLayout({
                     </button>
                   </div>
                   </div>
-                  {/* COMMUNITY & CLASSROOM (Teacher) */}
+                  {/* CHAT & DISCUSSION GROUPS (Teacher) */}
                   <div className={`pt-2 pb-1 px-2 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ${sidebarCollapsed ? "md:hidden" : ""}`}>
-                    Community &amp; Classroom
+                    Chat &amp; Discussion Groups
                   </div>
                   <Link
                     href="/dashboard/classrooms"

@@ -297,6 +297,7 @@ async def lifespan(app: FastAPI):
         from app.services.study_material_seed import seed_initial_study_materials
         from app.services.question_bank_seed import seed_curated_question_bank
         from app.services.question_bank_set_seed import seed_question_bank_sets
+        from app.api.classrooms import seed_open_discussion_groups
         _seed_db = SessionLocal()
         try:
             seed_mock_test_categories(_seed_db)
@@ -304,6 +305,7 @@ async def lifespan(app: FastAPI):
             seed_initial_study_materials(_seed_db)
             seed_curated_question_bank(_seed_db)
             seed_question_bank_sets(_seed_db)
+            seed_open_discussion_groups(_seed_db)
         finally:
             _seed_db.close()
     except Exception as e:

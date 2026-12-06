@@ -19,7 +19,7 @@ import {
   Lightbulb, HelpCircle, Sliders, Scale, Layers, Calculator,
   ClipboardList, Wand2, ArrowUpRight, Database,
   UserCheck, Contact, Settings, Play, AlertCircle, ShieldCheck, Eye, Key,
-  Camera, Bot, Sparkles as SparklesIcon, Award, ExternalLink, Coins
+  Camera, Bot, Sparkles as SparklesIcon, Award, ExternalLink, Coins, MessageSquare
 } from "lucide-react";
 
 import StudentDirectoryManager from "./_components/StudentDirectoryManager";
@@ -41,6 +41,7 @@ import CertificateManagementDrawer from "./_components/CertificateManagementDraw
 import TeacherMockTestLibrary from "./_components/TeacherMockTestLibrary";
 import CompanyPlacementTests from "../student/_components/CompanyPlacementTests";
 import { StudyMaterialContent } from "../study-material/_components/StudyMaterialContent";
+import { ClassroomWorkspace } from "../classrooms/_components/ClassroomWorkspace";
 import { fetchStudentDirectories } from "@/lib/api/studentDirectories";
 import { StudentDirectory } from "@/types/studentDirectory";
 
@@ -1394,6 +1395,20 @@ export default function TeacherDashboard() {
                 </div>
                 <span className="text-[9px] xs:text-[10px] sm:text-[11px] font-medium text-slate-800 dark:text-slate-200 group-hover:text-purple-600 dark:group-hover:text-purple-400 text-center leading-[1.15] max-w-[52px] xs:max-w-[60px] sm:max-w-[70px]">
                   Study<br />Materials
+                </span>
+              </button>
+
+              {/* 7C. Group Chat & Classrooms */}
+              <button
+                type="button"
+                onClick={() => switchSectionTab("classrooms")}
+                className="flex flex-col items-center gap-1 sm:gap-1.5 shrink-0 group cursor-pointer focus:outline-none min-w-[50px] xs:min-w-[58px] sm:min-w-[68px] text-center"
+              >
+                <div className="w-7 h-7 xs:w-8 xs:h-8 sm:w-[36px] sm:h-[36px] rounded-full bg-indigo-600 flex items-center justify-center shadow-xs group-hover:scale-105 group-hover:shadow-md active:scale-95 transition-all duration-200">
+                  <MessageSquare className="w-3.5 h-3.5 xs:w-4 xs:h-4 sm:w-[17px] sm:h-[17px] text-white stroke-[2.2]" />
+                </div>
+                <span className="text-[9px] xs:text-[10px] sm:text-[11px] font-medium text-slate-800 dark:text-slate-200 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 text-center leading-[1.15] max-w-[52px] xs:max-w-[60px] sm:max-w-[70px]">
+                  Group<br />Chats
                 </span>
               </button>
 
@@ -3987,6 +4002,13 @@ export default function TeacherDashboard() {
         <Suspense fallback={<div className="p-12 text-center text-xs text-slate-400">Loading study materials...</div>}>
           <StudyMaterialContent />
         </Suspense>
+      </section>
+      )}
+
+      {/* ═══════ SECTION: GROUP CHAT & CLASSROOMS ═══════ */}
+      {activeSectionTab === "classrooms" && (
+      <section id="classrooms" data-tour="teacher-classrooms-panel" className="scroll-mt-16 space-y-4 animate-fadeIn">
+        <ClassroomWorkspace />
       </section>
       )}
 

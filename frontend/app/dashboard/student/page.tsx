@@ -10,13 +10,14 @@ import {
   RefreshCw, CheckCircle2, AlertCircle, Clock, Sparkles, User, Users, ArrowRight, ArrowLeft,
   BookMarked, HelpCircle, ShieldCheck, GraduationCap, Play, Key, Lock, Check,
   Timer, ChevronRight, ExternalLink, FileCode2, Building2, Copy, Search, Filter, Layers,
-  ClipboardList, SlidersHorizontal
+  ClipboardList, SlidersHorizontal, MessageSquare
 } from "lucide-react";
 import MathText from "../../../components/MathText";
 import FeaturedHighYieldTests from "../../../components/FeaturedHighYieldTests";
 import CompanyPlacementTests from "./_components/CompanyPlacementTests";
 import MockTestLibrary from "./_components/MockTestLibrary";
 import QuestionBankPractice from "./_components/QuestionBankPractice";
+import { ClassroomWorkspace } from "../classrooms/_components/ClassroomWorkspace";
 import { StudyMaterialContent } from "../study-material/_components/StudyMaterialContent";
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, RadarChart, PolarGrid, PolarAngleAxis, Radar } from "recharts";
 import { useRouter } from "next/navigation";
@@ -36,7 +37,7 @@ export default function StudentDashboard() {
   const [leaderboard, setLeaderboard] = useState<any[]>([]);
   
   // UI States
-  const [activePortalTab, setActivePortalTab] = useState<"assigned" | "company-tests" | "mock-tests" | "question-bank" | "submissions" | "progress" | "certificates" | "study-materials">("assigned");
+  const [activePortalTab, setActivePortalTab] = useState<"assigned" | "company-tests" | "mock-tests" | "question-bank" | "classrooms" | "submissions" | "progress" | "certificates" | "study-materials">("assigned");
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [activeViewTab, setActiveViewTab] = useState<"questions" | "topics" | "leaderboard">("questions");
@@ -163,6 +164,8 @@ export default function StudentDashboard() {
           setActivePortalTab("mock-tests");
         } else if (tabParam === "question-bank") {
           setActivePortalTab("question-bank");
+        } else if (tabParam === "classrooms" || tabParam === "groups" || tabParam === "chats") {
+          setActivePortalTab("classrooms");
         } else if (tabParam === "study-materials" || tabParam === "study-material") {
           setActivePortalTab("study-materials");
         } else if (tabParam === "submissions") {
@@ -188,6 +191,8 @@ export default function StudentDashboard() {
           setActivePortalTab("mock-tests");
         } else if (e.detail === "question-bank") {
           setActivePortalTab("question-bank");
+        } else if (e.detail === "classrooms" || e.detail === "groups" || e.detail === "chats") {
+          setActivePortalTab("classrooms");
         } else if (e.detail === "certificates") {
           setActivePortalTab("certificates");
         } else if (e.detail === "study-materials" || e.detail === "study-material") {
@@ -416,6 +421,21 @@ export default function StudentDashboard() {
             >
               <BookOpen className="h-3.5 w-3.5" />
               <span>Study Notes</span>
+            </button>
+            <button
+              data-tour="student-tab-classrooms"
+              onClick={() => {
+                setActivePortalTab("classrooms");
+                window.history.pushState(null, "", "/dashboard/student?tab=classrooms");
+              }}
+              className={`px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                (activePortalTab as string) === "classrooms"
+                  ? "bg-blue-600 text-white shadow-xs"
+                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+              }`}
+            >
+              <MessageSquare className="h-3.5 w-3.5" />
+              <span>Group Chat &amp; Classrooms</span>
             </button>
           </div>
 
@@ -1107,6 +1127,13 @@ export default function StudentDashboard() {
       {activePortalTab === "question-bank" && (
         <div data-tour="student-question-bank-panel">
           <QuestionBankPractice />
+        </div>
+      )}
+
+      {/* ═══════ SECTION: GROUP CHAT & CLASSROOMS ═══════ */}
+      {activePortalTab === "classrooms" && (
+        <div data-tour="student-classrooms-panel">
+          <ClassroomWorkspace />
         </div>
       )}
 

@@ -138,6 +138,9 @@ export function ClassroomWorkspace({
 
   const [reviewAsgId, setReviewAsgId] = useState<string | null>(null);
   const [reviewSubs, setReviewSubs] = useState<any[]>([]);
+  const [joinCode, setJoinCode] = useState("");
+  const [joiningCode, setJoiningCode] = useState(false);
+  const [joinCodeStatus, setJoinCodeStatus] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   const chatEndRef = useRef<HTMLDivElement>(null);
 
@@ -282,6 +285,37 @@ export function ClassroomWorkspace({
       }
     } finally {
       setCreatingCls(false);
+    }
+  };
+
+  const handleJoinByCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = joinCode.trim().toUpperCase();
+    if (!activeToken || !cleaned) return;
+    setJoiningCode(true);
+    setJoinCodeStatus(null);
+    try {
+      const res = await apiFetch("/classrooms/join-by-code", {
+        method: "POST",
+        token: activeToken,
+        body: JSON.stringify({ code: cleaned }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setJoinCodeStatus({ type: "err", text: data.detail || "Invalid classroom or group code." });
+      } else {
+        setJoinCode("");
+        setJoinCodeStatus({
+          type: "ok",
+          text: data.already_member ? `Opened ${data.name}` : `Joined ${data.name}!`,
+        });
+        await fetchClassrooms();
+        if (data.classroom_id) setSelectedId(data.classroom_id);
+      }
+    } catch {
+      setJoinCodeStatus({ type: "err", text: "Unable to join right now. Please try again." });
+    } finally {
+      setJoiningCode(false);
     }
   };
 
@@ -573,7 +607,7 @@ export function ClassroomWorkspace({
         <div className="lg:col-span-4 xl:col-span-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 space-y-3">
           <div className="flex items-center justify-between px-1">
             <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-              Classrooms ({classrooms.length})
+              Groups &amp; Classrooms ({classrooms.length})
             </h2>
             {isTeacherOrAdmin && (
               <label className="text-[11px] text-slate-500 flex items-center gap-1 cursor-pointer">
@@ -583,6 +617,30 @@ export function ClassroomWorkspace({
             )}
           </div>
 
+          <form onSubmit={handleJoinByCode} className="space-y-1.5 px-0.5">
+            <div className="flex items-center gap-1.5">
+              <input
+                type="text"
+                value={joinCode}
+                onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                placeholder="Join by Code (OPEN-PLACE / CLS-...)"
+                className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-[11px] font-mono text-slate-800 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+              />
+              <button
+                type="submit"
+                disabled={joiningCode || !joinCode.trim()}
+                className="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-[11px] font-bold shrink-0 cursor-pointer transition-colors"
+              >
+                {joiningCode ? "..." : "Join"}
+              </button>
+            </div>
+            {joinCodeStatus && (
+              <p className={`text-[10px] font-semibold px-1 ${joinCodeStatus.type === "ok" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
+                {joinCodeStatus.text}
+              </p>
+            )}
+          </form>
+
           {loadingList ? (
             <div className="py-10 flex justify-center text-slate-400">
               <Loader2 className="w-5 h-5 animate-spin" />
@@ -590,12 +648,13 @@ export function ClassroomWorkspace({
           ) : classrooms.length === 0 ? (
             <div className="p-4 text-center rounded-xl bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-500 space-y-2">
               <Users className="w-6 h-6 mx-auto text-slate-400" />
-              <p>{isTeacherOrAdmin ? "Create a classroom from your Student Directory to begin." : "You haven't been added to a classroom yet."}</p>
+              <p>{isTeacherOrAdmin ? "Create a classroom from your Student Directory or join a group by code above." : "Join an open discussion group or enter your teacher's classroom code above."}</p>
             </div>
           ) : (
             <div className="space-y-1.5 max-h-[65vh] overflow-y-auto pr-1">
               {classrooms.map((c) => {
                 const active = c.id === selectedId;
+                const isOpenGroup = c.code?.startsWith("OPEN-");
                 return (
                   <button
                     key={c.id}
@@ -615,9 +674,20 @@ export function ClassroomWorkspace({
                         </span>
                       )}
                     </div>
-                    <div className="text-[11px] text-slate-500 flex items-center justify-between mt-1">
-                      <span>{c.member_count} members · {c.code}</span>
-                      {c.is_archived && <span className="text-amber-600 font-bold">Archived</span>}
+                    <div className="text-[11px] text-slate-500 flex items-center justify-between gap-1.5 mt-1">
+                      <span className="truncate">{c.member_count} members · {c.code}</span>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <span
+                          className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wide ${
+                            isOpenGroup
+                              ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300"
+                              : "bg-indigo-100 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300"
+                          }`}
+                        >
+                          {isOpenGroup ? "Discussion Group" : "Classroom"}
+                        </span>
+                        {c.is_archived && <span className="text-amber-600 font-bold">Archived</span>}
+                      </div>
                     </div>
                     {c.latest_message_preview && (
                       <p className="text-[11px] text-slate-400 truncate mt-1">{c.latest_message_preview}</p>

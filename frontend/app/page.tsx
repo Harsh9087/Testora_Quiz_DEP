@@ -55,6 +55,7 @@ import {
   Sun,
   Moon,
   Bot,
+  MessageSquare,
 } from "lucide-react";
 import { useAuthStore } from "../store/authStore";
 import { apiFetch, getApiBase } from "../lib/api";
@@ -369,6 +370,15 @@ export default function UnifiedHomePage() {
               className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer py-1 flex items-center gap-1"
             >
               <span>Study Material</span>
+            </Link>
+            <Link
+              href="/dashboard/classrooms"
+              className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer py-1 flex items-center gap-1.5"
+            >
+              <span>Discussion Groups</span>
+              <span className="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 text-[9px] font-black uppercase tracking-wider">
+                Live
+              </span>
             </Link>
             <button
               type="button"
@@ -943,6 +953,33 @@ export default function UnifiedHomePage() {
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <ChevronRight className="w-4 h-4 text-slate-300 dark:text-slate-600 group-hover:text-purple-500 transition-colors" />
+                  </div>
+                </Link>
+
+                {/* 3B. Discussion Groups & Chat */}
+                <Link
+                  href="/dashboard/classrooms"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full flex items-center justify-between p-2.5 rounded-xl bg-slate-50/70 dark:bg-[#111C31]/70 border border-slate-200/70 dark:border-slate-800/80 hover:bg-sky-50/60 dark:hover:bg-sky-950/40 hover:border-sky-300 dark:hover:border-sky-800/60 transition-all cursor-pointer group text-left"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-9 h-9 rounded-xl bg-sky-100 dark:bg-sky-950/80 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                      <MessageSquare className="w-4.5 h-4.5" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-slate-900 dark:text-white truncate flex items-center gap-1.5">
+                        <span>Discussion Groups &amp; Chat</span>
+                        <span className="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 text-[8.5px] font-black uppercase">
+                          Live
+                        </span>
+                      </div>
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                        Classrooms, doubt rooms &amp; live peer chat
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <ChevronRight className="w-4 h-4 text-slate-300 dark:text-slate-600 group-hover:text-sky-500 transition-colors" />
                   </div>
                 </Link>
               </div>

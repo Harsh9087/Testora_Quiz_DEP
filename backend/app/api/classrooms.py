@@ -168,6 +168,127 @@ def _sync_pending_memberships(user: User, db: Session) -> None:
     db.commit()
 
 
+def _is_open_discussion(cls: Classroom) -> bool:
+    return bool(cls and cls.code and str(cls.code).startswith("OPEN-"))
+
+
+def seed_open_discussion_groups(db: Session) -> int:
+    """
+    Idempotently seeds 3 open Community Discussion Groups so Students and Teachers
+    immediately see active chat & study discussion rooms upon opening Classrooms.
+    Private teacher-managed CLS-* classrooms stay strictly invite-only.
+    """
+    from app.models.workspace import Workspace
+    owner = (
+        db.query(User)
+        .filter(User.is_deleted == False, User.role.in_(["super_admin", "inst_admin", "teacher"]))
+        .order_by(User.created_at.asc())
+        .first()
+    )
+    if not owner:
+        return 0
+    ws = db.query(Workspace).filter(Workspace.owner_id == owner.id).first() or db.query(Workspace).first()
+    if not ws:
+        ws = Workspace(id=str(uuid.uuid4()), owner_id=owner.id, name="Testora Community Workspace")
+        db.add(ws)
+        db.flush()
+
+    specs = [
+        {
+            "code": "OPEN-PLACE",
+            "name": "Placement & Interview Discussion Group",
+            "description": "Open peer & mentor discussion for Campus Placements (TCS NQT, Infosys, Accenture, Cognizant, Wipro), aptitude shortcuts, and HR interviews.",
+            "subject_name": "Campus Placements & Aptitude",
+            "department_name": "Open Discussion Group",
+            "semester_batch": "Community 2026",
+            "cover_color": "indigo",
+            "welcome_title": "Welcome to the Placement Discussion Group!",
+            "welcome_body": "Ask aptitude, coding, resume, or interview questions anytime. Teachers & peers share free study notes, mock tests, and topic sets right here.",
+        },
+        {
+            "code": "OPEN-DSA01",
+            "name": "Coding, DSA & Core CS Doubt Room",
+            "description": "Collaborate on Python, Java, C++, SQL, DBMS normalization, Operating Systems, Computer Networks & OOP problems.",
+            "subject_name": "Programming, DSA & CS",
+            "department_name": "Open Discussion Group",
+            "semester_batch": "All Branches",
+            "cover_color": "blue",
+            "welcome_title": "Coding & Core CS Study Lounge",
+            "welcome_body": "Share algorithm ideas, SQL queries, debugging snippets, or request walkthroughs of Question Bank sets.",
+        },
+        {
+            "code": "OPEN-EXAMS",
+            "name": "Competitive Exams Forum (JEE, NEET, GATE & CAT)",
+            "description": "Topic discussions, numerical derivations, formula sheets, and mock strategy across JEE, NEET UG, GATE, CAT & Govt exams.",
+            "subject_name": "Competitive Exam Preparation",
+            "department_name": "Open Discussion Group",
+            "semester_batch": "National Forum",
+            "cover_color": "emerald",
+            "welcome_title": "Competitive Exam Doubt & Revision Forum",
+            "welcome_body": "Post tricky Physics, Chemistry, Math, Biology, or DILR doubts and collaborate on step-by-step solutions.",
+        },
+    ]
+
+    created = 0
+    now = now_utc()
+    for sp in specs:
+        exists = db.query(Classroom.id).filter(Classroom.code == sp["code"], Classroom.is_deleted == False).first()
+        if exists:
+            continue
+        cls = Classroom(
+            id=str(uuid.uuid4()),
+            name=sp["name"],
+            code=sp["code"],
+            description=sp["description"],
+            subject_name=sp["subject_name"],
+            department_name=sp["department_name"],
+            semester_batch=sp["semester_batch"],
+            cover_color=sp["cover_color"],
+            workspace_id=ws.id,
+            institution_id=owner.institution_id,
+            teacher_id=owner.id,
+            chat_mode="all_members",
+            allow_student_attachments=True,
+            last_activity_at=now,
+        )
+        db.add(cls)
+        db.flush()
+
+        db.add(ClassroomMember(
+            id=str(uuid.uuid4()),
+            classroom_id=cls.id,
+            user_id=owner.id,
+            member_name=owner.full_name or "Testora Mentor",
+            member_email=owner.email,
+            role_in_classroom="teacher",
+            invite_status="active",
+            last_read_at=now,
+        ))
+        ann = ClassroomAnnouncement(
+            id=str(uuid.uuid4()),
+            classroom_id=cls.id,
+            author_id=owner.id,
+            title=sp["welcome_title"],
+            body=sp["welcome_body"],
+            priority="important",
+            is_pinned=True,
+        )
+        db.add(ann)
+        db.add(ClassroomMessage(
+            id=str(uuid.uuid4()),
+            classroom_id=cls.id,
+            sender_id=owner.id,
+            message_type="text",
+            content=f"{sp['welcome_title']} — {sp['welcome_body']}",
+            is_pinned=True,
+        ))
+        created += 1
+
+    if created:
+        db.commit()
+    return created
+
+
 def _get_authorized_classroom(
     classroom_id: str,
     user: User,
@@ -195,6 +316,36 @@ def _get_authorized_classroom(
     )
     is_owner = cls.teacher_id == user.id
     is_co_teacher = bool(member and member.role_in_classroom in ("teacher", "co_teacher"))
+
+    if _is_open_discussion(cls):
+        if member and member.invite_status == "removed":
+            raise HTTPException(status_code=403, detail="You were removed from this discussion group.")
+        if not member and not is_owner:
+            # Check if previously soft-removed by moderator
+            removed_before = (
+                db.query(ClassroomMember.id)
+                .filter(
+                    ClassroomMember.classroom_id == cls.id,
+                    ClassroomMember.user_id == user.id,
+                    ClassroomMember.invite_status == "removed",
+                )
+                .first()
+            )
+            if removed_before:
+                raise HTTPException(status_code=403, detail="You were removed from this discussion group.")
+            member = ClassroomMember(
+                id=str(uuid.uuid4()),
+                classroom_id=cls.id,
+                user_id=user.id,
+                member_name=user.full_name or (user.email.split("@")[0] if user.email else "Member"),
+                member_email=user.email,
+                role_in_classroom="co_teacher" if user.role in ("teacher", "inst_admin", "super_admin") else "student",
+                invite_status="active",
+                last_read_at=now_utc(),
+            )
+            db.add(member)
+            db.commit()
+            db.refresh(member)
 
     if user.role == "super_admin":
         return cls, member
@@ -593,6 +744,8 @@ def list_my_classrooms(
     with real member counts, unread message counts, upcoming assignment count & latest message preview.
     """
     _sync_pending_memberships(current_user, db)
+    if db.query(Classroom.id).filter(Classroom.code.like("OPEN-%"), Classroom.is_deleted == False).count() == 0:
+        seed_open_discussion_groups(db)
 
     if current_user.role == "super_admin":
         q = db.query(Classroom).filter(Classroom.is_deleted == False)
@@ -609,6 +762,7 @@ def list_my_classrooms(
             or_(
                 Classroom.institution_id == current_user.institution_id,
                 Classroom.teacher_id == current_user.id,
+                Classroom.code.like("OPEN-%"),
                 Classroom.id.in_(member_cls_ids) if member_cls_ids else False,
             ),
         )
@@ -625,6 +779,7 @@ def list_my_classrooms(
             Classroom.is_deleted == False,
             or_(
                 Classroom.teacher_id == current_user.id,
+                Classroom.code.like("OPEN-%"),
                 Classroom.id.in_(member_cls_ids) if member_cls_ids else False,
             ),
         )
@@ -792,6 +947,59 @@ def _import_students_into_classroom(
 
     db.commit()
     return {"added": added, "skipped": skipped, "pending_signup": pending_signup}
+
+
+class JoinByCodePayload(BaseModel):
+    code: str
+
+
+@router.post("/join-by-code")
+def join_classroom_by_code(
+    payload: JoinByCodePayload,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Allows any logged-in student or teacher to join an active classroom or discussion group via its invite code."""
+    norm_code = (payload.code or "").strip().upper()
+    if not norm_code:
+        raise HTTPException(status_code=400, detail="Classroom or group code is required.")
+    cls = (
+        db.query(Classroom)
+        .filter(func.upper(Classroom.code) == norm_code, Classroom.is_deleted == False, Classroom.is_active == True)
+        .first()
+    )
+    if not cls:
+        raise HTTPException(status_code=404, detail="No active classroom or discussion group found with that code.")
+    if cls.is_archived and current_user.role == "student":
+        raise HTTPException(status_code=403, detail="This classroom is archived.")
+
+    existing = (
+        db.query(ClassroomMember)
+        .filter(
+            ClassroomMember.classroom_id == cls.id,
+            ClassroomMember.user_id == current_user.id,
+            ClassroomMember.is_deleted == False,
+        )
+        .first()
+    )
+    if existing:
+        if existing.invite_status == "removed":
+            raise HTTPException(status_code=403, detail="Access to this group was removed by the teacher/admin.")
+        return {"joined": True, "already_member": True, "classroom_id": cls.id, "name": cls.name}
+
+    mem = ClassroomMember(
+        id=str(uuid.uuid4()),
+        classroom_id=cls.id,
+        user_id=current_user.id,
+        member_name=current_user.full_name or (current_user.email.split("@")[0] if current_user.email else "Member"),
+        member_email=current_user.email,
+        role_in_classroom="co_teacher" if current_user.role in ("teacher", "inst_admin", "super_admin") else "student",
+        invite_status="active",
+        last_read_at=now_utc(),
+    )
+    db.add(mem)
+    db.commit()
+    return {"joined": True, "already_member": False, "classroom_id": cls.id, "name": cls.name}
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
