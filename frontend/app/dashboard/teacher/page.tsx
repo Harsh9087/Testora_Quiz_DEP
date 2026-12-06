@@ -4024,7 +4024,7 @@ export default function TeacherDashboard() {
       {/* ═══════ SECTION: GROUP CHAT & CLASSROOMS ═══════ */}
       {activeSectionTab === "classrooms" && (
       <section id="classrooms" data-tour="teacher-classrooms-panel" className="scroll-mt-16 space-y-4 animate-fadeIn">
-        <ClassroomWorkspace />
+        <ClassroomWorkspace initialTab="chat" />
       </section>
       )}
 

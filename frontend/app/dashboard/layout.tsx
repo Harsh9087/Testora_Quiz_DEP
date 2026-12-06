@@ -97,6 +97,7 @@ export default function DashboardLayout({
   const [rechargePackageId, setRechargePackageId] = useState<string | null>(null);
   const [userCredits, setUserCredits] = useState<number | null>(null);
   const [currentTab, setCurrentTab] = useState<string>("overview");
+  const [currentClassroomView, setCurrentClassroomView] = useState<string>("overview");
   
   // Notification Center State
   const [notifications, setNotifications] = useState<any[]>([]);
@@ -441,6 +442,12 @@ export default function DashboardLayout({
       } else if (pathname === "/dashboard/teacher" || pathname === "/dashboard/student") {
         setCurrentTab("overview");
       }
+      if (pathname === "/dashboard/classrooms") {
+        const viewParam = params.get("view") || "overview";
+        setCurrentClassroomView(viewParam);
+      } else {
+        setCurrentClassroomView("overview");
+      }
     };
     handlePop();
     const handleSwitch = (e: any) => {
@@ -448,15 +455,36 @@ export default function DashboardLayout({
         setCurrentTab(e.detail === "all" || e.detail === "assigned" ? "overview" : e.detail);
       }
     };
+    const handleClassroomSync = (e: Event) => {
+      const view = (e as CustomEvent<{ view?: string }>).detail?.view || "overview";
+      setCurrentClassroomView(view);
+    };
     window.addEventListener("hashchange", handlePop);
     window.addEventListener("popstate", handlePop);
     window.addEventListener("switch-tab", handleSwitch);
+    window.addEventListener("classroom-sync-sidebar", handleClassroomSync);
     return () => {
       window.removeEventListener("hashchange", handlePop);
       window.removeEventListener("popstate", handlePop);
       window.removeEventListener("switch-tab", handleSwitch);
+      window.removeEventListener("classroom-sync-sidebar", handleClassroomSync);
     };
   }, [pathname]);
+
+  const navToClassroomView = (
+    view: "overview" | "chats" | "announcements" | "assignments",
+    e?: React.MouseEvent
+  ) => {
+    closeSidebarMobile();
+    setCurrentClassroomView(view);
+    const targetUrl = view === "overview" ? "/dashboard/classrooms" : `/dashboard/classrooms?view=${view}`;
+    const cleanPath = (pathname || "").replace(/\/$/, "");
+    if (cleanPath === "/dashboard/classrooms") {
+      e?.preventDefault();
+      window.history.pushState(null, "", targetUrl);
+      window.dispatchEvent(new CustomEvent("classroom-switch-view", { detail: { view } }));
+    }
+  };
 
   const navToTab = (tab: string) => {
     closeSidebarMobile();
@@ -1125,16 +1153,20 @@ export default function DashboardLayout({
                   </div>
                   <Link
                     href="/dashboard/classrooms"
-                    onClick={closeSidebarMobile}
+                    onClick={(e) => navToClassroomView("overview", e)}
                     className={`group relative w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                       sidebarCollapsed ? "md:justify-center md:px-0" : ""
                     } ${
-                      pathname === "/dashboard/classrooms"
+                      pathname === "/dashboard/classrooms" && (!currentClassroomView || currentClassroomView === "overview")
                         ? "bg-blue-50/80 dark:bg-blue-950/40 text-[#2563EB] dark:text-[#60A5FA] font-bold border-l-4 border-[#2563EB] shadow-2xs"
                         : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/60"
                     }`}
                   >
-                    <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                      pathname === "/dashboard/classrooms" && (!currentClassroomView || currentClassroomView === "overview")
+                        ? "bg-blue-600 text-white shadow-xs"
+                        : "bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400"
+                    }`}>
                       <Users className="h-4 w-4" />
                     </div>
                     <span className={`truncate text-left flex-1 ${sidebarCollapsed ? "md:hidden" : ""}`}>
@@ -1149,36 +1181,60 @@ export default function DashboardLayout({
                   </Link>
                   <Link
                     href="/dashboard/classrooms?view=chats"
-                    onClick={closeSidebarMobile}
+                    onClick={(e) => navToClassroomView("chats", e)}
                     className={`group relative w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                       sidebarCollapsed ? "md:justify-center md:px-0" : ""
-                    } text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60`}
+                    } ${
+                      pathname === "/dashboard/classrooms" && currentClassroomView === "chats"
+                        ? "bg-blue-50/80 dark:bg-blue-950/40 text-[#2563EB] dark:text-[#60A5FA] font-bold border-l-4 border-[#2563EB] shadow-2xs"
+                        : "text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                    }`}
                   >
-                    <div className="w-8 h-8 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                      pathname === "/dashboard/classrooms" && currentClassroomView === "chats"
+                        ? "bg-sky-600 text-white shadow-xs"
+                        : "bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400"
+                    }`}>
                       <MessageSquare className="h-4 w-4" />
                     </div>
                     <span className={`truncate text-left flex-1 ${sidebarCollapsed ? "md:hidden" : ""}`}>Group Chats</span>
                   </Link>
                   <Link
                     href="/dashboard/classrooms?view=announcements"
-                    onClick={closeSidebarMobile}
+                    onClick={(e) => navToClassroomView("announcements", e)}
                     className={`group relative w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                       sidebarCollapsed ? "md:justify-center md:px-0" : ""
-                    } text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60`}
+                    } ${
+                      pathname === "/dashboard/classrooms" && currentClassroomView === "announcements"
+                        ? "bg-blue-50/80 dark:bg-blue-950/40 text-[#2563EB] dark:text-[#60A5FA] font-bold border-l-4 border-[#2563EB] shadow-2xs"
+                        : "text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                    }`}
                   >
-                    <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                      pathname === "/dashboard/classrooms" && currentClassroomView === "announcements"
+                        ? "bg-amber-600 text-white shadow-xs"
+                        : "bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400"
+                    }`}>
                       <Megaphone className="h-4 w-4" />
                     </div>
                     <span className={`truncate text-left flex-1 ${sidebarCollapsed ? "md:hidden" : ""}`}>Announcements</span>
                   </Link>
                   <Link
                     href="/dashboard/classrooms?view=assignments"
-                    onClick={closeSidebarMobile}
+                    onClick={(e) => navToClassroomView("assignments", e)}
                     className={`group relative w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                       sidebarCollapsed ? "md:justify-center md:px-0" : ""
-                    } text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60`}
+                    } ${
+                      pathname === "/dashboard/classrooms" && currentClassroomView === "assignments"
+                        ? "bg-blue-50/80 dark:bg-blue-950/40 text-[#2563EB] dark:text-[#60A5FA] font-bold border-l-4 border-[#2563EB] shadow-2xs"
+                        : "text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                    }`}
                   >
-                    <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                      pathname === "/dashboard/classrooms" && currentClassroomView === "assignments"
+                        ? "bg-emerald-600 text-white shadow-xs"
+                        : "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400"
+                    }`}>
                       <ClipboardList className="h-4 w-4" />
                     </div>
                     <span className={`truncate text-left flex-1 ${sidebarCollapsed ? "md:hidden" : ""}`}>Assignments</span>
@@ -1204,7 +1260,7 @@ export default function DashboardLayout({
                     className={`group relative w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                       sidebarCollapsed ? "md:justify-center md:px-0" : ""
                     } ${
-                      pathname === "/dashboard/student" && (currentTab === "overview" || currentTab === "assigned" || !currentTab || (currentTab !== "company-tests" && currentTab !== "mock-tests" && currentTab !== "certificates" && currentTab !== "study-materials" && currentTab !== "submissions" && currentTab !== "progress"))
+                      pathname === "/dashboard/student" && (currentTab === "overview" || currentTab === "assigned" || !currentTab || (currentTab !== "company-tests" && currentTab !== "mock-tests" && currentTab !== "certificates" && currentTab !== "study-materials" && currentTab !== "question-bank" && currentTab !== "classrooms" && currentTab !== "submissions" && currentTab !== "progress"))
                         ? "bg-blue-50/90 text-[#2563EB] dark:bg-blue-950/60 dark:text-[#60A5FA] border border-blue-200/80 dark:border-blue-900/60 font-bold shadow-xs"
                         : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 border border-transparent"
                     }`}
@@ -1488,16 +1544,20 @@ export default function DashboardLayout({
                   </div>
                   <Link
                     href="/dashboard/classrooms"
-                    onClick={closeSidebarMobile}
+                    onClick={(e) => navToClassroomView("overview", e)}
                     className={`group relative w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                       sidebarCollapsed ? "md:justify-center md:px-0" : ""
                     } ${
-                      pathname === "/dashboard/classrooms"
+                      pathname === "/dashboard/classrooms" && (!currentClassroomView || currentClassroomView === "overview")
                         ? "bg-blue-50/90 text-[#2563EB] dark:bg-blue-950/60 dark:text-[#60A5FA] border border-blue-200/80 dark:border-blue-900/60 font-bold shadow-xs"
                         : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 border border-transparent"
                     }`}
                   >
-                    <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                      pathname === "/dashboard/classrooms" && (!currentClassroomView || currentClassroomView === "overview")
+                        ? "bg-blue-600 text-white shadow-xs"
+                        : "bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400"
+                    }`}>
                       <Users className="h-4 w-4" />
                     </div>
                     <div className={`flex flex-col text-left flex-1 min-w-0 ${sidebarCollapsed ? "md:hidden" : ""}`}>
@@ -1513,36 +1573,60 @@ export default function DashboardLayout({
                   </Link>
                   <Link
                     href="/dashboard/classrooms?view=chats"
-                    onClick={closeSidebarMobile}
+                    onClick={(e) => navToClassroomView("chats", e)}
                     className={`group relative w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                       sidebarCollapsed ? "md:justify-center md:px-0" : ""
-                    } text-slate-700 dark:text-slate-300 hover:bg-slate-100/70 dark:hover:bg-slate-800/60`}
+                    } ${
+                      pathname === "/dashboard/classrooms" && currentClassroomView === "chats"
+                        ? "bg-sky-50/90 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300 border border-sky-200/80 dark:border-sky-900/60 font-bold shadow-xs"
+                        : "text-slate-700 dark:text-slate-300 hover:bg-slate-100/70 dark:hover:bg-slate-800/60 border border-transparent"
+                    }`}
                   >
-                    <div className="w-8 h-8 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                      pathname === "/dashboard/classrooms" && currentClassroomView === "chats"
+                        ? "bg-sky-600 text-white shadow-xs"
+                        : "bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400"
+                    }`}>
                       <MessageSquare className="h-4 w-4" />
                     </div>
                     <span className={`truncate text-left flex-1 text-xs font-bold ${sidebarCollapsed ? "md:hidden" : ""}`}>Group Chats</span>
                   </Link>
                   <Link
                     href="/dashboard/classrooms?view=announcements"
-                    onClick={closeSidebarMobile}
+                    onClick={(e) => navToClassroomView("announcements", e)}
                     className={`group relative w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                       sidebarCollapsed ? "md:justify-center md:px-0" : ""
-                    } text-slate-700 dark:text-slate-300 hover:bg-slate-100/70 dark:hover:bg-slate-800/60`}
+                    } ${
+                      pathname === "/dashboard/classrooms" && currentClassroomView === "announcements"
+                        ? "bg-amber-50/90 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200/80 dark:border-amber-900/60 font-bold shadow-xs"
+                        : "text-slate-700 dark:text-slate-300 hover:bg-slate-100/70 dark:hover:bg-slate-800/60 border border-transparent"
+                    }`}
                   >
-                    <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                      pathname === "/dashboard/classrooms" && currentClassroomView === "announcements"
+                        ? "bg-amber-600 text-white shadow-xs"
+                        : "bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400"
+                    }`}>
                       <Megaphone className="h-4 w-4" />
                     </div>
                     <span className={`truncate text-left flex-1 text-xs font-bold ${sidebarCollapsed ? "md:hidden" : ""}`}>Announcements</span>
                   </Link>
                   <Link
                     href="/dashboard/classrooms?view=assignments"
-                    onClick={closeSidebarMobile}
+                    onClick={(e) => navToClassroomView("assignments", e)}
                     className={`group relative w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                       sidebarCollapsed ? "md:justify-center md:px-0" : ""
-                    } text-slate-700 dark:text-slate-300 hover:bg-slate-100/70 dark:hover:bg-slate-800/60`}
+                    } ${
+                      pathname === "/dashboard/classrooms" && currentClassroomView === "assignments"
+                        ? "bg-emerald-50/90 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-900/60 font-bold shadow-xs"
+                        : "text-slate-700 dark:text-slate-300 hover:bg-slate-100/70 dark:hover:bg-slate-800/60 border border-transparent"
+                    }`}
                   >
-                    <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                      pathname === "/dashboard/classrooms" && currentClassroomView === "assignments"
+                        ? "bg-emerald-600 text-white shadow-xs"
+                        : "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400"
+                    }`}>
                       <ClipboardList className="h-4 w-4" />
                     </div>
                     <span className={`truncate text-left flex-1 text-xs font-bold ${sidebarCollapsed ? "md:hidden" : ""}`}>My Assignments</span>

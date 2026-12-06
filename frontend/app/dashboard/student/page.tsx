@@ -1132,7 +1132,7 @@ export default function StudentDashboard() {
       {/* ═══════ SECTION: GROUP CHAT & CLASSROOMS ═══════ */}
       {activePortalTab === "classrooms" && (
         <div data-tour="student-classrooms-panel">
-          <ClassroomWorkspace />
+          <ClassroomWorkspace initialTab="chat" />
         </div>
       )}
 

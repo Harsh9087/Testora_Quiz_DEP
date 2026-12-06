@@ -61,6 +61,22 @@ interface DirectorySource {
   students: { id: string; name: string; email?: string | null; roll_number?: string | null; department?: string | null }[];
 }
 
+function resolveWorkspaceTab(tab?: string | null, view?: string | null): string {
+  const t = (tab || "").toLowerCase();
+  if (t === "chats" || t === "chat") return "chat";
+  if (t === "tasks" || t === "assignments") return "assignments";
+  if (t === "materials" || t === "announcements" || t === "members" || t === "overview") return t;
+  if (t) return t;
+  const v = (view || "").toLowerCase();
+  if (v === "chats" || v === "chat") return "chat";
+  if (v === "announcements") return "announcements";
+  if (v === "assignments" || v === "tasks") return "assignments";
+  if (v === "materials") return "materials";
+  if (v === "members") return "members";
+  if (v === "overview") return "overview";
+  return "overview";
+}
+
 export function ClassroomWorkspace({
   initialClassroomId,
   initialTab,
@@ -74,11 +90,10 @@ export function ClassroomWorkspace({
   const activeToken = token || (typeof window !== "undefined" ? localStorage.getItem("token") : null);
   const isTeacherOrAdmin = role === "teacher" || role === "inst_admin" || role === "super_admin";
 
+  const workspacePanelRef = useRef<HTMLDivElement | null>(null);
   const [classrooms, setClassrooms] = useState<ClassroomSummary[]>([]);
   const [selectedId, setSelectedId] = useState<string>(initialClassroomId || "");
-  const [activeTab, setActiveTab] = useState<string>(
-    initialTab || (initialView === "announcements" ? "announcements" : initialView === "assignments" ? "assignments" : "chat")
-  );
+  const [activeTab, setActiveTab] = useState<string>(() => resolveWorkspaceTab(initialTab, initialView));
   const [loadingList, setLoadingList] = useState(true);
   const [includeArchived, setIncludeArchived] = useState(false);
 
@@ -234,6 +249,46 @@ export function ClassroomWorkspace({
       chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }
   }, [messages.length, activeTab]);
+
+  useEffect(() => {
+    const nextTab = resolveWorkspaceTab(initialTab, initialView);
+    setActiveTab(nextTab);
+    if (
+      initialView &&
+      initialView !== "overview" &&
+      typeof window !== "undefined" &&
+      window.innerWidth < 1024
+    ) {
+      setTimeout(() => {
+        workspacePanelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 60);
+    }
+  }, [initialTab, initialView]);
+
+  useEffect(() => {
+    if (initialClassroomId) {
+      setSelectedId(initialClassroomId);
+    }
+  }, [initialClassroomId]);
+
+  useEffect(() => {
+    const handleClassroomSwitchView = (e: Event) => {
+      const detailObj = (e as CustomEvent<{ view?: string; tab?: string }>).detail || {};
+      const nextTab = resolveWorkspaceTab(detailObj.tab, detailObj.view);
+      setActiveTab(nextTab);
+      if (typeof window !== "undefined") {
+        if (detailObj.view && detailObj.view !== "overview" && window.innerWidth < 1024) {
+          setTimeout(() => {
+            workspacePanelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }, 60);
+        } else if (detailObj.view === "overview") {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      }
+    };
+    window.addEventListener("classroom-switch-view", handleClassroomSwitchView);
+    return () => window.removeEventListener("classroom-switch-view", handleClassroomSwitchView);
+  }, []);
 
   const loadRosterSources = async () => {
     if (!activeToken || !isTeacherOrAdmin) return;
@@ -700,7 +755,11 @@ export function ClassroomWorkspace({
         </div>
 
         {/* RIGHT COLUMN: SELECTED CLASSROOM WORKSPACE */}
-        <div className="lg:col-span-8 xl:col-span-9 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
+        <div
+          id="classroom-workspace-panel"
+          ref={workspacePanelRef}
+          className="lg:col-span-8 xl:col-span-9 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs scroll-mt-16"
+        >
           {!detail ? (
             <div className="py-24 text-center text-slate-400 text-sm">
               Select a Classroom on the left to open Chat, Materials, Announcements &amp; Assignments.
@@ -771,7 +830,24 @@ export function ClassroomWorkspace({
                     <button
                       key={t.id}
                       type="button"
-                      onClick={() => setActiveTab(t.id)}
+                      onClick={() => {
+                        setActiveTab(t.id);
+                        if (typeof window !== "undefined" && window.location.pathname === "/dashboard/classrooms") {
+                          const viewMap: Record<string, string> = {
+                            overview: "overview",
+                            chat: "chats",
+                            announcements: "announcements",
+                            assignments: "assignments",
+                            materials: "materials",
+                          };
+                          const mappedView = viewMap[t.id];
+                          if (mappedView) {
+                            const url = mappedView === "overview" ? "/dashboard/classrooms" : `/dashboard/classrooms?view=${mappedView}`;
+                            window.history.replaceState(null, "", url);
+                            window.dispatchEvent(new CustomEvent("classroom-sync-sidebar", { detail: { view: mappedView } }));
+                          }
+                        }
+                      }}
                       className={`px-3 py-2.5 text-xs font-bold border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                         on
                           ? "border-blue-600 text-blue-600 dark:text-blue-400"
@@ -1221,9 +1297,59 @@ export function ClassroomWorkspace({
               {activeTab === "overview" && (
                 <div className="p-4 sm:p-5 space-y-4">
                   <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-2 text-xs">
-                    <h4 className="font-bold text-slate-900 dark:text-white">About This Classroom</h4>
+                    <h4 className="font-bold text-slate-900 dark:text-white">About This {detail.code?.startsWith("OPEN-") ? "Discussion Group" : "Classroom"}</h4>
                     <p className="text-slate-600 dark:text-slate-300">{detail.description || "Teacher-managed academic study & assessment collaboration group."}</p>
                     <p className="text-slate-500">Join / Reference Code: <strong className="font-mono text-slate-900 dark:text-white">{detail.code}</strong></p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("chat")}
+                      className="text-left p-3.5 rounded-xl border border-sky-200/80 dark:border-sky-900/60 bg-sky-50/60 dark:bg-sky-950/30 hover:bg-sky-100/70 dark:hover:bg-sky-950/50 transition-colors cursor-pointer space-y-1"
+                    >
+                      <div className="flex items-center justify-between text-xs font-extrabold text-sky-700 dark:text-sky-300">
+                        <span className="flex items-center gap-1.5"><MessageSquare className="w-4 h-4" /> Group Chat</span>
+                        <span>{messages.length} msgs</span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">Open live discussion, replies &amp; doubt solving</p>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("announcements")}
+                      className="text-left p-3.5 rounded-xl border border-amber-200/80 dark:border-amber-900/60 bg-amber-50/60 dark:bg-amber-950/30 hover:bg-amber-100/70 dark:hover:bg-amber-950/50 transition-colors cursor-pointer space-y-1"
+                    >
+                      <div className="flex items-center justify-between text-xs font-extrabold text-amber-700 dark:text-amber-300">
+                        <span className="flex items-center gap-1.5"><Megaphone className="w-4 h-4" /> Announcements</span>
+                        <span>{announcements.length} posts</span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">View pinned notices &amp; exam updates</p>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("assignments")}
+                      className="text-left p-3.5 rounded-xl border border-emerald-200/80 dark:border-emerald-900/60 bg-emerald-50/60 dark:bg-emerald-950/30 hover:bg-emerald-100/70 dark:hover:bg-emerald-950/50 transition-colors cursor-pointer space-y-1"
+                    >
+                      <div className="flex items-center justify-between text-xs font-extrabold text-emerald-700 dark:text-emerald-300">
+                        <span className="flex items-center gap-1.5"><ClipboardList className="w-4 h-4" /> Assignments &amp; Tasks</span>
+                        <span>{assignments.length} tasks</span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">Submit work &amp; inspect task deadlines</p>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("materials")}
+                      className="text-left p-3.5 rounded-xl border border-purple-200/80 dark:border-purple-900/60 bg-purple-50/60 dark:bg-purple-950/30 hover:bg-purple-100/70 dark:hover:bg-purple-950/50 transition-colors cursor-pointer space-y-1"
+                    >
+                      <div className="flex items-center justify-between text-xs font-extrabold text-purple-700 dark:text-purple-300">
+                        <span className="flex items-center gap-1.5"><FolderOpen className="w-4 h-4" /> Shared Materials</span>
+                        <span>{resources.length} items</span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">Study notes, QB sets &amp; shared mock tests</p>
+                    </button>
                   </div>
 
                   {detail.is_manager && (
