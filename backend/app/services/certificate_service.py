@@ -1,7 +1,9 @@
 import os
+import re
 import io
 import json
 import uuid
+import base64
 import secrets
 import logging
 import math
@@ -13,6 +15,7 @@ from sqlalchemy import func
 
 from reportlab.lib.pagesizes import letter, A4, landscape
 from reportlab.lib import colors
+from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 from reportlab.graphics.barcode.qr import QrCodeWidget
 from reportlab.graphics.shapes import Drawing
@@ -293,6 +296,36 @@ class CertificateService:
         """Generates high-entropy, tamper-proof URL verification token."""
         return secrets.token_urlsafe(32)
 
+    def _resolve_asset_image_reader(self, asset_url: Optional[str]) -> Optional[ImageReader]:
+        """Safely resolves uploaded certificate asset paths or base64 data URIs into ReportLab ImageReaders."""
+        if not asset_url or not isinstance(asset_url, str):
+            return None
+        val = asset_url.strip()
+        if not val:
+            return None
+        try:
+            if val.startswith("data:image/") and ";base64," in val:
+                _, b64_data = val.split(";base64,", 1)
+                raw = base64.b64decode(b64_data)
+                if len(raw) <= 5 * 1024 * 1024:
+                    return ImageReader(io.BytesIO(raw))
+            if "/certificates/assets/" in val:
+                fname = val.split("/certificates/assets/")[-1].split("?")[0]
+                if re.fullmatch(r"[a-zA-Z0-9_.-]+\.png", fname):
+                    assets_dir = os.path.abspath(os.path.join(self.certificates_dir, "assets"))
+                    fpath = os.path.abspath(os.path.join(assets_dir, fname))
+                    if fpath.startswith(assets_dir + os.sep) and os.path.exists(fpath):
+                        return ImageReader(fpath)
+            if val.startswith("/static/"):
+                rel = val[len("/static/"):].lstrip("/\\")
+                upload_root = os.path.abspath(settings.UPLOAD_DIR)
+                fpath = os.path.abspath(os.path.join(upload_root, rel))
+                if fpath.startswith(upload_root + os.sep) and os.path.exists(fpath):
+                    return ImageReader(fpath)
+        except Exception as e:
+            logger.warning(f"Could not resolve certificate asset '{val[:60]}': {e}")
+        return None
+
     def generate_certificate_pdf(
         self,
         config: Dict[str, Any],
@@ -383,22 +416,31 @@ class CertificateService:
             c.setFillColor(palette["subtext"])
             c.drawString(48, header_y - 2, "Automated Examination & Assessment Platform")
 
-        # Top Right: Institute Name (if specified) or Official Verification Tagline
-        inst_name = config.get("institute_name")
-        if inst_name:
-            c.setFont("Helvetica-Bold", 10.5)
-            c.setFillColor(palette["primary"])
-            c.drawRightString(width - 48, header_y + 10, inst_name.upper())
-            c.setFont("Helvetica", 8)
-            c.setFillColor(palette["subtext"])
-            c.drawRightString(width - 48, header_y - 2, "Accredited Examination & Assessment Board")
-        else:
-            c.setFont("Helvetica-Bold", 10.5)
-            c.setFillColor(palette["primary"])
-            c.drawRightString(width - 48, header_y + 10, "TESTORA INSTITUTE OF ADVANCED TECHNOLOGIES")
-            c.setFont("Helvetica", 8)
-            c.setFillColor(palette["subtext"])
-            c.drawRightString(width - 48, header_y - 2, "Accredited Examination & Assessment Board")
+        # Top Right: Custom Organization / College Logo + Institute Name
+        inst_name = config.get("institute_name") or "TESTORA INSTITUTE OF ADVANCED TECHNOLOGIES"
+        inst_logo_reader = self._resolve_asset_image_reader(config.get("institute_logo_url"))
+        right_text_x = width - 48
+        if inst_logo_reader:
+            try:
+                c.drawImage(
+                    inst_logo_reader,
+                    width - 48 - 44,
+                    header_y - 10,
+                    width=44,
+                    height=34,
+                    preserveAspectRatio=True,
+                    mask='auto'
+                )
+                right_text_x = width - 48 - 52
+            except Exception as e:
+                logger.warning(f"Could not render organization logo: {e}")
+
+        c.setFont("Helvetica-Bold", 10.5)
+        c.setFillColor(palette["primary"])
+        c.drawRightString(right_text_x, header_y + 10, inst_name.upper()[:65])
+        c.setFont("Helvetica", 8)
+        c.setFillColor(palette["subtext"])
+        c.drawRightString(right_text_x, header_y - 2, "Accredited Examination & Assessment Board")
 
         # Top horizontal divider
         c.setStrokeColor(palette["gold"])
@@ -486,25 +528,42 @@ class CertificateService:
             c.setFillColor(palette["primary"])
             c.drawCentredString(width / 2, badge_y + 1, badge_text)
 
-        # Quality Assurance Endorsement
+        # Quality Assurance / Custom Citation Endorsement
+        custom_citation = (config.get("custom_text") or "").strip()
+        endorsement = custom_citation[:130] if custom_citation else "This credential certifies that the candidate has satisfied all evaluation benchmarks and integrity criteria."
         c.setFont("Helvetica", 8)
         c.setFillColor(colors.HexColor("#64748B"))
-        c.drawCentredString(width / 2, badge_y - 22, "This credential certifies that the candidate has satisfied all evaluation benchmarks and integrity criteria.")
+        c.drawCentredString(width / 2, badge_y - 22, endorsement)
 
         # ─── 7. BOTTOM SIGNATURES & OFFICIAL EMBOSSED SEAL ───
         sig_y = 100
 
         # Primary Signatory (Left)
         left_sig_center = 155
-        draw_realistic_signature_academic(c, left_sig_center, sig_y + 10, ink_color=colors.HexColor("#0F3860"))
+        sig_reader = self._resolve_asset_image_reader(config.get("signature_url"))
+        sig_drawn = False
+        if sig_reader:
+            try:
+                c.drawImage(
+                    sig_reader,
+                    left_sig_center - 55,
+                    sig_y + 8,
+                    width=110,
+                    height=34,
+                    preserveAspectRatio=True,
+                    mask='auto'
+                )
+                sig_drawn = True
+            except Exception as e:
+                logger.warning(f"Could not render primary signature image: {e}")
+        if not sig_drawn:
+            draw_realistic_signature_academic(c, left_sig_center, sig_y + 10, ink_color=colors.HexColor("#0F3860"))
         c.setStrokeColor(colors.HexColor("#94A3B8"))
         c.setLineWidth(0.8)
         c.line(65, sig_y + 6, 245, sig_y + 6)
 
-        sig_name = config.get("signatory_name")
-        if not sig_name or sig_name.strip() in ["Academic Director", "Head of Examination"]:
-            sig_name = "Dr. Rajesh V. Sharma"
-        sig_desig = config.get("signatory_designation") or "Academic Director & Head of Standards"
+        sig_name = (config.get("signatory_name") or "").strip() or "Academic Director"
+        sig_desig = (config.get("signatory_designation") or "").strip() or "Head of Examination"
 
         c.setFont("Helvetica-Bold", 9.5)
         c.setFillColor(palette["primary"])
@@ -513,18 +572,52 @@ class CertificateService:
         c.setFillColor(colors.HexColor("#64748B"))
         c.drawCentredString(left_sig_center, sig_y - 15, sig_desig)
 
-        # Center Embossed Official Seal
-        draw_official_embossed_seal(c, width / 2, sig_y + 8, primary_color=palette["primary"], gold_color=palette["gold"])
+        # Center Official Seal (Custom uploaded Stamp image or Embossed Testora Gold Seal)
+        stamp_reader = self._resolve_asset_image_reader(config.get("stamp_url"))
+        stamp_drawn = False
+        if stamp_reader:
+            try:
+                c.drawImage(
+                    stamp_reader,
+                    width / 2 - 27,
+                    sig_y - 14,
+                    width=54,
+                    height=54,
+                    preserveAspectRatio=True,
+                    mask='auto'
+                )
+                stamp_drawn = True
+            except Exception as e:
+                logger.warning(f"Could not render custom stamp image: {e}")
+        if not stamp_drawn:
+            draw_official_embossed_seal(c, width / 2, sig_y + 8, primary_color=palette["primary"], gold_color=palette["gold"])
 
         # Secondary Signatory (Right)
         right_sig_center = width - 155
-        draw_realistic_signature_controller(c, right_sig_center, sig_y + 10, ink_color=colors.HexColor("#0F3860"))
+        sec_sig_reader = self._resolve_asset_image_reader(config.get("secondary_signature_url"))
+        sec_sig_drawn = False
+        if sec_sig_reader:
+            try:
+                c.drawImage(
+                    sec_sig_reader,
+                    right_sig_center - 55,
+                    sig_y + 8,
+                    width=110,
+                    height=34,
+                    preserveAspectRatio=True,
+                    mask='auto'
+                )
+                sec_sig_drawn = True
+            except Exception as e:
+                logger.warning(f"Could not render secondary signature image: {e}")
+        if not sec_sig_drawn:
+            draw_realistic_signature_controller(c, right_sig_center, sig_y + 10, ink_color=colors.HexColor("#0F3860"))
         c.setStrokeColor(colors.HexColor("#94A3B8"))
         c.setLineWidth(0.8)
         c.line(width - 245, sig_y + 6, width - 65, sig_y + 6)
 
-        sec_name = config.get("secondary_signatory_name") or "Prof. Michael S. Vance"
-        sec_desig = config.get("secondary_signatory_designation") or "Controller of Examinations & Accreditation"
+        sec_name = (config.get("secondary_signatory_name") or "").strip() or "Controller of Examinations"
+        sec_desig = (config.get("secondary_signatory_designation") or "").strip() or "Accreditation Authority"
 
         c.setFont("Helvetica-Bold", 9.5)
         c.setFillColor(palette["primary"])

@@ -234,16 +234,26 @@ export default function TeacherDashboard() {
   // Certificate Settings State
   const [enableCertificate, setEnableCertificate] = useState(false);
   const [isCertStudioOpen, setIsCertStudioOpen] = useState(false);
+  const [certStudioExam, setCertStudioExam] = useState<{
+    id?: string;
+    name?: string;
+    passingMarks?: number;
+    totalMarks?: number;
+    reopenDrawerExam?: { id: string; name: string } | null;
+  } | null>(null);
+  const [certWizardCustomized, setCertWizardCustomized] = useState(false);
   const [certDrawerExam, setCertDrawerExam] = useState<{ id: string; name: string } | null>(null);
   const [selectedGradebookExamId, setSelectedGradebookExamId] = useState<string | null>(null);
   const [certificateConfig, setCertificateConfig] = useState<any>({
-    template_id: "testora_default",
-    passing_criteria_type: "percentage",
+    template_id: "modern_professional",
+    passing_criteria_type: "PERCENTAGE",
     passing_criteria_value: 40,
+    certificate_title: "Certificate of Excellence",
+    certificate_subtitle: "This is to certify that",
     institute_name: "",
-    display_marks: true,
-    display_percentage: true,
-    display_grade: true,
+    show_marks: false,
+    show_percentage: true,
+    show_grade: false,
   });
 
   // Form: Exam Generator
@@ -977,24 +987,25 @@ export default function TeacherDashboard() {
               method: "POST",
               body: JSON.stringify({
                 is_enabled: true,
-                template_id: certificateConfig.template_id || "testora_default",
-                passing_criteria_type: certificateConfig.passing_criteria_type || "percentage",
+                template_id: certificateConfig.template_id || "modern_professional",
+                passing_criteria_type: (certificateConfig.passing_criteria_type || "PERCENTAGE").toUpperCase(),
                 passing_criteria_value: certificateConfig.passing_criteria_value ?? (parseFloat(examPass) || 40),
-                custom_title: certificateConfig.custom_title || null,
-                statement_template: certificateConfig.statement_template || null,
-                institute_name: certificateConfig.institute_name || workspaceName || "Testora Academy",
+                certificate_title: certificateConfig.certificate_title || "Certificate of Excellence",
+                certificate_subtitle: certificateConfig.certificate_subtitle || "This is to certify that",
+                custom_text: certificateConfig.custom_text || null,
+                footer_message: certificateConfig.footer_message || "Verified & Issued securely via Testora Quiz Examination Platform",
+                institute_name: certificateConfig.institute_name || workspaceName || null,
                 institute_logo_url: certificateConfig.institute_logo_url || null,
-                signatory_1_name: certificateConfig.signatory_1_name || null,
-                signatory_1_title: certificateConfig.signatory_1_title || null,
-                signatory_1_signature_url: certificateConfig.signatory_1_signature_url || null,
-                signatory_2_name: certificateConfig.signatory_2_name || null,
-                signatory_2_title: certificateConfig.signatory_2_title || null,
-                signatory_2_signature_url: certificateConfig.signatory_2_signature_url || null,
+                signatory_name: certificateConfig.signatory_name || "Academic Director",
+                signatory_designation: certificateConfig.signatory_designation || "Head of Examination",
+                signature_url: certificateConfig.signature_url || null,
                 stamp_url: certificateConfig.stamp_url || null,
-                display_marks: certificateConfig.display_marks ?? true,
-                display_percentage: certificateConfig.display_percentage ?? true,
-                display_grade: certificateConfig.display_grade ?? true,
-                display_qr: true,
+                secondary_signatory_name: certificateConfig.secondary_signatory_name || null,
+                secondary_signatory_designation: certificateConfig.secondary_signatory_designation || null,
+                secondary_signature_url: certificateConfig.secondary_signature_url || null,
+                show_marks: Boolean(certificateConfig.show_marks),
+                show_percentage: certificateConfig.show_percentage !== undefined ? Boolean(certificateConfig.show_percentage) : true,
+                show_grade: Boolean(certificateConfig.show_grade),
               }),
             });
           } catch (certErr) {
@@ -1016,6 +1027,7 @@ export default function TeacherDashboard() {
         setIsDraftRestored(false);
         setCreateStep(1);
         setExpandedStep(1);
+        setCertWizardCustomized(false);
 
         // Clean up URL and navigate immediately to the Main Dashboard overview
         switchSectionTab("overview");
@@ -3639,11 +3651,21 @@ export default function TeacherDashboard() {
 
                     {enableCertificate && (
                       <div className="p-3.5 rounded-xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200/80 dark:border-blue-900/40 space-y-3 animate-fadeIn">
+                        {!certWizardCustomized && (
+                          <div className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-[11px] text-amber-900 dark:text-amber-200 font-medium">
+                            Step 1: First customize your certificate format (upload your Organization / College Logo &amp; Teacher Signature) before publishing this quiz.
+                          </div>
+                        )}
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                           <div>
                             <div className="text-xs font-bold text-blue-900 dark:text-blue-200 flex items-center gap-1.5">
                               <Sparkles className="w-3.5 h-3.5 text-blue-600" />
-                              <span>Template: {certificateConfig.template_id === "testora_default" ? "Testora Navy & Gold (Official)" : certificateConfig.template_id}</span>
+                              <span>Template: {certificateConfig.template_id === "testora_default" ? "Modern Professional" : certificateConfig.template_id}</span>
+                              {certWizardCustomized && (
+                                <span className="px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">
+                                  Format Ready
+                                </span>
+                              )}
                             </div>
                             <div className="text-[11px] text-blue-700 dark:text-blue-300 mt-0.5">
                               Passing Benchmark: {examPass ? `${examPass} passing marks` : "40% threshold"} • 1 Credit per issued certificate
@@ -3651,11 +3673,18 @@ export default function TeacherDashboard() {
                           </div>
                           <button
                             type="button"
-                            onClick={() => setIsCertStudioOpen(true)}
+                            onClick={() => {
+                              setCertStudioExam({
+                                name: examName || "New Assessment",
+                                passingMarks: parseFloat(examPass) || 40,
+                                totalMarks: parseFloat(examMarks) || 100,
+                              });
+                              setIsCertStudioOpen(true);
+                            }}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-xs cursor-pointer shrink-0"
                           >
                             <Sparkles className="w-3.5 h-3.5" />
-                            <span>Customize Certificate</span>
+                            <span>{certWizardCustomized ? "Edit Certificate Format" : "Customize Format (Logo & Sign)"}</span>
                           </button>
                         </div>
                       </div>
@@ -4098,7 +4127,15 @@ export default function TeacherDashboard() {
               <div className="flex flex-wrap items-center gap-2.5 pt-1.5">
                 <button
                   type="button"
-                  onClick={() => setIsCertStudioOpen(true)}
+                  onClick={() => {
+                    const firstExam = exams && exams.length > 0 ? exams[0] : null;
+                    setCertStudioExam(
+                      firstExam
+                        ? { id: firstExam.id, name: firstExam.name, passingMarks: firstExam.passing_marks, totalMarks: firstExam.total_marks }
+                        : { name: examName || "Sample Assessment" }
+                    );
+                    setIsCertStudioOpen(true);
+                  }}
                   className="px-5 py-2.5 bg-gradient-to-r from-amber-500 via-amber-600 to-yellow-600 hover:from-amber-600 hover:to-yellow-700 text-white text-xs font-extrabold rounded-xl flex items-center gap-2 shadow-lg shadow-amber-500/35 transition-all hover:scale-105 active:scale-95 cursor-pointer whitespace-nowrap"
                 >
                   <Sparkles className="h-4 w-4 stroke-[2.5]" />
@@ -4196,12 +4233,17 @@ export default function TeacherDashboard() {
                     <button
                       type="button"
                       onClick={() => {
-                        setExamName(ex.name);
+                        setCertStudioExam({
+                          id: ex.id,
+                          name: ex.name,
+                          passingMarks: ex.passing_marks,
+                          totalMarks: ex.total_marks,
+                        });
                         setIsCertStudioOpen(true);
                       }}
                       className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
                     >
-                      <span>Customize Template</span>
+                      <span>Customize Format</span>
                     </button>
                   </div>
                 </div>
@@ -4277,16 +4319,31 @@ export default function TeacherDashboard() {
       {/* ═══════ CERTIFICATE STUDIO MODAL ═══════ */}
       <CertificateStudioModal
         isOpen={isCertStudioOpen}
-        onClose={() => setIsCertStudioOpen(false)}
-        examName={examName || "Assessment"}
+        onClose={() => {
+          const returnExam = certStudioExam?.reopenDrawerExam;
+          setIsCertStudioOpen(false);
+          setCertStudioExam(null);
+          if (returnExam) {
+            setCertDrawerExam(returnExam);
+          }
+        }}
+        examId={certStudioExam?.id}
+        examName={certStudioExam?.name || examName || "Assessment"}
         instituteName={workspaceName}
-        passingMarks={parseFloat(examPass) || 20}
-        totalMarks={parseFloat(examMarks) || 50}
+        passingMarks={certStudioExam?.passingMarks ?? (parseFloat(examPass) || 20)}
+        totalMarks={certStudioExam?.totalMarks ?? (parseFloat(examMarks) || 50)}
         token={token}
         onSaved={(cfg) => {
-          setCertificateConfig(cfg);
-          setEnableCertificate(true);
-          showToast("Certificate design updated!", "success");
+          if (!certStudioExam?.id) {
+            setCertificateConfig(cfg);
+            setCertWizardCustomized(true);
+            setEnableCertificate(true);
+          }
+          const returnExam = certStudioExam?.reopenDrawerExam;
+          if (returnExam) {
+            setCertDrawerExam(returnExam);
+          }
+          showToast("Certificate format & branding saved!", "success");
         }}
       />
 
@@ -4299,7 +4356,13 @@ export default function TeacherDashboard() {
           examName={certDrawerExam.name}
           token={token}
           onOpenDesigner={() => {
+            const currentExam = certDrawerExam;
             setCertDrawerExam(null);
+            setCertStudioExam({
+              id: currentExam.id,
+              name: currentExam.name,
+              reopenDrawerExam: currentExam,
+            });
             setIsCertStudioOpen(true);
           }}
         />

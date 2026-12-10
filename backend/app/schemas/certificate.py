@@ -156,6 +156,10 @@ class ExamCertificatesStatusResponse(BaseModel):
     template_id: str
     passing_criteria_type: str
     passing_criteria_value: float
+    config_customized: bool = False
+    has_logo: bool = False
+    has_signature: bool = False
+    institute_name: Optional[str] = None
     total_candidates: int
     total_submissions: int
     eligible_count: int

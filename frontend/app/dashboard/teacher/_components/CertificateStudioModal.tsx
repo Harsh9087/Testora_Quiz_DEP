@@ -4,9 +4,9 @@ import { useState, useEffect, useRef } from "react";
 import { 
   X, Award, Check, RefreshCw, Palette, FileText, Image as ImageIcon, 
   Upload, ShieldCheck, Download, Eye, Sparkles, Building2, UserCheck, 
-  Stamp, HelpCircle, AlertCircle, Coins, ExternalLink, ZoomIn
+  Stamp, HelpCircle, AlertCircle, Coins, ExternalLink, ZoomIn, Trash2
 } from "lucide-react";
-import { apiFetch, API_BASE } from "../../../../lib/api";
+import { apiFetch, API_BASE, getApiBase } from "../../../../lib/api";
 import { useToast } from "../../../../components/Toast";
 import AppLogo from "../../../../components/AppLogo";
 
@@ -87,6 +87,7 @@ export default function CertificateStudioModal({
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [downloadingSample, setDownloadingSample] = useState(false);
+  const [uploadingAsset, setUploadingAsset] = useState<"logo" | "signature" | "secondary_signature" | "stamp" | null>(null);
 
   // Form State
   const [isEnabled, setIsEnabled] = useState(true);
@@ -156,8 +157,69 @@ export default function CertificateStudioModal({
     }
   };
 
+  const resolveAssetPreviewUrl = (url?: string | null) => {
+    if (!url || typeof url !== "string") return "";
+    const trimmed = url.trim();
+    if (!trimmed) return "";
+    if (trimmed.startsWith("data:") || trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+      return trimmed;
+    }
+    if (trimmed.startsWith("/")) {
+      return `${getApiBase()}${trimmed}`;
+    }
+    return trimmed;
+  };
+
+  const isImageAsset = (val?: string | null) => {
+    if (!val) return false;
+    const t = val.trim();
+    return t.startsWith("data:image/") || t.includes("/certificates/assets/") || t.startsWith("http://") || t.startsWith("https://") || t.startsWith("/static/");
+  };
+
+  const handleUploadAsset = async (
+    file: File | undefined | null,
+    assetType: "logo" | "signature" | "secondary_signature" | "stamp"
+  ) => {
+    if (!file) return;
+    const activeToken = token || (typeof window !== "undefined" ? localStorage.getItem("token") || localStorage.getItem("access_token") : null);
+    if (!activeToken) {
+      showToast("Please sign in again to upload images.", "error");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      showToast("Image must be 5 MB or smaller.", "error");
+      return;
+    }
+    setUploadingAsset(assetType);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch(`${getApiBase()}/api/v1/certificates/upload-asset?asset_type=${assetType}`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${activeToken}` },
+        body: fd,
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        showToast(err.detail || "Upload failed. Use a valid PNG, JPG, or WEBP image.", "error");
+        return;
+      }
+      const data = await res.json();
+      const uploadedUrl = data.url || "";
+      if (assetType === "logo") setInstLogoUrl(uploadedUrl);
+      else if (assetType === "signature") setSignatureUrl(uploadedUrl);
+      else if (assetType === "secondary_signature") setSecSignatureUrl(uploadedUrl);
+      else if (assetType === "stamp") setStampUrl(uploadedUrl);
+      showToast("Uploaded image applied to certificate preview!", "success");
+    } catch {
+      showToast("Network error while uploading image.", "error");
+    } finally {
+      setUploadingAsset(null);
+    }
+  };
+
   const handleResetToDefault = () => {
-    setTemplateId("testora_default");
+    setTemplateId("modern_professional");
     setCertTitle("Certificate of Excellence");
     setCertSubtitle("This is to certify that");
     setCustomText("");
@@ -244,8 +306,11 @@ export default function CertificateStudioModal({
         institute_logo_url: instLogoUrl || undefined,
         signatory_name: signatoryName || undefined,
         signatory_designation: signatoryDesig || undefined,
+        signature_url: signatureUrl || undefined,
+        stamp_url: stampUrl || undefined,
         secondary_signatory_name: secSignatoryName || undefined,
         secondary_signatory_designation: secSignatoryDesig || undefined,
+        secondary_signature_url: secSignatureUrl || undefined,
         show_marks: showMarks,
         show_percentage: showPercentage,
         show_grade: showGrade,
@@ -363,9 +428,9 @@ export default function CertificateStudioModal({
               />
               <div className="absolute inset-2 sm:inset-3 border border-slate-300 rounded pointer-events-none" />
 
-              {/* Top Header Bar: Testora Quiz Logo & Institute Name */}
-              <div className="flex items-center justify-between pb-2 border-b border-amber-500/40 relative z-10 shrink-0">
-                <div className="flex items-center gap-2">
+              {/* Top Header Bar: Testora Quiz Logo & Org/College Logo + Institute Name */}
+              <div className="flex items-center justify-between pb-2 border-b border-amber-500/40 relative z-10 shrink-0 gap-2">
+                <div className="flex items-center gap-2 shrink-0">
                   <div className="flex items-center gap-1 font-black text-xs sm:text-sm tracking-tight text-slate-900">
                     <span className="text-blue-700">TESTORA</span>
                     <span className="text-amber-600">QUIZ</span>
@@ -375,11 +440,20 @@ export default function CertificateStudioModal({
                   </span>
                 </div>
 
-                <div className="text-right truncate max-w-[200px]">
-                  <div className="text-[10px] sm:text-xs font-bold text-slate-800 uppercase truncate">
-                    {instName || "Accredited Examination Centre"}
+                <div className="flex items-center gap-2 min-w-0 justify-end">
+                  <div className="text-right min-w-0">
+                    <div className="text-[10px] sm:text-xs font-bold text-slate-800 uppercase truncate max-w-[165px] sm:max-w-[210px]">
+                      {instName || "Accredited Examination Centre"}
+                    </div>
+                    <div className="text-[8px] text-slate-500">Official Educational Provider</div>
                   </div>
-                  <div className="text-[8px] text-slate-500">Official Educational Provider</div>
+                  {isImageAsset(instLogoUrl) && (
+                    <img
+                      src={resolveAssetPreviewUrl(instLogoUrl)}
+                      alt="Institute Logo"
+                      className="h-8 w-8 sm:h-9 sm:w-9 object-contain rounded border border-slate-200/80 bg-white p-0.5 shrink-0"
+                    />
+                  )}
                 </div>
               </div>
 
@@ -415,7 +489,7 @@ export default function CertificateStudioModal({
 
                 {/* Presentation Statement */}
                 <p className="text-[9px] sm:text-[11px] text-slate-600 max-w-md mx-auto leading-tight">
-                  has successfully appeared and passed the examination with meritorious performance in
+                  {customText.trim() || "has successfully appeared and passed the examination with meritorious performance in"}
                 </p>
                 <p 
                   className="text-xs sm:text-sm font-black truncate max-w-md mx-auto"
@@ -436,12 +510,20 @@ export default function CertificateStudioModal({
                 )}
               </div>
 
-              {/* Bottom Signatures & QR Section */}
+              {/* Bottom Signatures & Seal Section */}
               <div className="relative z-10 pt-2 border-t border-amber-500/40 flex items-end justify-between gap-2 shrink-0 text-left">
                 {/* Primary Signatory */}
                 <div className="text-center w-28 sm:w-36">
-                  <div className="h-6 flex items-center justify-center italic text-xs font-bold text-slate-700 font-serif">
-                    {signatoryName}
+                  <div className="h-7 flex items-center justify-center">
+                    {isImageAsset(signatureUrl) ? (
+                      <img
+                        src={resolveAssetPreviewUrl(signatureUrl)}
+                        alt="Primary Signature"
+                        className="max-h-7 max-w-[96px] object-contain mx-auto"
+                      />
+                    ) : (
+                      <span className="italic text-xs font-bold text-slate-700 font-serif truncate">{signatoryName}</span>
+                    )}
                   </div>
                   <div className="w-full border-t border-slate-300 mt-0.5 pt-0.5">
                     <div className="text-[9px] sm:text-[10px] font-bold text-slate-800 truncate">{signatoryName}</div>
@@ -449,23 +531,53 @@ export default function CertificateStudioModal({
                   </div>
                 </div>
 
-                {/* Center Official Gold Seal */}
+                {/* Center Official Gold Seal or Custom Stamp */}
                 <div className="flex flex-col items-center">
-                  <div 
-                    className="w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 border-dashed flex flex-col items-center justify-center p-1 text-center"
-                    style={{ borderColor: currentTheme.accentColor }}
-                  >
-                    <span className="text-[6px] font-bold uppercase" style={{ color: currentTheme.accentColor }}>Official</span>
-                    <span className="text-[8px] font-black uppercase text-amber-700">Verified</span>
-                    <span className="text-[6px] font-bold uppercase text-slate-600">Testora</span>
-                  </div>
+                  {isImageAsset(stampUrl) ? (
+                    <img
+                      src={resolveAssetPreviewUrl(stampUrl)}
+                      alt="Institute Seal"
+                      className="w-11 h-11 sm:w-12 sm:h-12 object-contain"
+                    />
+                  ) : (
+                    <div
+                      className="w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 border-dashed flex flex-col items-center justify-center p-1 text-center"
+                      style={{ borderColor: currentTheme.accentColor }}
+                    >
+                      <span className="text-[6px] font-bold uppercase" style={{ color: currentTheme.accentColor }}>Official</span>
+                      <span className="text-[8px] font-black uppercase text-amber-700">Verified</span>
+                      <span className="text-[6px] font-bold uppercase text-slate-600">Testora</span>
+                    </div>
+                  )}
                 </div>
 
-                {/* Verification QR Mock & Secondary Signatory */}
-                <div className="text-right w-28 sm:w-36">
-                  <div className="text-[8px] font-mono font-bold text-slate-700">TQ-CERT-2026-PREVIEW</div>
-                  <div className="text-[7px] text-slate-400">Scan QR to verify authenticity</div>
-                  <div className="text-[7px] text-slate-400">{new Date().toLocaleDateString()}</div>
+                {/* Secondary Signatory or Verification QR Info */}
+                <div className="text-center w-28 sm:w-36">
+                  {secSignatoryName.trim() || isImageAsset(secSignatureUrl) ? (
+                    <>
+                      <div className="h-7 flex items-center justify-center">
+                        {isImageAsset(secSignatureUrl) ? (
+                          <img
+                            src={resolveAssetPreviewUrl(secSignatureUrl)}
+                            alt="Secondary Signature"
+                            className="max-h-7 max-w-[96px] object-contain mx-auto"
+                          />
+                        ) : (
+                          <span className="italic text-xs font-bold text-slate-700 font-serif truncate">{secSignatoryName}</span>
+                        )}
+                      </div>
+                      <div className="w-full border-t border-slate-300 mt-0.5 pt-0.5">
+                        <div className="text-[9px] sm:text-[10px] font-bold text-slate-800 truncate">{secSignatoryName || "Controller of Exams"}</div>
+                        <div className="text-[7px] sm:text-[8px] text-slate-500 truncate">{secSignatoryDesig || "Accreditation"}</div>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="text-right">
+                      <div className="text-[8px] font-mono font-bold text-slate-700">TQ-CERT-2026-PREVIEW</div>
+                      <div className="text-[7px] text-slate-400">Scan QR to verify authenticity</div>
+                      <div className="text-[7px] text-slate-400">{new Date().toLocaleDateString()}</div>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -501,6 +613,39 @@ export default function CertificateStudioModal({
                 </label>
               </div>
 
+              {/* Guidance Banner: Remind teacher to add custom Org Logo & Signature */}
+              {(!instLogoUrl || !signatureUrl) && (
+                <div className="p-3 rounded-2xl bg-amber-50/90 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 text-xs space-y-2">
+                  <div className="flex items-start gap-2">
+                    <Sparkles className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+                    <div>
+                      <div className="font-bold text-amber-900 dark:text-amber-200">
+                        Customize Format: Add Your College / Org Logo &amp; Signature
+                      </div>
+                      <p className="text-[11px] text-amber-800/90 dark:text-amber-300/90 mt-0.5">
+                        Upload any organization logo, college seal, or teacher/principal signature before issuing certificates to students.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5 pl-6">
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("branding")}
+                      className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 text-[11px] font-bold text-amber-800 dark:text-amber-200 hover:bg-amber-100/70 cursor-pointer"
+                    >
+                      + Upload Org / College Logo
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("signatories")}
+                      className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 text-[11px] font-bold text-amber-800 dark:text-amber-200 hover:bg-amber-100/70 cursor-pointer"
+                    >
+                      + Upload Teacher Signature
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {/* Sub-Tabs Selector */}
               <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl text-xs font-bold overflow-x-auto scrollbar-none">
                 <button
@@ -516,17 +661,6 @@ export default function CertificateStudioModal({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setActiveTab("content")}
-                  className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                    activeTab === "content"
-                      ? "bg-white dark:bg-slate-900 text-blue-600 shadow-xs"
-                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
-                  }`}
-                >
-                  Headings & Text
-                </button>
-                <button
-                  type="button"
                   onClick={() => setActiveTab("branding")}
                   className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                     activeTab === "branding"
@@ -534,7 +668,7 @@ export default function CertificateStudioModal({
                       : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
                   }`}
                 >
-                  Institute Branding
+                  Logo &amp; Institute
                 </button>
                 <button
                   type="button"
@@ -545,7 +679,18 @@ export default function CertificateStudioModal({
                       : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
                   }`}
                 >
-                  Signatures & Stamp
+                  Signatures &amp; Stamp
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("content")}
+                  className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                    activeTab === "content"
+                      ? "bg-white dark:bg-slate-900 text-blue-600 shadow-xs"
+                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
+                  }`}
+                >
+                  Headings &amp; Text
                 </button>
                 <button
                   type="button"
@@ -681,45 +826,133 @@ export default function CertificateStudioModal({
                 </div>
               )}
 
-              {/* ── TAB 3: INSTITUTE BRANDING ── */}
+              {/* ── TAB 3: INSTITUTE BRANDING & CUSTOM LOGO ── */}
               {activeTab === "branding" && (
                 <div className="space-y-3 animate-in fade-in text-xs">
                   <div>
                     <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Institute / Organization Name
+                      Institute / College / Organization Name
                     </label>
                     <input
                       type="text"
                       value={instName}
                       onChange={(e) => setInstName(e.target.value)}
-                      placeholder="e.g. St. Xavier High School / Apex Coaching Institute"
+                      placeholder="e.g. St. Xavier College / Apex Coaching Institute"
                       className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-blue-600"
                     />
                     <p className="text-[11px] text-slate-500 mt-1">
-                      Rendered on the top right header as the accrediting educational provider.
+                      Shown on the top right of every generated student certificate.
                     </p>
                   </div>
 
-                  <div>
-                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Institute Stamp / Seal Text (Optional)
-                    </label>
-                    <input
-                      type="text"
-                      value={stampUrl}
-                      onChange={(e) => setStampUrl(e.target.value)}
-                      placeholder="e.g. Verified Educational Stamp"
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-blue-600"
-                    />
+                  {/* Custom Organization / College Logo Upload */}
+                  <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <span className="font-bold text-slate-800 dark:text-slate-200 block">
+                          Organization / College Logo Image
+                        </span>
+                        <span className="text-[11px] text-slate-500">
+                          PNG, JPG or WEBP (max 5 MB). Rendered on certificate header.
+                        </span>
+                      </div>
+                      {isImageAsset(instLogoUrl) && (
+                        <button
+                          type="button"
+                          onClick={() => setInstLogoUrl("")}
+                          className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                          title="Remove logo"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      {isImageAsset(instLogoUrl) ? (
+                        <img
+                          src={resolveAssetPreviewUrl(instLogoUrl)}
+                          alt="Uploaded Organization Logo"
+                          className="h-12 w-12 rounded-xl object-contain border border-slate-200 dark:border-slate-700 bg-white p-1 shrink-0"
+                        />
+                      ) : (
+                        <div className="h-12 w-12 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 flex items-center justify-center text-slate-400 shrink-0">
+                          <Building2 className="h-5 w-5" />
+                        </div>
+                      )}
+                      <label className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold cursor-pointer transition-colors">
+                        <Upload className="h-3.5 w-3.5" />
+                        <span>
+                          {uploadingAsset === "logo"
+                            ? "Uploading Logo..."
+                            : isImageAsset(instLogoUrl)
+                            ? "Change Organization Logo"
+                            : "Upload Organization / College Logo"}
+                        </span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          className="hidden"
+                          disabled={uploadingAsset !== null}
+                          onChange={(e) => {
+                            handleUploadAsset(e.target.files?.[0], "logo");
+                            e.currentTarget.value = "";
+                          }}
+                        />
+                      </label>
+                    </div>
+                  </div>
+
+                  {/* Custom Stamp / Seal Image or Text */}
+                  <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-slate-800 dark:text-slate-200">
+                        Organization Seal / Stamp (Optional)
+                      </span>
+                      {stampUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setStampUrl("")}
+                          className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                        >
+                          Reset Seal
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2.5">
+                      {isImageAsset(stampUrl) && (
+                        <img
+                          src={resolveAssetPreviewUrl(stampUrl)}
+                          alt="Uploaded Stamp"
+                          className="h-10 w-10 rounded-lg object-contain border border-slate-200 bg-white p-0.5 shrink-0"
+                        />
+                      )}
+                      <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-700">
+                        <Stamp className="h-3.5 w-3.5 text-amber-600" />
+                        <span>{uploadingAsset === "stamp" ? "Uploading..." : "Upload Stamp Image"}</span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          className="hidden"
+                          disabled={uploadingAsset !== null}
+                          onChange={(e) => {
+                            handleUploadAsset(e.target.files?.[0], "stamp");
+                            e.currentTarget.value = "";
+                          }}
+                        />
+                      </label>
+                    </div>
                   </div>
                 </div>
               )}
 
-              {/* ── TAB 4: SIGNATORIES ── */}
+              {/* ── TAB 4: SIGNATORIES & SIGNATURE UPLOADS ── */}
               {activeTab === "signatories" && (
                 <div className="space-y-3 animate-in fade-in text-xs">
-                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
-                    <span className="font-bold text-slate-800 dark:text-slate-200 block">Primary Signatory</span>
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5">
+                    <span className="font-bold text-slate-800 dark:text-slate-200 block">
+                      Primary Signatory (Teacher / Principal / Director)
+                    </span>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <div>
                         <label className="text-[11px] text-slate-500">Signatory Full Name</label>
@@ -742,10 +975,50 @@ export default function CertificateStudioModal({
                         />
                       </div>
                     </div>
+
+                    <div className="pt-1 flex items-center gap-2.5">
+                      {isImageAsset(signatureUrl) && (
+                        <img
+                          src={resolveAssetPreviewUrl(signatureUrl)}
+                          alt="Primary Signature"
+                          className="h-10 max-w-[110px] rounded-lg object-contain border border-slate-200 bg-white px-1.5 py-0.5 shrink-0"
+                        />
+                      )}
+                      <label className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer transition-colors">
+                        <Upload className="h-3.5 w-3.5" />
+                        <span>
+                          {uploadingAsset === "signature"
+                            ? "Uploading Signature..."
+                            : isImageAsset(signatureUrl)
+                            ? "Change Signature Image"
+                            : "Upload Signature Image (PNG/JPG)"}
+                        </span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          className="hidden"
+                          disabled={uploadingAsset !== null}
+                          onChange={(e) => {
+                            handleUploadAsset(e.target.files?.[0], "signature");
+                            e.currentTarget.value = "";
+                          }}
+                        />
+                      </label>
+                      {isImageAsset(signatureUrl) && (
+                        <button
+                          type="button"
+                          onClick={() => setSignatureUrl("")}
+                          className="p-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 cursor-pointer"
+                          title="Remove signature"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
-                    <span className="font-bold text-slate-800 dark:text-slate-200 block">Secondary Signatory (Optional)</span>
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5">
+                    <span className="font-bold text-slate-800 dark:text-slate-200 block">Secondary Signatory (Optional — HOD / Coordinator)</span>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <div>
                         <label className="text-[11px] text-slate-500">Name</label>
@@ -767,6 +1040,46 @@ export default function CertificateStudioModal({
                           className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
                         />
                       </div>
+                    </div>
+
+                    <div className="pt-1 flex items-center gap-2.5">
+                      {isImageAsset(secSignatureUrl) && (
+                        <img
+                          src={resolveAssetPreviewUrl(secSignatureUrl)}
+                          alt="Secondary Signature"
+                          className="h-10 max-w-[110px] rounded-lg object-contain border border-slate-200 bg-white px-1.5 py-0.5 shrink-0"
+                        />
+                      )}
+                      <label className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-700">
+                        <Upload className="h-3.5 w-3.5" />
+                        <span>
+                          {uploadingAsset === "secondary_signature"
+                            ? "Uploading..."
+                            : isImageAsset(secSignatureUrl)
+                            ? "Change 2nd Signature"
+                            : "Upload 2nd Signature (Optional)"}
+                        </span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          className="hidden"
+                          disabled={uploadingAsset !== null}
+                          onChange={(e) => {
+                            handleUploadAsset(e.target.files?.[0], "secondary_signature");
+                            e.currentTarget.value = "";
+                          }}
+                        />
+                      </label>
+                      {isImageAsset(secSignatureUrl) && (
+                        <button
+                          type="button"
+                          onClick={() => setSecSignatureUrl("")}
+                          className="p-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 cursor-pointer"
+                          title="Remove secondary signature"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>

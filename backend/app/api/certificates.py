@@ -1,4 +1,5 @@
 import os
+import re
 import io
 import json
 import uuid
@@ -7,8 +8,9 @@ import logging
 from typing import Optional, List, Dict, Any
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks, Response, Header, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks, Response, Header, Query, Request, UploadFile, File, Form
 from fastapi.responses import FileResponse, StreamingResponse
+from PIL import Image
 from sqlalchemy.orm import Session
 from sqlalchemy import func, or_
 from jose import jwt
@@ -84,9 +86,85 @@ PREDEFINED_TEMPLATES = [
 ]
 
 
+def _build_pdf_config_dict(config: Optional[CertificateConfig], fallback_institute_name: Optional[str]) -> Dict[str, Any]:
+    """Builds complete certificate PDF rendering config including uploaded logos and signatures."""
+    return {
+        "template_id": config.template_id if config else "testora_default",
+        "certificate_title": config.certificate_title if config else "Certificate of Academic Excellence",
+        "certificate_subtitle": config.certificate_subtitle if config else "THIS CERTIFICATE IS PROUDLY PRESENTED TO",
+        "custom_text": config.custom_text if config else None,
+        "footer_message": config.footer_message if config else "Verified & Issued securely via Testora Quiz Examination Platform • ISO Accredited",
+        "institute_name": (config.institute_name if config and config.institute_name else fallback_institute_name),
+        "institute_logo_url": config.institute_logo_url if config else None,
+        "signatory_name": config.signatory_name if config else "Academic Director",
+        "signatory_designation": config.signatory_designation if config else "Head of Examination",
+        "signature_url": config.signature_url if config else None,
+        "stamp_url": config.stamp_url if config else None,
+        "secondary_signatory_name": config.secondary_signatory_name if config else None,
+        "secondary_signatory_designation": config.secondary_signatory_designation if config else None,
+        "secondary_signature_url": config.secondary_signature_url if config else None,
+        "show_marks": config.show_marks if config else True,
+        "show_percentage": config.show_percentage if config else True,
+        "show_grade": config.show_grade if config else True,
+    }
+
+
 # ══════════════════════════════════════════════════════════════════════════════
-# 1. EXAM CERTIFICATE CONFIGURATION
+# 1. EXAM CERTIFICATE CONFIGURATION & CUSTOM ASSET UPLOADS
 # ══════════════════════════════════════════════════════════════════════════════
+
+@router.post("/upload-asset")
+async def upload_certificate_asset(
+    asset_type: str = Query("logo", description="logo | signature | secondary_signature | stamp"),
+    file: UploadFile = File(...),
+    current_user: User = Depends(teacher_required),
+):
+    """Uploads an organization/college logo, teacher signature, or stamp PNG/JPG/WEBP image for certificates."""
+    allowed_types = {"logo", "signature", "secondary_signature", "stamp"}
+    safe_type = asset_type if asset_type in allowed_types else "logo"
+
+    raw = await file.read()
+    if not raw:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+    if len(raw) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Image size exceeds 5 MB limit.")
+
+    try:
+        img = Image.open(io.BytesIO(raw))
+        img.verify()
+        img = Image.open(io.BytesIO(raw))
+        if img.mode not in ("RGBA", "RGB"):
+            img = img.convert("RGBA")
+        max_dim = 1200
+        if img.width > max_dim or img.height > max_dim:
+            img.thumbnail((max_dim, max_dim), Image.Resampling.LANCZOS)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid image file. Please upload PNG, JPG, or WEBP.")
+
+    assets_dir = os.path.join(certificate_service.certificates_dir, "assets")
+    os.makedirs(assets_dir, exist_ok=True)
+    filename = f"{current_user.id[:8]}_{safe_type}_{uuid.uuid4().hex[:12]}.png"
+    out_path = os.path.join(assets_dir, filename)
+    img.save(out_path, format="PNG")
+
+    return {
+        "url": f"/api/v1/certificates/assets/{filename}",
+        "filename": filename,
+        "asset_type": safe_type,
+    }
+
+
+@router.get("/assets/{filename}")
+def get_certificate_asset(filename: str):
+    """Serves uploaded certificate logos, signatures, and stamps."""
+    if not re.fullmatch(r"[a-zA-Z0-9_.-]+\.png", filename or ""):
+        raise HTTPException(status_code=400, detail="Invalid asset filename.")
+    assets_dir = os.path.abspath(os.path.join(certificate_service.certificates_dir, "assets"))
+    file_path = os.path.abspath(os.path.join(assets_dir, filename))
+    if not file_path.startswith(assets_dir + os.sep) or not os.path.exists(file_path):
+        raise HTTPException(status_code=404, detail="Certificate asset not found.")
+    return FileResponse(file_path, media_type="image/png", headers={"Cache-Control": "public, max-age=31536000"})
+
 
 @router.get("/exam/{exam_id}/config", response_model=CertificateConfigResponse)
 def get_exam_certificate_config(
@@ -313,6 +391,18 @@ def get_exam_certificates_status(
     template_id = config.template_id if config else "testora_default"
     crit_type = config.passing_criteria_type if config else "PERCENTAGE"
     crit_val = config.passing_criteria_value if config else round((exam.passing_marks / exam.total_marks * 100.0) if exam.total_marks else 40.0, 1)
+    has_logo = bool(config and config.institute_logo_url)
+    has_signature = bool(config and (config.signature_url or config.secondary_signature_url))
+    config_customized = bool(
+        config
+        and (
+            config.is_enabled
+            or has_logo
+            or has_signature
+            or bool(config.custom_text)
+            or (config.template_id and config.template_id != "testora_default")
+        )
+    )
 
     # Query counts
     total_candidates = db.query(ExamCandidate).filter(ExamCandidate.exam_id == exam_id).count()
@@ -350,6 +440,10 @@ def get_exam_certificates_status(
         "template_id": template_id,
         "passing_criteria_type": crit_type,
         "passing_criteria_value": crit_val,
+        "config_customized": config_customized,
+        "has_logo": has_logo,
+        "has_signature": has_signature,
+        "institute_name": config.institute_name if config and config.institute_name else exam.institution_name,
         "total_candidates": total_candidates,
         "total_submissions": total_submissions,
         "eligible_count": eligible_count,
@@ -442,22 +536,7 @@ def download_certificate(
 
     # Always generate with fresh high-res template & persist to storage
     config = db.query(CertificateConfig).filter(CertificateConfig.exam_id == cert.exam_id).first()
-    config_dict = {
-        "template_id": config.template_id if config else "testora_default",
-        "certificate_title": config.certificate_title if config else "Certificate of Academic Excellence",
-        "certificate_subtitle": config.certificate_subtitle if config else "THIS CERTIFICATE IS PROUDLY PRESENTED TO",
-        "custom_text": config.custom_text if config else None,
-        "footer_message": config.footer_message if config else "Verified & Issued securely via Testora Quiz Examination Platform • ISO Accredited",
-        "institute_name": cert.institute_name_snapshot,
-        "institute_logo_url": config.institute_logo_url if config else None,
-        "signatory_name": config.signatory_name if config else "Dr. Rajesh V. Sharma",
-        "signatory_designation": config.signatory_designation if config else "Academic Director & Head of Standards",
-        "secondary_signatory_name": config.secondary_signatory_name if config else "Prof. Michael S. Vance",
-        "secondary_signatory_designation": config.secondary_signatory_designation if config else "Controller of Examinations & Accreditation",
-        "show_marks": config.show_marks if config else True,
-        "show_percentage": config.show_percentage if config else True,
-        "show_grade": config.show_grade if config else True,
-    }
+    config_dict = _build_pdf_config_dict(config, cert.institute_name_snapshot)
 
     pdf_bytes = certificate_service.generate_certificate_pdf(
         config=config_dict,
@@ -511,6 +590,7 @@ def bulk_download_exam_certificates(
     if not certs:
         raise HTTPException(status_code=400, detail="No certificates have been generated for this exam yet.")
 
+    config = db.query(CertificateConfig).filter(CertificateConfig.exam_id == exam_id).first()
     zip_buffer = io.BytesIO()
     with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zip_file:
         for c in certs:
@@ -518,9 +598,9 @@ def bulk_download_exam_certificates(
                 with open(c.pdf_file_path, "rb") as f:
                     file_data = f.read()
             else:
-                # Regenerate if missing
+                # Regenerate if missing using saved exam branding/logo/signatures
                 file_data = certificate_service.generate_certificate_pdf(
-                    config={"template_id": "testora_default"},
+                    config=_build_pdf_config_dict(config, c.institute_name_snapshot),
                     student_name=c.recipient_name,
                     exam_name=c.exam_name_snapshot,
                     issue_date=c.issue_date,
@@ -756,22 +836,7 @@ def download_public_certificate(
 
     # Always generate with fresh high-res template & persist to storage
     config = db.query(CertificateConfig).filter(CertificateConfig.exam_id == cert.exam_id).first()
-    config_dict = {
-        "template_id": config.template_id if config else "testora_default",
-        "certificate_title": config.certificate_title if config else "Certificate of Academic Excellence",
-        "certificate_subtitle": config.certificate_subtitle if config else "THIS CERTIFICATE IS PROUDLY PRESENTED TO",
-        "custom_text": config.custom_text if config else None,
-        "footer_message": config.footer_message if config else "Verified & Issued securely via Testora Quiz Examination Platform • ISO Accredited",
-        "institute_name": cert.institute_name_snapshot,
-        "institute_logo_url": config.institute_logo_url if config else None,
-        "signatory_name": config.signatory_name if config else "Dr. Rajesh V. Sharma",
-        "signatory_designation": config.signatory_designation if config else "Academic Director & Head of Standards",
-        "secondary_signatory_name": config.secondary_signatory_name if config else "Prof. Michael S. Vance",
-        "secondary_signatory_designation": config.secondary_signatory_designation if config else "Controller of Examinations & Accreditation",
-        "show_marks": config.show_marks if config else True,
-        "show_percentage": config.show_percentage if config else True,
-        "show_grade": config.show_grade if config else True,
-    }
+    config_dict = _build_pdf_config_dict(config, cert.institute_name_snapshot)
 
     pdf_bytes = certificate_service.generate_certificate_pdf(
         config=config_dict,

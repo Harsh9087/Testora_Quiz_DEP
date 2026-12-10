@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { 
   X, Award, Download, Send, CheckCircle2, AlertCircle, Clock, 
-  ExternalLink, Copy, Check, RefreshCw, FileArchive, Search, ShieldCheck, Mail
+  ExternalLink, Copy, Check, RefreshCw, FileArchive, Search, ShieldCheck, Mail, Sparkles
 } from "lucide-react";
 import { apiFetch, API_BASE } from "../../../../lib/api";
 import { useToast } from "../../../../components/Toast";
@@ -34,6 +34,7 @@ export default function CertificateManagementDrawer({
   const [resendingId, setResendingId] = useState<string | null>(null);
   const [generatingNow, setGeneratingNow] = useState(false);
   const [downloadingZip, setDownloadingZip] = useState(false);
+  const [showCustomizePrompt, setShowCustomizePrompt] = useState(false);
 
   useEffect(() => {
     if (isOpen && examId) {
@@ -57,7 +58,17 @@ export default function CertificateManagementDrawer({
     }
   };
 
-  const handleGenerateNow = async () => {
+  const handleGenerateNow = async (bypassCustomizeCheck = false) => {
+    const needsCustomizeFirst =
+      !bypassCustomizeCheck &&
+      (!data?.is_enabled || (!data?.has_logo && !data?.has_signature));
+
+    if (needsCustomizeFirst) {
+      setShowCustomizePrompt(true);
+      return;
+    }
+
+    setShowCustomizePrompt(false);
     setGeneratingNow(true);
     try {
       const res = await apiFetch(`/certificates/exam/${examId}/generate-now`, {
@@ -217,6 +228,36 @@ export default function CertificateManagementDrawer({
           </div>
         </div>
 
+        {/* Customize Format First Banner */}
+        {data && (!data.is_enabled || !data.has_logo || !data.has_signature) && (
+          <div className="px-4 sm:px-5 py-3 bg-amber-50/90 dark:bg-amber-950/30 border-b border-amber-200 dark:border-amber-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+            <div className="flex items-start gap-2.5">
+              <Sparkles className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+              <div>
+                <span className="font-extrabold text-amber-950 dark:text-amber-200 block">
+                  {!data.is_enabled
+                    ? "Step 1: Customize Certificate Format Before Generating"
+                    : "Customize Format Recommended: Add College / Org Logo & Signature"}
+                </span>
+                <span className="text-[11px] text-amber-800/90 dark:text-amber-300/90">
+                  {!data.is_enabled
+                    ? "First customize your certificate template, add your Organization / College Logo & Teacher Signature, and save to enable issuance."
+                    : "Add your Organization / College Logo or Teacher Signature so student PDFs reflect your institution branding."}
+                </span>
+              </div>
+            </div>
+            {onOpenDesigner && (
+              <button
+                type="button"
+                onClick={onOpenDesigner}
+                className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold shadow-xs cursor-pointer shrink-0 whitespace-nowrap"
+              >
+                Customize Format First
+              </button>
+            )}
+          </div>
+        )}
+
         {/* Metric Cards Summary */}
         <div className="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 grid grid-cols-2 sm:grid-cols-4 gap-3 bg-white dark:bg-[#111C31]">
           <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#17243A] border border-slate-200 dark:border-slate-800">
@@ -280,13 +321,13 @@ export default function CertificateManagementDrawer({
                 onClick={onOpenDesigner}
                 className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer"
               >
-                Edit Design
+                Customize Format / Logo &amp; Sign
               </button>
             )}
 
             <button
               type="button"
-              onClick={handleGenerateNow}
+              onClick={() => handleGenerateNow(false)}
               disabled={generatingNow}
               className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
             >
@@ -406,6 +447,79 @@ export default function CertificateManagementDrawer({
             ))
           )}
         </div>
+
+        {/* Customize Certificate Format Confirmation Prompt */}
+        {showCustomizePrompt && (
+          <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+            <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-2xl">
+              <div className="flex items-start gap-3">
+                <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-600 shrink-0">
+                  <Sparkles className="h-5 w-5" />
+                </div>
+                <div className="space-y-1">
+                  <h3 className="text-sm font-black text-slate-900 dark:text-white">
+                    Customize Certificate Format First?
+                  </h3>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Before generating student certificates, please customize the certificate format to add your Organization / College Logo, Teacher Signature, Title &amp; Seal.
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 text-[11px] space-y-1">
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Certificates Enabled:</span>
+                  <span className={`font-bold ${data?.is_enabled ? "text-emerald-600" : "text-rose-600"}`}>
+                    {data?.is_enabled ? "Yes" : "Not Enabled Yet"}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Organization / College Logo:</span>
+                  <span className={`font-bold ${data?.has_logo ? "text-emerald-600" : "text-amber-600"}`}>
+                    {data?.has_logo ? "Uploaded" : "Not Added"}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Teacher / Authority Signature:</span>
+                  <span className={`font-bold ${data?.has_signature ? "text-emerald-600" : "text-amber-600"}`}>
+                    {data?.has_signature ? "Uploaded" : "Not Added (Default Script)"}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowCustomizePrompt(false)}
+                  className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                {data?.is_enabled && (
+                  <button
+                    type="button"
+                    onClick={() => handleGenerateNow(true)}
+                    className="px-3.5 py-2 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 text-xs font-bold cursor-pointer hover:bg-blue-100"
+                  >
+                    Generate With Current Format
+                  </button>
+                )}
+                {onOpenDesigner && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowCustomizePrompt(false);
+                      onOpenDesigner();
+                    }}
+                    className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold shadow-xs cursor-pointer"
+                  >
+                    Customize Format Now
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
 
       </div>
     </div>
