@@ -257,10 +257,10 @@ export default function SupportPage() {
   );
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] transition-colors pb-16">
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] transition-colors pb-24 sm:pb-16">
       
       {/* ═══════ RETURN TO DASHBOARD BAR ═══════ */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 pb-2 flex items-center justify-between gap-3">
+      <div className="max-w-6xl mx-auto px-2 sm:px-6 lg:px-8 pt-2 sm:pt-3 pb-3 flex items-center justify-between gap-3">
         <button
           type="button"
           onClick={() => {
@@ -281,69 +281,63 @@ export default function SupportPage() {
         </span>
       </div>
 
-      {/* 1. HERO BRANDING BANNER (TESTORA QUIZ SUPPORT) */}
-      <div className="relative overflow-hidden bg-gradient-to-r from-[#0F172A] via-[#1E3A8A] to-[#1E293B] text-white border-b border-blue-900/30">
-        <div className="absolute inset-0 bg-[radial-gradient(#3B82F6_1px,transparent_1px)] [background-size:20px_20px] opacity-15 pointer-events-none" />
-        
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 relative z-10">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="space-y-2">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-200 text-xs font-semibold uppercase tracking-wider">
-                <Building2 className="w-3.5 h-3.5" />
-                Testora Quiz • Customer Care & Support
+      {/* 1. COMPACT SUPPORT DESK HEADER */}
+      <div className="max-w-6xl mx-auto px-2 sm:px-6 lg:px-8">
+        <div className="rounded-2xl bg-gradient-to-br from-[#0F172A] via-[#172554] to-[#1E293B] text-white border border-slate-800/80 shadow-sm p-4 sm:p-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1.5 min-w-0">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-200 text-[11px] font-semibold whitespace-nowrap">
+                <Building2 className="w-3.5 h-3.5 shrink-0" />
+                <span>Testora Quiz Support</span>
               </div>
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight">
-                Help & Technical Support Desk
+              <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-white">
+                Help &amp; Technical Support Desk
               </h1>
-              <p className="text-sm sm:text-base text-blue-100/90 max-w-2xl leading-relaxed">
-                Need help with assessments, AI synthesis, student rosters, or live proctoring? Submit a ticket and get direct assistance from Testora Quiz support team.
+              <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
+                Need help with assessments, AI synthesis, student rosters, or live proctoring? Submit a ticket or browse answers below.
               </p>
             </div>
 
-            {/* Live Uptime Pill */}
-            <div className="flex items-center gap-3 bg-white/10 backdrop-blur-md border border-white/15 px-4 py-3 rounded-2xl shrink-0">
-              <div className="relative flex h-3 w-3">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500" />
-              </div>
-              <div>
-                <div className="text-xs font-semibold text-white">Systems Operational</div>
-                <div className="text-[11px] text-blue-200">99.98% Platform Uptime • Fast Email SLA</div>
-              </div>
-            </div>
+            <a
+              href="mailto:support@testoraquiz.com"
+              className="inline-flex items-center justify-center gap-2 self-start sm:self-center px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-white transition whitespace-nowrap shrink-0"
+            >
+              <Mail className="w-3.5 h-3.5 text-blue-300 shrink-0" />
+              <span>support@testoraquiz.com</span>
+            </a>
           </div>
 
-          {/* Quick-Contact Stats Bar */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8 pt-6 border-t border-white/10 text-xs">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-blue-500/20 flex items-center justify-center shrink-0 text-blue-300">
+          {/* Quick-Contact Info Strip */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 mt-4 pt-4 border-t border-white/10 text-xs">
+            <div className="flex items-center gap-2.5 rounded-xl bg-white/[0.06] border border-white/10 px-3 py-2 min-w-0">
+              <div className="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center shrink-0 text-blue-300">
                 <Mail className="w-4 h-4" />
               </div>
-              <div>
-                <span className="text-blue-200 block">Official Support Email:</span>
-                <a href="mailto:support@testoraquiz.com" className="font-semibold text-white hover:underline">
+              <div className="min-w-0">
+                <span className="text-[11px] text-slate-300 block">Support Email</span>
+                <a href="mailto:support@testoraquiz.com" className="font-semibold text-white hover:underline block truncate">
                   support@testoraquiz.com
                 </a>
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-emerald-500/20 flex items-center justify-center shrink-0 text-emerald-300">
+            <div className="flex items-center gap-2.5 rounded-xl bg-white/[0.06] border border-white/10 px-3 py-2 min-w-0">
+              <div className="w-8 h-8 rounded-lg bg-emerald-500/20 flex items-center justify-center shrink-0 text-emerald-300">
                 <Clock className="w-4 h-4" />
               </div>
-              <div>
-                <span className="text-blue-200 block">Operating Hours:</span>
-                <span className="font-semibold text-white">Mon – Sat: 9:00 AM – 8:00 PM IST</span>
+              <div className="min-w-0">
+                <span className="text-[11px] text-slate-300 block">Support Hours</span>
+                <span className="font-semibold text-white block truncate">Mon – Sat · 9 AM – 8 PM IST</span>
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-purple-500/20 flex items-center justify-center shrink-0 text-purple-300">
+            <div className="flex items-center gap-2.5 rounded-xl bg-white/[0.06] border border-white/10 px-3 py-2 min-w-0">
+              <div className="w-8 h-8 rounded-lg bg-purple-500/20 flex items-center justify-center shrink-0 text-purple-300">
                 <Headphones className="w-4 h-4" />
               </div>
-              <div>
-                <span className="text-blue-200 block">Automated Dispatch:</span>
-                <span className="font-semibold text-white">Confirmation sent to your registered email</span>
+              <div className="min-w-0">
+                <span className="text-[11px] text-slate-300 block">Ticket Updates</span>
+                <span className="font-semibold text-white block truncate">Email confirmation &amp; ticket ID</span>
               </div>
             </div>
           </div>
@@ -351,31 +345,31 @@ export default function SupportPage() {
       </div>
 
       {/* 2. MAIN CONTENT CONTAINER */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-6xl mx-auto px-2 sm:px-6 lg:px-8 py-5 sm:py-7">
         
         {/* Navigation Tabs */}
-        <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 mb-8 overflow-x-auto pb-1">
+        <div className="flex items-center gap-1.5 sm:gap-2 border-b border-slate-200 dark:border-slate-800 mb-5 sm:mb-7 overflow-x-auto pb-1 no-scrollbar">
           <button
             onClick={() => setActiveTab("new-ticket")}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-t-xl font-semibold text-xs transition-colors border-b-2 cursor-pointer ${
+            className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-t-xl font-semibold text-xs whitespace-nowrap shrink-0 transition-colors border-b-2 cursor-pointer ${
               activeTab === "new-ticket"
                 ? "border-blue-600 text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-950/20"
                 : "border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-slate-200"
             }`}
           >
-            <Send className="w-3.5 h-3.5" />
-            Submit New Ticket
+            <Send className="w-3.5 h-3.5 shrink-0" />
+            Submit Ticket
           </button>
 
           <button
             onClick={() => setActiveTab("my-tickets")}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-t-xl font-semibold text-xs transition-colors border-b-2 cursor-pointer ${
+            className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-t-xl font-semibold text-xs whitespace-nowrap shrink-0 transition-colors border-b-2 cursor-pointer ${
               activeTab === "my-tickets"
                 ? "border-blue-600 text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-950/20"
                 : "border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-slate-200"
             }`}
           >
-            <LifeBuoy className="w-3.5 h-3.5" />
+            <LifeBuoy className="w-3.5 h-3.5 shrink-0" />
             My Tickets
             {myTickets.length > 0 && (
               <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-200">
@@ -386,33 +380,33 @@ export default function SupportPage() {
 
           <button
             onClick={() => setActiveTab("faqs")}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-t-xl font-semibold text-xs transition-colors border-b-2 cursor-pointer ${
+            className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-t-xl font-semibold text-xs whitespace-nowrap shrink-0 transition-colors border-b-2 cursor-pointer ${
               activeTab === "faqs"
                 ? "border-blue-600 text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-950/20"
                 : "border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-slate-200"
             }`}
           >
-            <HelpCircle className="w-3.5 h-3.5" />
-            Knowledge Base & FAQs
+            <HelpCircle className="w-3.5 h-3.5 shrink-0" />
+            FAQs
           </button>
         </div>
 
         {/* TAB 1: SUBMIT NEW TICKET */}
         {activeTab === "new-ticket" && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-7">
             
             {/* Form Column (2 Cols) */}
             <div className="lg:col-span-2">
-              <div className="bg-white dark:bg-[#111827] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-sm">
+              <div className="bg-white dark:bg-[#111827] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-6 lg:p-8 shadow-sm">
                 
                 {/* Registered Email Delivery Notice Banner */}
-                <div className="mb-6 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 p-4 flex items-start gap-3.5">
-                  <Mail className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
-                  <div className="text-xs text-blue-900 dark:text-blue-200 leading-relaxed">
+                <div className="mb-5 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 p-3.5 sm:p-4 flex items-start gap-3">
+                  <Mail className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
+                  <div className="text-xs text-blue-900 dark:text-blue-200 leading-relaxed min-w-0">
                     <strong className="font-semibold block text-blue-950 dark:text-blue-100 mb-0.5">
-                      Direct Email Confirmation Delivered to You:
+                      Email Confirmation Sent Automatically
                     </strong>
-                    When you submit this ticket, an automated confirmation receipt with your unique ticket reference code will be dispatched to your registered email (<strong className="font-semibold">{formData.email || "your registered email"}</strong>) and copied to Testora Quiz support desk.
+                    A ticket reference ID will be emailed to <strong className="font-semibold break-all">{formData.email || "your registered email"}</strong> when you submit.
                   </div>
                 </div>
 
@@ -586,15 +580,15 @@ export default function SupportPage() {
                   </div>
 
                   {/* Submit Button */}
-                  <div className="pt-2 flex items-center justify-between">
+                  <div className="pt-2 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3">
                     <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Powered by <strong>Testora Quiz</strong> support gateway
+                      Ticket replies are sent directly to your email.
                     </div>
 
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="inline-flex items-center gap-2 px-6 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white text-xs font-bold rounded-xl transition-all shadow-sm hover:shadow cursor-pointer"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white text-xs font-bold rounded-xl transition-all shadow-sm hover:shadow cursor-pointer"
                     >
                       {submitting ? (
                         <>
@@ -690,8 +684,8 @@ export default function SupportPage() {
 
         {/* TAB 2: MY TICKETS */}
         {activeTab === "my-tickets" && (
-          <div className="bg-white dark:bg-[#111827] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 shadow-sm">
-            <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-100 dark:border-slate-800">
+          <div className="bg-white dark:bg-[#111827] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-6 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-slate-100 dark:border-slate-800">
               <div>
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">Your Support Tickets</h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -770,7 +764,7 @@ export default function SupportPage() {
                       {t.message}
                     </p>
 
-                    <div className="flex items-center gap-4 text-[11px] text-slate-400">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-400">
                       <span>Category: <strong>{t.category}</strong></span>
                       {t.reference_code && (
                         <span>Ref: <strong className="font-mono">{t.reference_code}</strong></span>
@@ -786,7 +780,7 @@ export default function SupportPage() {
 
         {/* TAB 3: KNOWLEDGE BASE & FAQS */}
         {activeTab === "faqs" && (
-          <div className="bg-white dark:bg-[#111827] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-sm">
+          <div className="bg-white dark:bg-[#111827] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-6 lg:p-8 shadow-sm">
             <div className="max-w-2xl mb-8">
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
                 Frequently Asked Questions
