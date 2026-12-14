@@ -145,8 +145,8 @@ export default function SupportPage() {
           tagline: "AI-Powered Assessment & Educational Infrastructure",
           support_email: "support@testoraquiz.com",
           admin_email: "support@testoraquiz.com",
-          phone_helpline: "+91 91722 00000",
-          whatsapp_helpline: "+91 91722 00000",
+          phone_helpline: "+91 98600 11402",
+          whatsapp_helpline: "+91 98600 11402",
           office_hours: "Monday to Saturday, 9:00 AM – 8:00 PM IST",
           sla_response_time: "Average response within 2–4 hours",
           emergency_desk: "24/7 dedicated support for live proctoring & examination disruptions",
@@ -246,7 +246,7 @@ export default function SupportPage() {
     },
     {
       q: "Can I directly email or chat with Testora Quiz Support?",
-      a: "Yes! You can email us anytime at support@testoraquiz.com or contact our WhatsApp helpline at +91 91722 00000 for direct technical assistance."
+      a: "Yes! You can email us anytime at support@testoraquiz.com or contact our WhatsApp helpline at +91 98600 11402 for direct technical assistance."
     }
   ];
 
@@ -637,7 +637,9 @@ export default function SupportPage() {
                     <Phone className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                     <div>
                       <span className="block text-slate-400 text-[10px] uppercase font-bold">Customer Helpline</span>
-                      <span className="font-semibold text-slate-800 dark:text-slate-100">+91 91722 00000</span>
+                      <a href="tel:+919860011402" className="font-semibold text-slate-800 dark:text-slate-100 hover:text-blue-600 dark:hover:text-blue-400 transition">
+                        {supportInfo?.phone_helpline || "+91 98600 11402"}
+                      </a>
                     </div>
                   </div>
 

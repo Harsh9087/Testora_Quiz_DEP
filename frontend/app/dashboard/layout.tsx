@@ -2273,7 +2273,7 @@ export default function DashboardLayout({
             {/* Help & Support (Desktop & Tablet only; mobile has it in drawer) */}
             <Link 
               href="/dashboard/support"
-              className="hidden sm:flex p-1.5 sm:p-2 rounded-xl text-[#64748B] dark:text-[#A3B1C6] hover:text-[#111827] dark:hover:text-[#F1F5F9] hover:bg-[#F1F5F9] dark:hover:bg-[#17243A] transition-colors"
+              className="hidden sm:flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-[#111827] dark:hover:text-[#F1F5F9] hover:bg-slate-100 dark:hover:bg-slate-700 transition-all shadow-xs shrink-0"
               title="Testora Quiz Help & Support"
             >
               <HelpCircle className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
@@ -2284,7 +2284,7 @@ export default function DashboardLayout({
               <button 
                 type="button"
                 onClick={() => setNotifOpen(!notifOpen)}
-                className="h-8 w-8 sm:h-9 sm:w-9 flex items-center justify-center rounded-lg sm:rounded-xl text-[#64748B] dark:text-[#A3B1C6] hover:text-[#111827] dark:hover:text-[#F1F5F9] hover:bg-[#F1F5F9] dark:hover:bg-[#17243A] relative transition-colors cursor-pointer" 
+                className="h-8 w-8 sm:h-9 sm:w-9 flex items-center justify-center rounded-lg sm:rounded-xl border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-[#111827] dark:hover:text-[#F1F5F9] hover:bg-slate-100 dark:hover:bg-slate-700 relative transition-all shadow-xs cursor-pointer shrink-0" 
                 title="Notifications"
                 aria-expanded={notifOpen}
                 aria-haspopup="dialog"

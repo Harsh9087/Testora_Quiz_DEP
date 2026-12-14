@@ -688,19 +688,20 @@ export default function UnifiedHomePage() {
             )}
           </div>
         </div>
+      </header>
 
         {/* Mobile Off-Canvas Sliding Drawer (Compact Responsive Menu) */}
         {mobileMenuOpen && (
           <div className="lg:hidden">
             {/* Backdrop Dimming Overlay */}
             <div
-              className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs transition-opacity"
+              className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-xs transition-opacity"
               onClick={() => setMobileMenuOpen(false)}
               aria-hidden="true"
             />
 
             {/* Sliding Drawer Container */}
-            <div className="fixed top-0 left-0 bottom-0 z-50 w-[min(86vw,340px)] h-[100dvh] bg-white dark:bg-[#0A1124] border-r border-slate-200/90 dark:border-slate-800 shadow-2xl flex flex-col justify-between overflow-hidden animate-in slide-in-from-left duration-200">
+            <div className="fixed top-0 left-0 bottom-0 z-[71] w-[min(86vw,340px)] h-[100dvh] bg-white dark:bg-[#0A1124] border-r border-slate-200/90 dark:border-slate-800 shadow-2xl flex flex-col justify-between overflow-hidden animate-in slide-in-from-left duration-200">
               {/* Drawer Header with Logo & Close Button */}
               <div className="flex items-center justify-between px-3.5 sm:px-4 py-3 border-b border-slate-100 dark:border-slate-800 shrink-0">
                 <AppLogo variant="row" height={30} showBadge={false} />
@@ -715,7 +716,7 @@ export default function UnifiedHomePage() {
               </div>
 
               {/* Drawer Scrollable Content */}
-              <div className="flex-1 overflow-y-auto px-3.5 py-3 space-y-2 text-xs font-semibold">
+              <div className="flex-1 overflow-y-auto px-3.5 pt-3 pb-6 space-y-2 text-xs font-semibold">
                 {/* If logged in on mobile, show User Account Card */}
             {mounted && token && (
               <div className="p-3 rounded-2xl bg-slate-100 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-2.5 mb-2">
@@ -1155,16 +1156,16 @@ export default function UnifiedHomePage() {
             </div>
 
             {/* ═══════ MOBILE QUICK ACTIONS (ASK AI GUIDE & ENTER CODE) ═══════ */}
-            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200/80 dark:border-slate-800/80">
+            <div className="grid grid-cols-2 gap-2 pt-2.5 border-t border-slate-200/80 dark:border-slate-800/80">
               <button
                 type="button"
                 onClick={() => {
                   setShowGuideWidget(true);
                   setMobileMenuOpen(false);
                 }}
-                className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-xs font-bold shadow-xs active:scale-95 transition-all cursor-pointer"
+                className="flex items-center justify-center gap-1.5 px-2.5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-[11px] sm:text-xs font-bold shadow-xs active:scale-95 transition-all cursor-pointer whitespace-nowrap"
               >
-                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
                 <span>Ask AI Guide</span>
               </button>
               <button
@@ -1173,35 +1174,35 @@ export default function UnifiedHomePage() {
                   setShowCodeModal(true);
                   setMobileMenuOpen(false);
                 }}
-                className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs active:scale-95 transition-all cursor-pointer"
+                className="flex items-center justify-center gap-1.5 px-2.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] sm:text-xs font-bold shadow-xs active:scale-95 transition-all cursor-pointer whitespace-nowrap"
               >
-                <KeyRound className="w-3.5 h-3.5" />
+                <KeyRound className="w-3.5 h-3.5 shrink-0" />
                 <span>Enter Code</span>
               </button>
             </div>
 
             {/* ═══════ APPEARANCE (LIGHT / DARK) SEGMENTED SWITCH ═══════ */}
-            <div className="flex items-center justify-between p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800/80">
-              <div className="flex items-center gap-2">
-                <Moon className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+            <div className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800/80">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <Moon className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
+                <span className="text-[11px] sm:text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
                   Appearance
                 </span>
               </div>
-              <div className="flex items-center p-0.5 rounded-xl bg-slate-200/70 dark:bg-slate-800 border border-slate-300/60 dark:border-slate-700">
+              <div className="flex items-center p-0.5 rounded-xl bg-slate-200/70 dark:bg-slate-800 border border-slate-300/60 dark:border-slate-700 shrink-0">
                 <button
                   type="button"
                   onClick={() => {
                     applyThemePreference("light");
                     setThemeMode("light");
                   }}
-                  className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  className={`flex items-center justify-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer ${
                     themeMode === "light"
                       ? "bg-white text-blue-600 shadow-2xs"
                       : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
                   }`}
                 >
-                  <Sun className="w-3.5 h-3.5 text-amber-500" />
+                  <Sun className="w-3 h-3 text-amber-500 shrink-0" />
                   <span>Light</span>
                 </button>
                 <button
@@ -1210,13 +1211,13 @@ export default function UnifiedHomePage() {
                     applyThemePreference("dark");
                     setThemeMode("dark");
                   }}
-                  className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  className={`flex items-center justify-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer ${
                     themeMode === "dark"
                       ? "bg-slate-900 text-blue-400 shadow-2xs"
                       : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
                   }`}
                 >
-                  <Moon className="w-3.5 h-3.5 text-blue-400" />
+                  <Moon className="w-3 h-3 text-blue-400 shrink-0" />
                   <span>Dark</span>
                 </button>
               </div>
@@ -1255,7 +1256,6 @@ export default function UnifiedHomePage() {
             </div>
           </div>
         )}
-      </header>
 
       {/* ══════════════════════════════════════════════════════════════════════
           3. HERO SECTION (Strong First Impression + Interactive Showcase)
