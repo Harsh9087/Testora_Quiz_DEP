@@ -700,9 +700,9 @@ export default function UnifiedHomePage() {
             />
 
             {/* Sliding Drawer Container */}
-            <div className="fixed top-0 left-0 bottom-0 z-50 w-[280px] xs:w-[295px] max-w-[78vw] h-[100dvh] bg-white dark:bg-[#0A1124] border-r border-slate-200/90 dark:border-slate-800 shadow-2xl flex flex-col justify-between overflow-hidden animate-in slide-in-from-left duration-200">
+            <div className="fixed top-0 left-0 bottom-0 z-50 w-[min(86vw,340px)] h-[100dvh] bg-white dark:bg-[#0A1124] border-r border-slate-200/90 dark:border-slate-800 shadow-2xl flex flex-col justify-between overflow-hidden animate-in slide-in-from-left duration-200">
               {/* Drawer Header with Logo & Close Button */}
-              <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800 shrink-0">
+              <div className="flex items-center justify-between px-3.5 sm:px-4 py-3 border-b border-slate-100 dark:border-slate-800 shrink-0">
                 <AppLogo variant="row" height={30} showBadge={false} />
                 <button
                   type="button"
@@ -844,26 +844,26 @@ export default function UnifiedHomePage() {
                 setMobileMenuOpen(false);
                 window.dispatchEvent(new CustomEvent('open-install-pwa'));
               }}
-              className="w-full flex items-center justify-between p-3 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white shadow-md shadow-blue-600/20 hover:shadow-lg hover:shadow-blue-600/30 transition-all cursor-pointer group relative overflow-hidden"
+              className="w-full flex items-center justify-between gap-2.5 p-3 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white shadow-md shadow-blue-600/20 hover:shadow-lg hover:shadow-blue-600/30 transition-all cursor-pointer group relative overflow-hidden"
             >
               <div className="absolute right-0 top-0 bottom-0 w-24 bg-gradient-to-l from-white/10 to-transparent pointer-events-none" />
-              <div className="flex items-center gap-3 relative z-10 min-w-0">
+              <div className="flex items-center gap-2.5 relative z-10 min-w-0 flex-1">
                 <div className="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-md border border-white/30 flex items-center justify-center shrink-0">
                   <Smartphone className="w-4.5 h-4.5 text-white" />
                 </div>
-                <div className="text-left min-w-0">
-                  <div className="text-xs font-black text-white tracking-tight flex items-center gap-1.5 truncate">
+                <div className="text-left min-w-0 flex-1">
+                  <div className="text-xs font-black text-white tracking-tight flex items-center gap-1.5 leading-tight">
                     <span>Install Mobile App</span>
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
                   </div>
-                  <div className="text-[10.5px] text-blue-100 font-medium truncate">
+                  <div className="text-[10.5px] text-blue-100 font-medium leading-snug mt-0.5">
                     Fast CBT exams on Android &amp; iOS
                   </div>
                 </div>
               </div>
               <div className="flex items-center gap-1 shrink-0 relative z-10">
-                <span className="text-[9.5px] uppercase font-black tracking-wider px-2 py-0.5 rounded-full bg-white text-blue-700 shadow-2xs">
-                  FREE APP
+                <span className="text-[9.5px] uppercase font-black tracking-wider px-2.5 py-0.5 rounded-full bg-white text-blue-700 shadow-2xs whitespace-nowrap">
+                  APP
                 </span>
                 <ChevronRight className="w-4 h-4 text-white/80 group-hover:translate-x-0.5 transition-transform" />
               </div>
